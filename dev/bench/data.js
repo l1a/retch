@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796331735467,
+  "lastUpdate": 1796331735734,
   "repoUrl": "https://github.com/l1a/retch",
   "entries": {
     "Local - Linux x64 (real hardware)": [
@@ -41737,6 +41737,118 @@ window.BENCHMARK_DATA = {
           {
             "name": "systeminfo__collect",
             "value": 605057830,
+            "unit": "ns"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "634380+l1a@users.noreply.github.com",
+            "name": "Ken Tobias",
+            "username": "l1a"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "6225ed0fd0ab1ba1b8346403bf88c47573bf5d4e",
+          "message": "Polish AUR README, docs.rs docs, and favicons (#366)\n\n- Remove stale AUR Registration Outage note from `README.md` (keeping `yay -S retch` and `just aur-local`).\n- Add `[package.metadata.docs.rs]` (`all-features = true`, `rustdoc-args = [\"--cfg\", \"docsrs\"]`) and bump `retch-cli` to `0.28.2` / `retch-sysinfo` to `0.1.117`.\n- Scope `docs.rs/retch-cli` to a CLI landing page linking library users to `retch-sysinfo`, mark internal CLI modules `#[doc(hidden)]`, and fix 6 private intra-doc links.\n- Add `#![warn(missing_docs)]` to both crates, document remaining public `retch-sysinfo` items across Linux/macOS/Windows, tighten `media` backend submodules, and fix broken/cross-OS intra-doc links.\n- Wire `html_logo_url` / `html_favicon_url` in both crates and add favicons to `benches/dashboard/index.html`.\n- Add `just doc-check` (wired into `just check`) and `Rustdoc check` across CI build targets.\n\nAssisted-By: Gemini",
+          "timestamp": "2026-12-03T12:53:51-08:00",
+          "tree_id": "e29eb2456aed4b3b4de27bfa4434f1705621a33c",
+          "url": "https://github.com/l1a/retch/commit/6225ed0fd0ab1ba1b8346403bf88c47573bf5d4e"
+        },
+        "date": 1796331735688,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "CLI execution - fastfetch (default)",
+            "value": 47464320.000000015,
+            "unit": "ns",
+            "extra": "v0.28.2"
+          },
+          {
+            "name": "CLI execution - fastfetch (full)",
+            "value": 2570173800,
+            "unit": "ns",
+            "extra": "v0.28.2"
+          },
+          {
+            "name": "CLI execution - fastfetch (long)",
+            "value": 1347804500,
+            "unit": "ns",
+            "extra": "v0.28.2"
+          },
+          {
+            "name": "CLI execution - fastfetch (short)",
+            "value": 27526780,
+            "unit": "ns",
+            "extra": "v0.28.2"
+          },
+          {
+            "name": "CLI execution - retch",
+            "value": 31563579.999999993,
+            "unit": "ns",
+            "extra": "v0.28.2"
+          },
+          {
+            "name": "CLI execution - retch --full",
+            "value": 775366130.0000001,
+            "unit": "ns",
+            "extra": "v0.28.2"
+          },
+          {
+            "name": "CLI execution - retch --long",
+            "value": 316769820.00000006,
+            "unit": "ns",
+            "extra": "v0.28.2"
+          },
+          {
+            "name": "CLI execution - retch --short",
+            "value": 28653309.999999996,
+            "unit": "ns",
+            "extra": "v0.28.2"
+          },
+          {
+            "name": "display__parse_monitor_name_from_edid",
+            "value": 252.60704416010807,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_refresh_rate_from_edid",
+            "value": 2.9512049668899314,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_serial_number_from_edid",
+            "value": 170.8565286836661,
+            "unit": "ns"
+          },
+          {
+            "name": "fetch__format_cpu_cores",
+            "value": 1317.842658134647,
+            "unit": "ns"
+          },
+          {
+            "name": "gpu__detect_gpus",
+            "value": 47949.90908711961,
+            "unit": "ns"
+          },
+          {
+            "name": "network__parse_iw_link_output",
+            "value": 656.1476926577571,
+            "unit": "ns"
+          },
+          {
+            "name": "network__parse_netsh_output",
+            "value": 675.1246305538544,
+            "unit": "ns"
+          },
+          {
+            "name": "systeminfo__collect",
+            "value": 614868045,
             "unit": "ns"
           }
         ]
