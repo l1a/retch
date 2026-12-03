@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796277014284,
+  "lastUpdate": 1796277014683,
   "repoUrl": "https://github.com/l1a/retch",
   "entries": {
     "Local - Linux x64 (real hardware)": [
@@ -19291,6 +19291,138 @@ window.BENCHMARK_DATA = {
           {
             "name": "network__parse_proc_net_route",
             "value": 229.63756114170786,
+            "unit": "ns"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "634380+l1a@users.noreply.github.com",
+            "name": "Ken Tobias",
+            "username": "l1a"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "4d0a507df0c2888d982436bc08aba1ca49fbac4e",
+          "message": "Wire --mode, exclusions, field order, and --json (#357)\n\n* Wire --mode, exclusions, field order, and --json\n\nBump retch-cli to 0.24.0 and retch-sysinfo to 0.1.113.\n\n- Wire -m/--mode (clap ValueEnum) and config.mode, removing stale template comments\n- Add --exclude-fields and config.exclude_fields\n- Honor custom fields order when --fields or config.fields is set\n- Register user field (Unix USER/LOGNAME, Windows USERNAME)\n- Add --json output with ANSI/control stripping and display parity\n- Add --list-fields and --timing flags\n- Update fastfetch configs, docs, man page, NOTES.md, and tests\n\nAssisted-By: Gemini 4 Neon\n\n* Preserve JSON field order and fix Windows test\n\nSerialize JSON entries via an ordered key-value map wrapper so --fields, config.fields, and canonical display ordering are preserved without adding serde_json features, and set USERNAME alongside USER/LOGNAME in the CLI JSON user test for Windows CI.",
+          "timestamp": "2026-12-02T21:40:16-08:00",
+          "tree_id": "581a523968155f5911be9f600c3071f262751899",
+          "url": "https://github.com/l1a/retch/commit/4d0a507df0c2888d982436bc08aba1ca49fbac4e"
+        },
+        "date": 1796277014619,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "CLI execution - fastfetch (default)",
+            "value": 2521470.6,
+            "unit": "ns",
+            "extra": "v0.24.0"
+          },
+          {
+            "name": "CLI execution - fastfetch (full)",
+            "value": 253161392.70000005,
+            "unit": "ns",
+            "extra": "v0.24.0"
+          },
+          {
+            "name": "CLI execution - fastfetch (long)",
+            "value": 252486431.90000004,
+            "unit": "ns",
+            "extra": "v0.24.0"
+          },
+          {
+            "name": "CLI execution - fastfetch (short)",
+            "value": 1485844.7999999998,
+            "unit": "ns",
+            "extra": "v0.24.0"
+          },
+          {
+            "name": "CLI execution - retch",
+            "value": 3349653.200000001,
+            "unit": "ns",
+            "extra": "v0.24.0"
+          },
+          {
+            "name": "CLI execution - retch --full",
+            "value": 237026467.2,
+            "unit": "ns",
+            "extra": "v0.24.0"
+          },
+          {
+            "name": "CLI execution - retch --long",
+            "value": 205367101.7,
+            "unit": "ns",
+            "extra": "v0.24.0"
+          },
+          {
+            "name": "CLI execution - retch --short",
+            "value": 2223329.9000000004,
+            "unit": "ns",
+            "extra": "v0.24.0"
+          },
+          {
+            "name": "SystemInfo__collect",
+            "value": 273201879.65,
+            "unit": "ns"
+          },
+          {
+            "name": "audio__parse_asound_cards",
+            "value": 988.8151618754871,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_monitor_name_from_edid",
+            "value": 129.60270739624417,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_refresh_rate_from_edid",
+            "value": 2.9472652854723664,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_serial_number_from_edid",
+            "value": 66.64250875148811,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_xrandr_displays",
+            "value": 8957.766953232494,
+            "unit": "ns"
+          },
+          {
+            "name": "fetch__detect_cpu_cache",
+            "value": 373152.20777378615,
+            "unit": "ns"
+          },
+          {
+            "name": "fetch__detect_cpu_freq_range",
+            "value": 5718.49106043973,
+            "unit": "ns"
+          },
+          {
+            "name": "fetch__format_cpu_cores",
+            "value": 4053.8177854866203,
+            "unit": "ns"
+          },
+          {
+            "name": "gpu__detect_gpus",
+            "value": 55997.227911129514,
+            "unit": "ns"
+          },
+          {
+            "name": "network__parse_iw_link_output",
+            "value": 404.36861238510147,
+            "unit": "ns"
+          },
+          {
+            "name": "network__parse_proc_net_route",
+            "value": 246.19048214164772,
             "unit": "ns"
           }
         ]
