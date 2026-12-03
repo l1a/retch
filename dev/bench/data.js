@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796312665427,
+  "lastUpdate": 1796312665789,
   "repoUrl": "https://github.com/l1a/retch",
   "entries": {
     "Local - Linux x64 (real hardware)": [
@@ -39863,6 +39863,118 @@ window.BENCHMARK_DATA = {
           {
             "name": "systeminfo__collect",
             "value": 232039405,
+            "unit": "ns"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "634380+l1a@users.noreply.github.com",
+            "name": "Ken Tobias",
+            "username": "l1a"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "c58803fc275fb3e5fadaf1292e62032196f00347",
+          "message": "Add themes, colors, bars, logos, and logo layout (#361)\n\nImplement Phase 3 visual, theming, and logo additions for retch-cli\n0.26.0 (keeping retch-sysinfo at 0.1.114):\n\n- Add 7 built-in themes (nord, dracula, gruvbox-dark, gruvbox-light,\n  tokyo-night, rose-pine, everforest) plus theme aliases and tests\n- Add the Mode::Full colors field with two 8-color ANSI swatch rows\n  and 16 COLOR_SLOT_NAMES JSON entries, and sync fastfetch configs\n- Add --bars / show_bars percentage progress bars for memory, swap,\n  disk, battery, and cpu-usage using shared percentage token parsing\n- Add --logo-path / logo_path and --logo-position / logo_position\n  (right, left, top) across text and graphical side-by-side layouts\n- Add 10 distro logos (alma, alpine, bazzite, cachyos, freebsd, gentoo,\n  rocky, silverblue, steamos, void) and FreeBSD/Silverblue detection\n- Update Cargo.toml, Cargo.lock, README.md, NOTES.md, docs/retch.md,\n  docs/retch.1.md, docs/retch.1, and integration tests\n\nAssisted-By: Gemini 4 Neon",
+          "timestamp": "2026-12-03T07:32:02-08:00",
+          "tree_id": "1dcd21f442a295444fa7889fee1bc53291cf7525",
+          "url": "https://github.com/l1a/retch/commit/c58803fc275fb3e5fadaf1292e62032196f00347"
+        },
+        "date": 1796312665728,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "CLI execution - fastfetch (default)",
+            "value": 47262390,
+            "unit": "ns",
+            "extra": "v0.26.0"
+          },
+          {
+            "name": "CLI execution - fastfetch (full)",
+            "value": 2386619430,
+            "unit": "ns",
+            "extra": "v0.26.0"
+          },
+          {
+            "name": "CLI execution - fastfetch (long)",
+            "value": 1311029019.9999998,
+            "unit": "ns",
+            "extra": "v0.26.0"
+          },
+          {
+            "name": "CLI execution - fastfetch (short)",
+            "value": 24056750,
+            "unit": "ns",
+            "extra": "v0.26.0"
+          },
+          {
+            "name": "CLI execution - retch",
+            "value": 27004530.000000007,
+            "unit": "ns",
+            "extra": "v0.26.0"
+          },
+          {
+            "name": "CLI execution - retch --full",
+            "value": 280900750,
+            "unit": "ns",
+            "extra": "v0.26.0"
+          },
+          {
+            "name": "CLI execution - retch --long",
+            "value": 215515860,
+            "unit": "ns",
+            "extra": "v0.26.0"
+          },
+          {
+            "name": "CLI execution - retch --short",
+            "value": 24644280,
+            "unit": "ns",
+            "extra": "v0.26.0"
+          },
+          {
+            "name": "display__parse_monitor_name_from_edid",
+            "value": 250.73489177536703,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_refresh_rate_from_edid",
+            "value": 2.948468214601903,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_serial_number_from_edid",
+            "value": 166.99589436425012,
+            "unit": "ns"
+          },
+          {
+            "name": "fetch__format_cpu_cores",
+            "value": 1297.9356761947997,
+            "unit": "ns"
+          },
+          {
+            "name": "gpu__detect_gpus",
+            "value": 47753.030320795646,
+            "unit": "ns"
+          },
+          {
+            "name": "network__parse_iw_link_output",
+            "value": 561.4360645006188,
+            "unit": "ns"
+          },
+          {
+            "name": "network__parse_netsh_output",
+            "value": 673.763860395169,
+            "unit": "ns"
+          },
+          {
+            "name": "systeminfo__collect",
+            "value": 236600520,
             "unit": "ns"
           }
         ]
