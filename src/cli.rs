@@ -27,6 +27,14 @@ pub struct Cli {
     #[arg(long)]
     pub logo: Option<String>,
 
+    /// Path to a custom logo file (PNG/image or ASCII .txt). Overrides --logo
+    #[arg(long, value_name = "PATH")]
+    pub logo_path: Option<String>,
+
+    /// Logo placement: "right" (default), "left", or "top". Overrides config
+    #[arg(long, value_enum, value_name = "POSITION")]
+    pub logo_position: Option<LogoPosition>,
+
     /// Disable logo
     #[arg(long)]
     pub no_logo: bool,
@@ -38,6 +46,10 @@ pub struct Cli {
     /// Force Chafa symbols output (even if graphics are supported)
     #[arg(long)]
     pub chafa_logo: bool,
+
+    /// Show inline percentage progress bars on memory, swap, disk, battery, and cpu-usage
+    #[arg(long)]
+    pub bars: bool,
 
     /// Short output mode (Host, OS, Kernel, CPU, GPU, Memory, Disk)
     #[arg(short, long)]
@@ -196,6 +208,21 @@ impl From<TempUnitChoice> for retch_sysinfo::TempUnit {
             TempUnitChoice::Fahrenheit => Self::Fahrenheit,
         }
     }
+}
+
+/// Logo placement relative to system information fields.
+#[derive(
+    ValueEnum, Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize,
+)]
+#[serde(rename_all = "lowercase")]
+pub enum LogoPosition {
+    /// Display logo to the right of system information (default).
+    #[default]
+    Right,
+    /// Display logo to the left of system information.
+    Left,
+    /// Stack logo above system information.
+    Top,
 }
 
 /// Supported shells for completion generation.

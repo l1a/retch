@@ -374,6 +374,10 @@ const FIELDS: &[FieldDef] = &[
         key: "weather",
         min_mode: Mode::Full,
     },
+    FieldDef {
+        key: "colors",
+        min_mode: Mode::Full,
+    },
 ];
 
 /// Returns the ordered list of field keys visible in the given [`Mode`].
@@ -618,7 +622,7 @@ mod tests {
         assert_eq!(fields_for(Mode::Short).len(), 8, "short field count");
         assert_eq!(fields_for(Mode::Standard).len(), 18, "standard field count");
         assert_eq!(fields_for(Mode::Long).len(), 57, "long field count");
-        assert_eq!(fields_for(Mode::Full).len(), 69, "full field count");
+        assert_eq!(fields_for(Mode::Full).len(), 70, "full field count");
     }
 
     #[test]
@@ -681,6 +685,7 @@ mod tests {
             !long.contains("terminal-theme"),
             "terminal-theme is full-only"
         );
+        assert!(!long.contains("colors"), "colors is full-only");
 
         let full: HashSet<_> = fields_for(Mode::Full).into_iter().collect();
         assert!(full.contains("weather"));
@@ -688,6 +693,7 @@ mod tests {
         assert!(full.contains("wm-theme"));
         assert!(full.contains("wallpaper"));
         assert!(full.contains("terminal-theme"));
+        assert!(full.contains("colors"));
     }
 
     #[test]

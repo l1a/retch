@@ -68,10 +68,11 @@ Licensed **GPL-3.0-or-later**.
   - **ASCII art**: High-quality color ASCII art matching your distro (adapted from Fastfetch).
   - **Graphical images**: Inline image rendering support via Kitty protocol, iTerm2, and Sixel.
   - **Unicode symbols fallback**: Graphical rendering using Chafa when full image protocols are unavailable.
-  - **Auto-suppressed when piped**: Logo is never printed when stdout is not a terminal (e.g. `retch | bat` or `retch > file`).
-  - **Interactive CLI tools**: Command flags like `--ascii-logo`, `--chafa-logo`, `--no-logo`, `--logo <NAME>` to force overrides, `--print-logos`, and `--list-distros`.
+  - **Auto-suppressed when piped**: Logo is never printed when stdout is not a terminal (e.g. `retch | bat` or `retch > file`), unless an ASCII logo is requested via `--ascii-logo` or an ASCII `--logo-path` (`.txt`/`.asc`/`.ansi`).
+  - **Custom logos & placement**: Load your own PNG/image or ASCII `.txt` logo with `--logo-path` (`logo_path`) and place it `right` (default), `left`, or `top` with `--logo-position` (`logo_position`).
+  - **Interactive CLI tools**: Command flags like `--ascii-logo`, `--chafa-logo`, `--no-logo`, `--logo <NAME>` (26 built-in distros), `--logo-path <PATH>`, `--logo-position <POSITION>`, `--bars`, `--print-logos`, and `--list-distros`.
 - **Flexible Theming**:
-  - Built-in community color schemes (Catppuccin Latte/Frappé/Macchiato/Mocha, Solarized Light/Dark) or automatic dark/light preference detection.
+  - 16 built-in themes (`neutral`, `dark`, `light`, Catppuccin Latte/Frappé/Macchiato/Mocha, Solarized Light/Dark, Nord, Dracula, Gruvbox Dark/Light, Tokyo Night, Rosé Pine, Everforest) plus automatic dark/light preference detection (`--theme auto`).
   - Full hex code (`#RRGGBB`) color support for custom theme creation.
 - **Configuration Engine**: Merge logic integrates CLI parameters and TOML configuration files seamlessly.
 
@@ -222,7 +223,7 @@ retch --long --private    # redact/omit host, user, IPs, SSID, domains, and weat
 retch --watch 2 --short   # refresh live every 2s (minimum 0.5s; Ctrl+C restores screen)
 ```
 
-Combine any mode with `--fields` (displaying only those fields, in that order) or `--exclude-fields` while keeping that mode's detail level (for example `retch --long --fields temp,disk,net` or `retch --long --exclude-fields public-ip,dns`), and pass `--temp-unit fahrenheit` (or `celsius`) for hardware sensor readings. Run `retch --list-fields` to list all supported field keys and their default modes.
+Combine any mode with `--fields` (displaying only those fields, in that order) or `--exclude-fields` while keeping that mode's detail level (for example `retch --long --fields temp,disk,net` or `retch --long --exclude-fields public-ip,dns`), pass `--bars` for percentage progress bars on `memory`, `swap`, `disk`, `battery`, and `cpu-usage`, and pass `--temp-unit fahrenheit` (or `celsius`) for hardware sensor readings. Run `retch --list-fields` to list all supported field keys and their default modes.
 
 Force the ASCII logo (even where graphical logos are supported):
 
@@ -238,10 +239,11 @@ retch --color always | less -R
 retch --color never
 ```
 
-Override distribution logo:
+Override distribution logo, custom logo path, or logo placement:
 
 ```sh
 retch --logo pop
+retch --logo-path ~/Pictures/logo.png --logo-position left
 ```
 
 List available logos:
@@ -343,7 +345,8 @@ Here is an example of the settings you can configure in `config.toml`:
 # Theme to use. Defaults to "auto" (follows system dark/light preference).
 # Other options: "neutral", "dark", "light", "custom", or community schemes:
 # "catppuccin-latte", "catppuccin-frappe", "catppuccin-macchiato", "catppuccin-mocha",
-# "solarized-dark", "solarized-light".
+# "solarized-dark", "solarized-light", "nord", "dracula", "gruvbox-dark", "gruvbox-light",
+# "tokyo-night", "rose-pine", "everforest".
 theme = "auto"
 
 # Merge another TOML file (string or array). Relative paths are from this file's
@@ -368,10 +371,19 @@ ascii_only = false
 # Force Chafa (Unicode block art) logo output, like --chafa-logo
 chafa = false
 
-# Override the detected distribution logo (e.g. "ubuntu", "fedora", "pop", "macos", "windows")
-# To use your own picture instead, put a logo.png in the same folder as this file: it replaces
-# the distro logo in Kitty, iTerm2, Sixel and Chafa output (not in ASCII mode).
+# Override the detected distribution logo (e.g. "ubuntu", "fedora", "pop", "alpine", "freebsd", "macos", "windows")
+# To use your own picture instead, set logo_path below or put a logo.png in the same folder as
+# this file: logo.png replaces the distro logo in Kitty, iTerm2, Sixel and Chafa output.
 logo = "pop"
+
+# Path to a custom logo file (PNG/image or ASCII .txt/.asc/.ansi). Overrides detected distro and --logo
+# logo_path = ""
+
+# Logo placement relative to system information: "right" (default), "left", or "top" (CLI: --logo-position)
+# logo_position = "right"
+
+# Show inline percentage progress bars on memory, swap, disk, battery, and cpu-usage (CLI: --bars)
+# show_bars = false
 
 # Default output mode ("short", "standard"/"default", "long", or "full")
 # Overridden by --mode, --short, --long, or --full on the CLI.
@@ -421,7 +433,7 @@ fields = [
     "shell", "editor", "terminal", "terminal-font", "terminal-size", "desktop", "wm", "login-manager",
     "player", "media",
     "vulkan", "opengl", "opencl",
-    "wm-theme", "wallpaper", "terminal-theme", "theme", "icons", "cursor", "font", "users", "user", "packages", "weather"
+    "wm-theme", "wallpaper", "terminal-theme", "theme", "icons", "cursor", "font", "users", "user", "packages", "weather", "colors"
 ]
 
 # Fields to exclude from the active mode or fields list (CLI: --exclude-fields)

@@ -5,7 +5,7 @@
 //!
 //! Handles text rendering, layout, and image/ASCII logo rendering.
 
-use crate::cli::{Cli, ColorChoice};
+use crate::cli::{Cli, ColorChoice, LogoPosition};
 use crate::config::Config;
 use crate::fetch::SystemInfo;
 use crate::fields::{self, Mode};
@@ -22,21 +22,23 @@ use retch_sysinfo::network::NetworkInterface;
 /// - `no_logo` (from `--no-logo` or config) always wins → no logo.
 /// - `ascii_logo` (from `--ascii-logo`) forces the logo on **even without a TTY**:
 ///   ASCII art is plain, pipe-safe text, so a caller (e.g. `retch --ascii-logo | cat`,
-///   or CI's `full-test` dry run) that explicitly asks for it should get it — mirroring
-///   how `--no-logo` is honored regardless of TTY. `--chafa-logo`/graphical modes are
+///   or CI's `full-test` dry run) or passes an ASCII `--logo-path` (`.txt`, `.asc`,
+///   `.ansi`) explicitly should get it — mirroring how `--no-logo` is honored regardless
+///   of TTY. `--chafa-logo`/graphical modes and image `--logo-path` files are
 ///   deliberately NOT forced here, since they emit terminal-specific control sequences
 ///   that are only meaningful on a real terminal.
 fn should_show_logo(
     config_show_logo: Option<bool>,
     no_logo: bool,
     ascii_logo: bool,
+    explicit_ascii_logo_path: bool,
     stdout_is_tty: bool,
 ) -> bool {
     if no_logo {
         return false; // explicit suppression always wins
     }
-    if ascii_logo {
-        return true; // explicit ASCII request forces the logo on, TTY or not, config or not
+    if ascii_logo || explicit_ascii_logo_path {
+        return true; // explicit ASCII flag/path forces the logo on even without a TTY
     }
     config_show_logo.unwrap_or(true) && stdout_is_tty // auto mode: default-on, but TTY-gated
 }
@@ -244,15 +246,14 @@ impl PctKind {
     }
 }
 
-/// Colorize `<number>%` tokens in `s` according to `kind`.
+/// Locate `<number>%` tokens in `s`, returning `(byte_start, byte_end, value)` tuples.
 ///
 /// When `allow_top_level` is `false`, only percentages inside parentheses (`paren_depth > 0`)
-/// are colored so arbitrary identifiers at top level (e.g. an SSID, Bluetooth device name, or
-/// mount path before the parenthesized details) are never modified.
-fn colorize_percentages(s: &str, kind: PctKind, allow_top_level: bool) -> String {
+/// are matched so arbitrary identifiers at top level (e.g. an SSID, Bluetooth device name, or
+/// mount path before the parenthesized details) are never misinterpreted.
+fn find_percentage_tokens(s: &str, allow_top_level: bool) -> Vec<(usize, usize, f64)> {
     let bytes = s.as_bytes();
-    let mut out = String::with_capacity(s.len() + 16);
-    let mut copied_to = 0;
+    let mut tokens = Vec::new();
     let mut paren_depth: usize = 0;
     let mut i = 0;
 
@@ -287,11 +288,8 @@ fn colorize_percentages(s: &str, kind: PctKind, allow_top_level: bool) -> String
                     || bytes[end].is_ascii_whitespace()
                     || matches!(bytes[end], b')' | b',' | b';');
                 if valid_right {
-                    let num_str = &s[start..i];
-                    if let Ok(val) = num_str.parse::<f64>() {
-                        out.push_str(&s[copied_to..start]);
-                        out.push_str(&kind.colorize(&s[start..end], val));
-                        copied_to = end;
+                    if let Ok(val) = s[start..i].parse::<f64>() {
+                        tokens.push((start, end, val));
                         i = end;
                         continue;
                     }
@@ -303,8 +301,75 @@ fn colorize_percentages(s: &str, kind: PctKind, allow_top_level: bool) -> String
         i += 1;
     }
 
+    tokens
+}
+
+/// Colorize `<number>%` tokens in `s` according to `kind`.
+///
+/// When `allow_top_level` is `false`, only percentages inside parentheses (`paren_depth > 0`)
+/// are colored so arbitrary identifiers at top level (e.g. an SSID, Bluetooth device name, or
+/// mount path before the parenthesized details) are never modified.
+fn colorize_percentages(s: &str, kind: PctKind, allow_top_level: bool) -> String {
+    let tokens = find_percentage_tokens(s, allow_top_level);
+    if tokens.is_empty() {
+        return s.to_string();
+    }
+
+    let mut out = String::with_capacity(s.len() + 16);
+    let mut copied_to = 0;
+    for (start, end, val) in tokens {
+        out.push_str(&s[copied_to..start]);
+        out.push_str(&kind.colorize(&s[start..end], val));
+        copied_to = end;
+    }
     out.push_str(&s[copied_to..]);
     out
+}
+
+/// Extract `(PctKind, percentage)` for fields that support `--bars` / `show_bars = true`.
+fn extract_bar_percentage(label: &str, raw_value: &str) -> Option<(PctKind, f64)> {
+    match label {
+        "Memory Usage" | "Swap" | "Disk" => find_percentage_tokens(raw_value, false)
+            .last()
+            .map(|&(_, _, val)| (PctKind::Usage, val)),
+        "CPU Usage" => find_percentage_tokens(raw_value, true)
+            .first()
+            .map(|&(_, _, val)| (PctKind::Usage, val)),
+        "Battery" => find_percentage_tokens(raw_value, true)
+            .first()
+            .map(|&(_, _, val)| (PctKind::HealthOrSignal, val)),
+        _ => None,
+    }
+}
+
+/// Render a 10-cell Unicode percentage bar (`[████░░░░░░]`) colored using `kind` thresholds.
+///
+/// Brackets and empty cells stay unstyled so they inherit the theme's value color cleanly and
+/// never emit non-foreground SGR codes that would interfere with line wrapping.
+fn render_progress_bar(percent: f64, kind: PctKind) -> String {
+    const BAR_WIDTH: usize = 10;
+    let clamped = if percent.is_finite() {
+        percent.clamp(0.0, 100.0)
+    } else {
+        0.0
+    };
+    let filled = ((clamped / 100.0) * BAR_WIDTH as f64).round() as usize;
+    let filled = filled.min(BAR_WIDTH);
+    let empty = BAR_WIDTH - filled;
+    let filled_part = if filled > 0 {
+        kind.colorize(&"█".repeat(filled), clamped)
+    } else {
+        String::new()
+    };
+    format!("[{filled_part}{}]", "░".repeat(empty))
+}
+
+/// Append a rendered percentage bar to `colored_value` when `label` supports bars.
+fn append_progress_bar(label: &str, raw_value: &str, colored_value: String) -> String {
+    match extract_bar_percentage(label, raw_value) {
+        Some((kind, pct)) => format!("{colored_value} {}", render_progress_bar(pct, kind)),
+        None => colored_value,
+    }
 }
 
 /// Parse `"<val>°C"` or `"<val>°F"`, returning `(raw_val, celsius_equiv, unit_suffix)`.
@@ -546,30 +611,12 @@ fn colorize_field_value(label: &str, value: &str) -> String {
     }
 }
 
-/// Maximum size in bytes for a user-supplied custom logo image (`~/.config/retch/logo.png`).
-#[cfg(feature = "graphics")]
-const MAX_USER_LOGO_BYTES: u64 = 16 * 1024 * 1024;
+/// Gap in terminal columns between a left-aligned logo and the info block.
+const LEFT_LOGO_GAP: usize = 3;
 
-/// Read a user logo image only if it is a regular file within `MAX_USER_LOGO_BYTES`.
-#[cfg(feature = "graphics")]
-fn read_bounded_logo_bytes(path: &std::path::Path) -> Option<Vec<u8>> {
-    use std::io::Read;
-    let path_meta = std::fs::metadata(path).ok()?;
-    if !path_meta.is_file() || path_meta.len() > MAX_USER_LOGO_BYTES {
-        return None;
-    }
-    let file = std::fs::File::open(path).ok()?;
-    let meta = file.metadata().ok()?;
-    if !meta.is_file() || meta.len() > MAX_USER_LOGO_BYTES {
-        return None;
-    }
-    let mut buf = Vec::with_capacity(meta.len() as usize);
-    file.take(MAX_USER_LOGO_BYTES).read_to_end(&mut buf).ok()?;
-    Some(buf)
-}
-
-/// Result of [`plan_layout`]: whether the logo sits beside the text, the width the info
-/// lines beside the logo wrap to, and the column the logo itself is drawn at.
+/// Result of [`plan_layout_with_position`]: whether the logo sits beside the text, the width
+/// the info lines beside the logo wrap to, the column the logo itself starts at, and (for
+/// [`LogoPosition::Left`]) the column where info lines begin.
 ///
 /// `text_column_width` and `logo_column` are deliberately **separate**. The first bounds how
 /// wide a beside-logo info line may grow; the second is where the logo block starts. Folding
@@ -580,10 +627,11 @@ struct LayoutPlan {
     side_by_side: bool,
     text_column_width: usize,
     logo_column: usize,
+    info_column: usize,
 }
 
-/// Decide side-by-side vs. stacked layout, and the text-column width, from the geometry of
-/// the info block and the currently-selected logo.
+/// Decide side-by-side vs. stacked layout, and column geometry, from the info widths, active
+/// logo dimensions, terminal width, and requested [`LogoPosition`].
 ///
 /// Only the info lines that actually sit **beside** the logo — the first `logo_height` rows —
 /// constrain the layout. In `--long`/`--full` the widest lines (Wi-Fi, Network, Battery) fall
@@ -597,24 +645,20 @@ struct LayoutPlan {
 /// [`logo::fit_logo_cells`] — the *same* call the emitters use to size the image, so the
 /// reserved area and the drawn area cannot disagree).
 ///
-/// In side-by-side mode the logo is **flush against the right margin** (`logo_column =
-/// term_width - logo_width`), not butted up against the end of the text column. The two used
-/// to be the same number, which was only ever right by accident: before the text column was
-/// narrowed to the beside-logo lines (v0.6.8) and then clamped to 65 (v0.6.16), a long
-/// `Wi-Fi`/`Net` line inflated it far enough that the logo happened to land near the edge.
-/// Afterwards it sat at column 65 on every wide terminal, stranding the remainder.
-///
-/// Right-anchoring can never push the logo *left* of the text: `side_by_side` already
-/// requires `term_width >= text_column_width + logo_width`, so `term_width - logo_width` is
-/// at least `text_column_width`.
+/// In [`LogoPosition::Right`] side-by-side mode the logo is **flush against the right margin**
+/// (`logo_column = term_width - logo_width`), not butted up against the end of the text
+/// column. In [`LogoPosition::Left`] side-by-side mode the logo sits at column `0` and all
+/// info rows align at `info_column = logo_width + LEFT_LOGO_GAP`. In [`LogoPosition::Top`]
+/// the logo always stacks above the info block.
 ///
 /// `info_widths` are the ANSI-stripped visible widths of the info lines, in render order.
-fn plan_layout(
+fn plan_layout_with_position(
     info_widths: &[usize],
     logo_height: usize,
     logo_width: usize,
     term_width: usize,
     show_logo: bool,
+    position: LogoPosition,
 ) -> LayoutPlan {
     let beside_count = info_widths.len().min(logo_height);
     let max_beside_width = info_widths[..beside_count]
@@ -622,23 +666,68 @@ fn plan_layout(
         .copied()
         .max()
         .unwrap_or(0);
-    let text_column_width = if term_width >= 95 {
-        (term_width.saturating_sub(logo_width + 4))
-            .min(std::cmp::max(max_beside_width + 4, 45))
-            .clamp(45, 65)
-    } else {
-        std::cmp::max(max_beside_width + 4, 45)
-    };
-    let side_by_side =
-        show_logo && term_width >= 95 && term_width >= text_column_width + logo_width;
-    // Flush right. The `max(text_column_width)` floor is belt-and-braces: the `side_by_side`
-    // condition above already guarantees it, and the value is unused when stacked.
-    let logo_column = term_width.saturating_sub(logo_width).max(text_column_width);
-    LayoutPlan {
-        side_by_side,
-        text_column_width,
-        logo_column,
+
+    match position {
+        LogoPosition::Top => LayoutPlan {
+            side_by_side: false,
+            text_column_width: std::cmp::max(max_beside_width + 4, 45),
+            logo_column: 0,
+            info_column: 0,
+        },
+        LogoPosition::Left => {
+            let info_column = logo_width.saturating_add(LEFT_LOGO_GAP);
+            let text_column_width = term_width.saturating_sub(info_column);
+            let side_by_side = show_logo
+                && logo_height > 0
+                && logo_width > 0
+                && term_width >= 95
+                && term_width >= info_column + 45;
+            LayoutPlan {
+                side_by_side,
+                text_column_width,
+                logo_column: 0,
+                info_column,
+            }
+        }
+        LogoPosition::Right => {
+            let text_column_width = if term_width >= 95 {
+                (term_width.saturating_sub(logo_width + 4))
+                    .min(std::cmp::max(max_beside_width + 4, 45))
+                    .clamp(45, 65)
+            } else {
+                std::cmp::max(max_beside_width + 4, 45)
+            };
+            let side_by_side =
+                show_logo && term_width >= 95 && term_width >= text_column_width + logo_width;
+            // Flush right. The `max(text_column_width)` floor is belt-and-braces: the
+            // `side_by_side` condition above already guarantees it, and unused when stacked.
+            let logo_column = term_width.saturating_sub(logo_width).max(text_column_width);
+            LayoutPlan {
+                side_by_side,
+                text_column_width,
+                logo_column,
+                info_column: 0,
+            }
+        }
     }
+}
+
+#[cfg(test)]
+fn plan_layout(
+    info_widths: &[usize],
+    logo_height: usize,
+    logo_width: usize,
+    term_width: usize,
+    show_logo: bool,
+) -> LayoutPlan {
+    plan_layout_with_position(
+        info_widths,
+        logo_height,
+        logo_width,
+        term_width,
+        show_logo,
+        LogoPosition::Right,
+    )
 }
 
 /// Strip ANSI escape sequences and return the string's width in **terminal columns**.
@@ -899,6 +988,21 @@ fn compose_side_by_side_row(info_line: &str, logo_line: &str, logo_column: usize
     )
 }
 
+/// Compose one row of [`LogoPosition::Left`] side-by-side output: the logo line at column 0,
+/// padded out to `info_column`, followed by the info line.
+///
+/// Below the logo (`logo_line.is_empty()`), this still pads by `info_column` so long-mode info
+/// rows stay vertically aligned beneath the beside-logo block; trailing empty `info_line` rows
+/// omit right padding.
+fn compose_left_side_by_side_row(logo_line: &str, info_line: &str, info_column: usize) -> String {
+    if info_line.is_empty() {
+        return logo_line.to_string();
+    }
+    let vis_len = visible_len(logo_line);
+    let pad = info_column.saturating_sub(vis_len);
+    format!("{logo_line}{}{info_line}", " ".repeat(pad))
+}
+
 /// Escape prelude for [`render_graphical_side_by_side`]: reserve `logo_rows` rows with
 /// newlines, move back up to the image-top row, shift right to `logo_column`, and save the
 /// cursor (`\x1b7`).
@@ -923,7 +1027,55 @@ fn graphical_side_by_side_prelude(logo_column: usize, logo_rows: usize) -> Strin
     prelude
 }
 
-/// Render an image-protocol logo (Kitty/iTerm2/Sixel) beside the info text, scroll-safely.
+/// Escape prelude for [`LogoPosition::Left`] graphical logos: reserve `logo_rows` rows up
+/// front, return to the top row at column 0, and save the cursor (`\r\x1b7`).
+fn graphical_left_side_by_side_prelude(logo_rows: usize) -> String {
+    let mut prelude = String::new();
+    if logo_rows > 0 {
+        prelude.push_str(&"\n".repeat(logo_rows));
+        prelude.push_str(&format!("\x1b[{}A", logo_rows));
+    }
+    prelude.push_str("\r\x1b7");
+    prelude
+}
+
+/// Format an info line for [`LogoPosition::Left`] graphical mode using cursor-forward (`CUF`)
+/// rather than leading spaces so image pixels at columns `0..logo_width` are never erased.
+fn format_graphical_left_row(info_line: &str, info_column: usize) -> String {
+    if info_line.is_empty() || info_column == 0 {
+        return info_line.to_string();
+    }
+    format!("\x1b[{info_column}C{info_line}")
+}
+
+/// Shared scroll-safe driver for right- and left-aligned graphical side-by-side rendering.
+fn render_graphical_side_by_side_with(
+    prelude: String,
+    info_lines: &[String],
+    logo_rows: usize,
+    info_column: Option<usize>,
+    draw: impl FnOnce(),
+) {
+    use std::io::Write;
+    print!("{prelude}");
+    draw(); // emits the image escape (and may move the cursor / print a newline)
+    print!("\x1b8\r");
+    for line in info_lines {
+        match info_column {
+            Some(col) => println!("{}", format_graphical_left_row(line, col)),
+            None => println!("{line}"),
+        }
+    }
+    // If the image is taller than the text block, advance past its bottom edge so a following
+    // shell prompt doesn't overlap it.
+    for _ in info_lines.len()..logo_rows {
+        println!();
+    }
+    let _ = std::io::stdout().flush();
+}
+
+/// Render an image-protocol logo (Kitty/iTerm2/Sixel) beside the info text on the right,
+/// scroll-safely.
 ///
 /// The logo's rows are **reserved first** (newlines, then cursor-up — see
 /// [`graphical_side_by_side_prelude`]) so any scrolling happens up front; the image is then
@@ -939,26 +1091,22 @@ fn graphical_side_by_side_prelude(logo_column: usize, logo_rows: usize) -> Strin
 /// image). Residual risk: the draw can still scroll only if the image's real row count
 /// exceeds `logo_rows` — the same cell-height estimate the layout already trusts.
 fn render_graphical_side_by_side(
+    position: LogoPosition,
     logo_column: usize,
+    info_column: usize,
     info_lines: &[String],
     logo_rows: usize,
     draw: impl FnOnce(),
 ) {
-    use std::io::Write;
-    // Reserve the logo rows (scroll now, if at all), return to the image-top row at the
-    // logo column, save, draw the image, restore, return to column 0.
-    print!("{}", graphical_side_by_side_prelude(logo_column, logo_rows));
-    draw(); // emits the image escape (and may move the cursor / print a newline)
-    print!("\x1b8\r");
-    for line in info_lines {
-        println!("{}", line);
-    }
-    // If the image is taller than the text block, advance past its bottom edge so a following
-    // shell prompt doesn't overlap it.
-    for _ in info_lines.len()..logo_rows {
-        println!();
-    }
-    let _ = std::io::stdout().flush();
+    let (prelude, left_col) = if position == LogoPosition::Left {
+        (
+            graphical_left_side_by_side_prelude(logo_rows),
+            Some(info_column),
+        )
+    } else {
+        (graphical_side_by_side_prelude(logo_column, logo_rows), None)
+    };
+    render_graphical_side_by_side_with(prelude, info_lines, logo_rows, left_col, draw);
 }
 
 /// Renders the collected system information to the terminal.
@@ -1099,7 +1247,34 @@ pub(crate) const CANONICAL_DISPLAY_ORDER: &[&str] = &[
     "terminal-font",
     "terminal-theme",
     "weather",
+    "colors",
 ];
+
+/// Render 8 terminal color swatches (`███` each, 24 visible columns) for `codes`.
+fn format_color_palette_row(codes: std::ops::RangeInclusive<u8>) -> String {
+    use std::fmt::Write;
+    let mut out = String::new();
+    for code in codes {
+        let _ = write!(out, "\x1b[{code}m███");
+    }
+    out.push_str("\x1b[39m");
+    out
+}
+
+/// Emit the two 8-color swatch rows (standard SGR `30..=37`, bright SGR `90..=97`) for `"colors"`.
+fn emit_colors_lines(info_lines: &mut Vec<String>, theme: &Theme) {
+    info_lines.push(format!(
+        "{}{} {}",
+        theme.color_label("Colors"),
+        theme.color_separator(":"),
+        format_color_palette_row(30..=37)
+    ));
+    info_lines.push(format!(
+        "{}{}",
+        " ".repeat(8),
+        format_color_palette_row(90..=97)
+    ));
+}
 
 pub(crate) fn for_each_selected_key(
     selection: &fields::FieldSelection,
@@ -1514,10 +1689,18 @@ pub fn display(info: &SystemInfo, cli: &Cli, config: &Config) -> anyhow::Result<
         resolve_theme(cli.theme.as_deref(), _config)
     };
 
+    let explicit_ascii_logo_path = cli
+        .logo_path
+        .as_deref()
+        .map(str::trim)
+        .filter(|p| !p.is_empty())
+        .is_some_and(|p| logo::is_ascii_logo_path(std::path::Path::new(p)));
+
     let show_logo = should_show_logo(
         _config.show_logo,
         cli.no_logo,
         cli.ascii_logo,
+        explicit_ascii_logo_path,
         stdout_is_tty,
     );
 
@@ -1525,24 +1708,36 @@ pub fn display(info: &SystemInfo, cli: &Cli, config: &Config) -> anyhow::Result<
     // so collection (`main.rs`) and display stay in sync.
     let mode = fields::resolve_mode(cli, _config);
     let selection = fields::resolve_field_selection(cli, _config);
+    let show_bars = _config.show_bars.unwrap_or(false);
 
     // Helper for right-aligned labels
     let label_width = 10;
     let mut info_lines = Vec::new();
-    let mut print_line = |label: &str, value: &str| {
+    let format_line = |label: &str, value: &str| -> String {
         let safe_value = sanitize_terminal_text(value);
         let colored_value = colorize_field_value(label, &safe_value);
-        info_lines.push(format!(
+        let rendered_value = if show_bars {
+            append_progress_bar(label, &safe_value, colored_value)
+        } else {
+            colored_value
+        };
+        format!(
             "{:>width$}{} {}",
             theme.color_label(label),
             theme.color_separator(":"),
-            theme.color_value(&colored_value),
+            theme.color_value(&rendered_value),
             width = label_width
-        ));
+        )
     };
 
     for_each_selected_key(&selection, |key| {
-        emit_field_lines(key, info, mode, &mut print_line);
+        if key == "colors" {
+            emit_colors_lines(&mut info_lines, &theme);
+        } else {
+            emit_field_lines(key, info, mode, &mut |label, value| {
+                info_lines.push(format_line(label, value));
+            });
+        }
     });
 
     // Setup logo representation. The three image variants are constructed only with the
@@ -1561,121 +1756,88 @@ pub fn display(info: &SystemInfo, cli: &Cli, config: &Config) -> anyhow::Result<
 
     if show_logo {
         let distro_hint = _config.logo.clone().or_else(logo::detect_distro);
-        let user_logo = if let Some(config_dir) = dirs::config_dir() {
-            let p = config_dir.join("retch").join("logo.png");
-            if p.is_file() {
-                Some(p)
-            } else {
-                None
-            }
-        } else {
-            None
-        };
+        let custom_logo_path = _config
+            .logo_path
+            .as_deref()
+            .map(str::trim)
+            .filter(|p| !p.is_empty())
+            .map(logo::expand_tilde);
+        let want_ascii = wants_ascii_logo(cli.ascii_logo, _config.ascii_only);
 
-        if wants_ascii_logo(cli.ascii_logo, _config.ascii_only) {
+        if let Some(path) = custom_logo_path
+            .as_deref()
+            .filter(|p| logo::is_ascii_logo_path(p))
+        {
+            active_logo = ActiveLogo::Lines(logo::load_custom_ascii_logo(path)?);
+        } else if want_ascii {
             active_logo = ActiveLogo::Lines(logo::get_distro_logo_lines(distro_hint.as_deref()));
-        } else if _config.chafa.unwrap_or(false) || cli.chafa_logo {
-            let mut resolved = false;
-            // Chafa art is drawn *with* colour; stripped, it is noise. Without colour an
-            // explicit chafa request gets the plain ASCII logo instead.
-            if use_color && logo::chafa_available() {
-                if let Some(path) = &user_logo {
-                    if let Some(lines) = logo::get_chafa_logo_lines(path) {
+        } else {
+            let candidate_image_bytes: Option<Vec<u8>> = if let Some(path) =
+                custom_logo_path.as_deref()
+            {
+                Some(logo::load_custom_image_logo(path)?)
+            } else {
+                let user_logo_bytes = dirs::config_dir()
+                    .map(|dir| dir.join("retch").join("logo.png"))
+                    .filter(|p| p.is_file())
+                    .and_then(|p| {
+                        logo::read_bounded_bytes(&p, logo::MAX_USER_IMAGE_LOGO_BYTES, "user logo")
+                            .ok()
+                    });
+                user_logo_bytes.or_else(|| {
+                    distro_hint
+                        .as_deref()
+                        .and_then(|d| logo::get_embedded_logo(Some(d)))
+                        .map(|b| b.to_vec())
+                })
+            };
+
+            if _config.chafa.unwrap_or(false) || cli.chafa_logo {
+                // Chafa art is drawn *with* colour; stripped, it is noise. Without colour an
+                // explicit chafa request gets the plain ASCII logo instead.
+                if use_color && logo::chafa_available() {
+                    if let Some(lines) = candidate_image_bytes
+                        .as_deref()
+                        .and_then(logo::get_chafa_logo_lines_from_bytes)
+                    {
                         active_logo = ActiveLogo::Lines(lines);
-                        resolved = true;
-                    }
-                } else if let Some(distro) = &distro_hint {
-                    if let Some(bytes) = logo::get_embedded_logo(Some(distro)) {
-                        if let Some(lines) = logo::get_chafa_logo_lines_from_bytes(bytes) {
-                            active_logo = ActiveLogo::Lines(lines);
-                            resolved = true;
-                        }
                     }
                 }
-            }
-            if !resolved {
-                active_logo =
-                    ActiveLogo::Lines(logo::get_distro_logo_lines(distro_hint.as_deref()));
-            }
-        } else {
-            let mut resolved = false;
-
-            // Kitty
-            #[cfg(feature = "graphics")]
-            if !resolved && logo::supports_kitty() {
-                if let Some(path) = &user_logo {
-                    if let Some(bytes) = read_bounded_logo_bytes(path) {
-                        let (cols, rows) = graphical_logo_cells(&bytes);
-                        active_logo = ActiveLogo::Kitty(bytes, cols, rows);
-                        resolved = true;
-                    }
-                } else if let Some(distro) = &distro_hint {
-                    if let Some(bytes) = logo::get_embedded_logo(Some(distro)) {
+                if matches!(active_logo, ActiveLogo::None) {
+                    active_logo =
+                        ActiveLogo::Lines(logo::get_distro_logo_lines(distro_hint.as_deref()));
+                }
+            } else {
+                #[cfg(feature = "graphics")]
+                if let Some(bytes) = candidate_image_bytes.as_deref() {
+                    if logo::supports_kitty() {
                         let (cols, rows) = graphical_logo_cells(bytes);
                         active_logo = ActiveLogo::Kitty(bytes.to_vec(), cols, rows);
-                        resolved = true;
-                    }
-                }
-            }
-
-            // iTerm2
-            #[cfg(feature = "graphics")]
-            if !resolved && logo::supports_iterm2() {
-                if let Some(path) = &user_logo {
-                    if let Some(bytes) = read_bounded_logo_bytes(path) {
-                        let (cols, rows) = graphical_logo_cells(&bytes);
-                        active_logo = ActiveLogo::Iterm2(bytes, cols, rows);
-                        resolved = true;
-                    }
-                } else if let Some(distro) = &distro_hint {
-                    if let Some(bytes) = logo::get_embedded_logo(Some(distro)) {
+                    } else if logo::supports_iterm2() {
                         let (cols, rows) = graphical_logo_cells(bytes);
                         active_logo = ActiveLogo::Iterm2(bytes.to_vec(), cols, rows);
-                        resolved = true;
-                    }
-                }
-            }
-
-            // Sixel
-            #[cfg(feature = "graphics")]
-            if !resolved && logo::supports_sixel() {
-                if let Some(path) = &user_logo {
-                    if let Some(bytes) = read_bounded_logo_bytes(path) {
-                        let (cols, rows) = graphical_logo_cells(&bytes);
-                        active_logo = ActiveLogo::Sixel(bytes, cols, rows);
-                        resolved = true;
-                    }
-                } else if let Some(distro) = &distro_hint {
-                    if let Some(bytes) = logo::get_embedded_logo(Some(distro)) {
+                    } else if logo::supports_sixel() {
                         let (cols, rows) = graphical_logo_cells(bytes);
                         active_logo = ActiveLogo::Sixel(bytes.to_vec(), cols, rows);
-                        resolved = true;
                     }
                 }
-            }
 
-            // Chafa — skipped without colour, for the reason given at the explicit branch.
-            // The image protocols above are not: a picture is not text colour.
-            if !resolved && use_color && logo::chafa_available() {
-                if let Some(path) = &user_logo {
-                    if let Some(lines) = logo::get_chafa_logo_lines(path) {
+                // Chafa — skipped without colour, for the reason given at the explicit branch.
+                // The image protocols above are not: a picture is not text colour.
+                if matches!(active_logo, ActiveLogo::None) && use_color && logo::chafa_available() {
+                    if let Some(lines) = candidate_image_bytes
+                        .as_deref()
+                        .and_then(logo::get_chafa_logo_lines_from_bytes)
+                    {
                         active_logo = ActiveLogo::Lines(lines);
-                        resolved = true;
-                    }
-                } else if let Some(distro) = &distro_hint {
-                    if let Some(bytes) = logo::get_embedded_logo(Some(distro)) {
-                        if let Some(lines) = logo::get_chafa_logo_lines_from_bytes(bytes) {
-                            active_logo = ActiveLogo::Lines(lines);
-                            resolved = true;
-                        }
                     }
                 }
-            }
 
-            // Fallback to ASCII lines
-            if !resolved {
-                active_logo =
-                    ActiveLogo::Lines(logo::get_distro_logo_lines(distro_hint.as_deref()));
+                // Fallback to ASCII lines
+                if matches!(active_logo, ActiveLogo::None) {
+                    active_logo =
+                        ActiveLogo::Lines(logo::get_distro_logo_lines(distro_hint.as_deref()));
+                }
             }
         }
     }
@@ -1716,18 +1878,22 @@ pub fn display(info: &SystemInfo, cli: &Cli, config: &Config) -> anyhow::Result<
         ActiveLogo::None => (0, 0),
     };
 
+    let logo_position = _config.logo_position.unwrap_or_default();
+
     // Only the lines beside the logo constrain placement — a long Wi-Fi/Network line below it
-    // must not force a stacked layout. See `plan_layout`.
+    // must not force a stacked layout. See `plan_layout_with_position`.
     let LayoutPlan {
         side_by_side,
         text_column_width,
         logo_column,
-    } = plan_layout(
+        info_column,
+    } = plan_layout_with_position(
         &info_widths,
         logo_height,
         max_logo_width,
         term_width,
         show_logo,
+        logo_position,
     );
 
     println!(); // leading newline
@@ -1735,13 +1901,15 @@ pub fn display(info: &SystemInfo, cli: &Cli, config: &Config) -> anyhow::Result<
     let formatted_info_lines: Vec<String> = if side_by_side && text_column_width > 15 {
         let mut result = Vec::new();
         for (i, line) in info_lines.iter().enumerate() {
-            // Beside-logo rows may use every column up to the logo, not just the text
-            // column. Those were the same number until the logo was anchored to the right
-            // margin; afterwards, wrapping at the text column left a wrapped line with the
-            // whole gap to the logo unused — a 283-column terminal wrapped `BIOS:` at 55
-            // columns with ~177 free to its right. Below-logo rows already use the full
-            // terminal width, so this makes the two consistent.
-            let max_w = if i < logo_height {
+            let max_w = if logo_position == LogoPosition::Left {
+                term_width.saturating_sub(info_column + 2)
+            } else if i < logo_height {
+                // Beside-logo rows may use every column up to the logo, not just the text
+                // column. Those were the same number until the logo was anchored to the right
+                // margin; afterwards, wrapping at the text column left a wrapped line with the
+                // whole gap to the logo unused — a 283-column terminal wrapped `BIOS:` at 55
+                // columns with ~177 free to its right. Below-logo rows already use the full
+                // terminal width, so this makes the two consistent.
                 logo_column.saturating_sub(2)
             } else {
                 term_width.saturating_sub(2)
@@ -1760,15 +1928,19 @@ pub fn display(info: &SystemInfo, cli: &Cli, config: &Config) -> anyhow::Result<
                 for i in 0..max_lines {
                     let info_line = formatted_info_lines.get(i).cloned().unwrap_or_default();
                     let logo_line = logo_lines.get(i).cloned().unwrap_or_default();
-                    println!(
-                        "{}",
+                    let row = if logo_position == LogoPosition::Left {
+                        compose_left_side_by_side_row(&logo_line, &info_line, info_column)
+                    } else {
                         compose_side_by_side_row(&info_line, &logo_line, logo_column)
-                    );
+                    };
+                    println!("{row}");
                 }
             }
             ActiveLogo::Kitty(bytes, _, logo_rows) => {
                 render_graphical_side_by_side(
+                    logo_position,
                     logo_column,
+                    info_column,
                     &formatted_info_lines,
                     logo_rows,
                     || logo::print_graphical_logo_at_cursor(&bytes),
@@ -1776,7 +1948,9 @@ pub fn display(info: &SystemInfo, cli: &Cli, config: &Config) -> anyhow::Result<
             }
             ActiveLogo::Iterm2(bytes, _, logo_rows) => {
                 render_graphical_side_by_side(
+                    logo_position,
                     logo_column,
+                    info_column,
                     &formatted_info_lines,
                     logo_rows,
                     || logo::print_iterm2_logo(&bytes),
@@ -1784,7 +1958,9 @@ pub fn display(info: &SystemInfo, cli: &Cli, config: &Config) -> anyhow::Result<
             }
             ActiveLogo::Sixel(bytes, _, logo_rows) => {
                 render_graphical_side_by_side(
+                    logo_position,
                     logo_column,
+                    info_column,
                     &formatted_info_lines,
                     logo_rows,
                     || logo::print_sixel_logo(&bytes),
@@ -2058,30 +2234,38 @@ mod tests {
     #[test]
     fn test_show_logo_auto_requires_tty() {
         // Auto mode (no explicit flags): logo only on a TTY.
-        assert!(should_show_logo(None, false, false, true));
-        assert!(!should_show_logo(None, false, false, false));
+        assert!(should_show_logo(None, false, false, false, true));
+        assert!(!should_show_logo(None, false, false, false, false));
     }
 
     #[test]
     fn test_show_logo_ascii_forces_without_tty() {
         // --ascii-logo forces the logo even when stdout is not a TTY (pipe / CI).
-        assert!(should_show_logo(None, false, true, false));
-        assert!(should_show_logo(None, false, true, true));
+        assert!(should_show_logo(None, false, true, false, false));
+        assert!(should_show_logo(None, false, true, false, true));
+    }
+
+    #[test]
+    fn test_show_logo_explicit_path_forces_without_tty() {
+        // Pipe-safe ASCII --logo-path forces logo display without a TTY unless --no-logo.
+        assert!(should_show_logo(None, false, false, true, false));
+        assert!(should_show_logo(Some(false), false, false, true, false));
+        assert!(!should_show_logo(None, true, false, true, true));
     }
 
     #[test]
     fn test_show_logo_no_logo_always_wins() {
         // --no-logo suppresses even when --ascii-logo is set or on a TTY.
-        assert!(!should_show_logo(None, true, true, true));
-        assert!(!should_show_logo(None, true, false, true));
+        assert!(!should_show_logo(None, true, true, false, true));
+        assert!(!should_show_logo(None, true, false, false, true));
     }
 
     #[test]
     fn test_show_logo_config_disable() {
         // config show_logo=false suppresses in auto mode...
-        assert!(!should_show_logo(Some(false), false, false, true));
+        assert!(!should_show_logo(Some(false), false, false, false, true));
         // ...but an explicit --ascii-logo still forces it on (CLI overrides config default).
-        assert!(should_show_logo(Some(false), false, true, false));
+        assert!(should_show_logo(Some(false), false, true, false, false));
     }
 
     // ── visible_len ───────────────────────────────────────────────────────────
@@ -2124,14 +2308,24 @@ mod tests {
     #[test]
     fn test_visible_len_ascii_art_and_chafa_symbols_are_one_column_each() {
         // Every shipped logo is ASCII or narrow block-drawing, which is why the char-count
-        // bug never showed on a logo. Pin that, so a future wide-glyph asset fails here
-        // rather than silently overflowing the right margin.
-        for line in logo::get_ascii_logo(Some("fedora")) {
+        // bug never showed on a logo. Pin that across all registered distros so a future
+        // wide-glyph asset fails here rather than silently overflowing the right margin.
+        for &(id, _) in logo::KNOWN_LOGOS {
+            for line in logo::get_distro_logo_lines(Some(id)) {
+                let stripped: String = strip_for_test(&line);
+                assert_eq!(
+                    visible_len(&line),
+                    stripped.chars().count(),
+                    "{id} ASCII logo line is not one column per character: {stripped:?}"
+                );
+            }
+        }
+        for line in logo::get_distro_logo_lines(None) {
             let stripped: String = strip_for_test(&line);
             assert_eq!(
                 visible_len(&line),
                 stripped.chars().count(),
-                "fedora ASCII logo line is not one column per character: {stripped:?}"
+                "default tux ASCII logo line is not one column per character: {stripped:?}"
             );
         }
         // Chafa's half-block/quadrant symbols are all narrow.
@@ -3058,5 +3252,135 @@ mod tests {
             "CANONICAL_DISPLAY_ORDER drifted from src/fields.rs"
         );
         assert_eq!(CANONICAL_DISPLAY_ORDER[0], "host");
+    }
+
+    #[test]
+    fn test_colors_palette_rows_width_and_strip_sgr() {
+        let mut rows = Vec::new();
+        emit_colors_lines(&mut rows, &Theme::neutral());
+        assert_eq!(rows.len(), 2);
+        assert_eq!(visible_len(&rows[0]), 32);
+        assert_eq!(visible_len(&rows[1]), 32);
+
+        for code in 30..=37 {
+            assert!(
+                rows[0].contains(&format!("\x1b[{code}m███")),
+                "missing SGR {code} swatch in row 0"
+            );
+        }
+        for code in 90..=97 {
+            assert!(
+                rows[1].contains(&format!("\x1b[{code}m███")),
+                "missing SGR {code} swatch in row 1"
+            );
+        }
+
+        let blocks = "███".repeat(8);
+        assert_eq!(strip_sgr(&rows[0]), format!("Colors: {blocks}"));
+        assert_eq!(strip_sgr(&rows[1]), format!("{}{blocks}", " ".repeat(8)));
+    }
+
+    #[test]
+    fn test_progress_bar_extraction_and_rendering() {
+        let mem = extract_bar_percentage("Memory Usage", "12.3 GiB / 32.0 GiB (38.4%)").unwrap();
+        assert!(matches!(mem.0, PctKind::Usage));
+        assert!((mem.1 - 38.4).abs() < 1e-6);
+
+        let swap = extract_bar_percentage("Swap", "0 B / 8.0 GiB (0%)").unwrap();
+        assert!((swap.1 - 0.0).abs() < 1e-6);
+
+        let disk = extract_bar_percentage(
+            "Disk",
+            "/mnt/100%data (btrfs): 120.5 GiB / 950.0 GiB (12.7%)",
+        )
+        .unwrap();
+        assert!((disk.1 - 12.7).abs() < 1e-6);
+
+        let cpu = extract_bar_percentage("CPU Usage", "87.5% (16 cores)").unwrap();
+        assert!(matches!(cpu.0, PctKind::Usage));
+        assert!((cpu.1 - 87.5).abs() < 1e-6);
+
+        let bat = extract_bar_percentage("Battery", "85% (discharging, 96% health)").unwrap();
+        assert!(matches!(bat.0, PctKind::HealthOrSignal));
+        assert!((bat.1 - 85.0).abs() < 1e-6);
+
+        assert!(extract_bar_percentage("OS", "Fedora Linux").is_none());
+
+        for (pct, expected_stripped) in [
+            (-5.0, "[░░░░░░░░░░]"),
+            (0.0, "[░░░░░░░░░░]"),
+            (50.0, "[█████░░░░░]"),
+            (100.0, "[██████████]"),
+            (120.0, "[██████████]"),
+            (f64::NAN, "[░░░░░░░░░░]"),
+        ] {
+            let rendered = render_progress_bar(pct, PctKind::Usage);
+            assert_eq!(strip_sgr(&rendered), expected_stripped);
+            assert_eq!(visible_len(&rendered), 12);
+        }
+
+        assert!(render_progress_bar(20.0, PctKind::Usage).contains("\x1b[32m"));
+        assert!(render_progress_bar(85.0, PctKind::Usage).contains("\x1b[31m"));
+        assert!(render_progress_bar(85.0, PctKind::HealthOrSignal).contains("\x1b[32m"));
+        assert!(render_progress_bar(15.0, PctKind::HealthOrSignal).contains("\x1b[31m"));
+
+        let with_bar = append_progress_bar(
+            "Memory Usage",
+            "16.0 GiB / 32.0 GiB (50.0%)",
+            "16.0 GiB / 32.0 GiB (50.0%)".to_string(),
+        );
+        assert!(strip_sgr(&with_bar).contains("[█████░░░░░]"));
+        assert_eq!(
+            append_progress_bar("OS", "Linux", "Linux".to_string()),
+            "Linux"
+        );
+    }
+
+    #[test]
+    fn test_plan_layout_with_position_variants() {
+        let left = plan_layout_with_position(&[40; 10], 15, 24, 100, true, LogoPosition::Left);
+        assert!(left.side_by_side);
+        assert_eq!(left.logo_column, 0);
+        assert_eq!(left.info_column, 27);
+        assert_eq!(left.text_column_width, 73);
+
+        let left_narrow =
+            plan_layout_with_position(&[40; 10], 15, 24, 94, true, LogoPosition::Left);
+        assert!(!left_narrow.side_by_side);
+
+        let left_cramped =
+            plan_layout_with_position(&[40; 10], 15, 50, 96, true, LogoPosition::Left);
+        assert!(!left_cramped.side_by_side);
+
+        let top = plan_layout_with_position(&[40; 10], 15, 24, 180, true, LogoPosition::Top);
+        assert!(!top.side_by_side);
+        assert_eq!(top.logo_column, 0);
+        assert_eq!(top.info_column, 0);
+    }
+
+    #[test]
+    fn test_left_logo_composition_and_graphical_helpers() {
+        assert_eq!(
+            compose_left_side_by_side_row("\x1b[36m##\x1b[0m", "OS: Fedora", 10),
+            "\x1b[36m##\x1b[0m        OS: Fedora"
+        );
+        assert_eq!(
+            compose_left_side_by_side_row("", "Net: eth0", 10),
+            "          Net: eth0"
+        );
+        assert_eq!(compose_left_side_by_side_row("##", "", 10), "##");
+
+        assert_eq!(graphical_left_side_by_side_prelude(0), "\r\x1b7");
+        assert_eq!(
+            graphical_left_side_by_side_prelude(12),
+            format!("{}\x1b[12A\r\x1b7", "\n".repeat(12))
+        );
+
+        assert_eq!(
+            format_graphical_left_row("OS: Fedora", 31),
+            "\x1b[31COS: Fedora"
+        );
+        assert_eq!(format_graphical_left_row("", 31), "");
+        assert_eq!(format_graphical_left_row("OS: Fedora", 0), "OS: Fedora");
     }
 }

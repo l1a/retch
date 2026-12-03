@@ -43,6 +43,12 @@ pub struct Config {
     pub chafa: Option<bool>,
     /// Force a specific distribution logo by name/ID.
     pub logo: Option<String>,
+    /// Path to a custom logo file (PNG/image or ASCII .txt). Overrides `--logo`.
+    pub logo_path: Option<String>,
+    /// Logo placement relative to system information: `"right"` (default), `"left"`, or `"top"`.
+    pub logo_position: Option<crate::cli::LogoPosition>,
+    /// Whether to show inline percentage progress bars on resource/battery/CPU-usage lines.
+    pub show_bars: Option<bool>,
     /// Default output mode ("short", "standard"/"default", "long", or "full").
     pub mode: Option<crate::fields::Mode>,
     /// List of fields to display, in order.
@@ -151,6 +157,15 @@ impl Config {
         if let Some(logo) = &cli.logo {
             merged.logo = Some(logo.clone());
         }
+        if let Some(logo_path) = &cli.logo_path {
+            merged.logo_path = Some(logo_path.clone());
+        }
+        if let Some(pos) = cli.logo_position {
+            merged.logo_position = Some(pos);
+        }
+        if cli.bars {
+            merged.show_bars = Some(true);
+        }
         if let Some(fields) = cli.parsed_fields() {
             merged.fields = Some(fields);
         }
@@ -195,6 +210,9 @@ impl Config {
             ("ascii_only", DEFAULT_ASCII_ONLY_BLOCK),
             ("chafa", DEFAULT_CHAFA_BLOCK),
             ("logo", DEFAULT_LOGO_BLOCK),
+            ("logo_path", DEFAULT_LOGO_PATH_BLOCK),
+            ("logo_position", DEFAULT_LOGO_POSITION_BLOCK),
+            ("show_bars", DEFAULT_SHOW_BARS_BLOCK),
             ("mode", DEFAULT_MODE_BLOCK),
             ("fields", fields_block.as_str()),
             ("exclude_fields", DEFAULT_EXCLUDE_FIELDS_BLOCK),
@@ -275,6 +293,15 @@ const DEFAULT_CHAFA_BLOCK: &str = r##"# Force Chafa symbols output (even if grap
 
 const DEFAULT_LOGO_BLOCK: &str = r##"# Force a specific distribution logo by name/ID
 # logo = "arch""##;
+
+const DEFAULT_LOGO_PATH_BLOCK: &str = r##"# Path to a custom logo file (PNG/image or ASCII .txt). Overrides detected distro and --logo
+# logo_path = """##;
+
+const DEFAULT_LOGO_POSITION_BLOCK: &str = r##"# Logo placement relative to system information: "right" (default), "left", or "top" (CLI: --logo-position)
+# logo_position = "right""##;
+
+const DEFAULT_SHOW_BARS_BLOCK: &str = r##"# Show inline percentage progress bars on memory, swap, disk, battery, and cpu-usage (CLI: --bars)
+# show_bars = false"##;
 
 const DEFAULT_MODE_BLOCK: &str = r##"# Default output mode: "short", "standard" (default), "long", or "full"
 # Overridden by --mode, --short, --long, or --full on the CLI.
@@ -383,6 +410,17 @@ fn load_toml_table(
             let resolved = resolve_include_path(parent, &inc);
             if let Some(included) = load_toml_table(&resolved, depth + 1, true, visiting)? {
                 deep_merge_table(&mut merged, included);
+            }
+        }
+        if !parent.as_os_str().is_empty() {
+            if let Some(toml::Value::String(raw_logo_path)) = table.get_mut("logo_path") {
+                let trimmed = raw_logo_path.trim();
+                if !trimmed.is_empty() {
+                    let expanded = crate::logo::expand_tilde(trimmed);
+                    if !expanded.is_absolute() {
+                        *raw_logo_path = parent.join(expanded).to_string_lossy().into_owned();
+                    }
+                }
             }
         }
     }
@@ -628,7 +666,7 @@ mod tests {
 
     #[test]
     fn test_merge_defaults_all_present() {
-        let existing = "theme = \"dark\"\ninclude = \"base.toml\"\ninclude_optional = \"themes/noctalia.toml\"\ncolor = \"auto\"\nshow_logo = true\nascii_only = false\nchafa = false\nlogo = \"fedora\"\nmode = \"standard\"\nfields = [\"os\"]\nexclude_fields = []\noffline = false\nprivate = false\ntemp_unit = \"celsius\"\nweather_location = \"London\"\nweather_unit = \"fahrenheit\"\n[custom_theme]\nlabel_color = \"red\"\n";
+        let existing = "theme = \"dark\"\ninclude = \"base.toml\"\ninclude_optional = \"themes/noctalia.toml\"\ncolor = \"auto\"\nshow_logo = true\nascii_only = false\nchafa = false\nlogo = \"fedora\"\nlogo_path = \"\"\nlogo_position = \"right\"\nshow_bars = false\nmode = \"standard\"\nfields = [\"os\"]\nexclude_fields = []\noffline = false\nprivate = false\ntemp_unit = \"celsius\"\nweather_location = \"London\"\nweather_unit = \"fahrenheit\"\n[custom_theme]\nlabel_color = \"red\"\n";
         let (merged, additions) = Config::merge_defaults(existing);
         assert!(additions.is_empty());
         assert_eq!(merged.trim(), existing.trim());
@@ -636,7 +674,7 @@ mod tests {
 
     #[test]
     fn test_merge_defaults_commented_ignored() {
-        let existing = "# theme = \"auto\"\n# include = \"base.toml\"\n# include_optional = \"themes/noctalia.toml\"\n# color = \"auto\"\n# show_logo = true\n# ascii_only = false\n# chafa = false\n# logo = \"arch\"\n# mode = \"standard\"\n# fields = []\n# exclude_fields = []\n# offline = false\n# private = false\n# temp_unit = \"celsius\"\n# weather_location = \"\"\n# weather_unit = \"fahrenheit\"\n# [custom_theme]\n";
+        let existing = "# theme = \"auto\"\n# include = \"base.toml\"\n# include_optional = \"themes/noctalia.toml\"\n# color = \"auto\"\n# show_logo = true\n# ascii_only = false\n# chafa = false\n# logo = \"arch\"\n# logo_path = \"\"\n# logo_position = \"right\"\n# show_bars = false\n# mode = \"standard\"\n# fields = []\n# exclude_fields = []\n# offline = false\n# private = false\n# temp_unit = \"celsius\"\n# weather_location = \"\"\n# weather_unit = \"fahrenheit\"\n# [custom_theme]\n";
         let (merged, additions) = Config::merge_defaults(existing);
         assert!(additions.is_empty());
         assert_eq!(merged.trim(), existing.trim());
@@ -656,6 +694,9 @@ mod tests {
                 "ascii_only",
                 "chafa",
                 "logo",
+                "logo_path",
+                "logo_position",
+                "show_bars",
                 "mode",
                 "fields",
                 "exclude_fields",
@@ -675,6 +716,9 @@ mod tests {
         assert!(merged.contains("ascii_only = false"));
         assert!(merged.contains("chafa = false"));
         assert!(merged.contains("logo = \"arch\""));
+        assert!(merged.contains("logo_path = \"\""));
+        assert!(merged.contains("logo_position = \"right\""));
+        assert!(merged.contains("show_bars = false"));
         assert!(merged.contains("mode = \"standard\""));
         assert!(merged.contains("fields = ["));
         assert!(merged.contains("exclude_fields = []"));
@@ -698,6 +742,9 @@ mod tests {
             "ascii_only",
             "chafa",
             "logo",
+            "logo_path",
+            "logo_position",
+            "show_bars",
             "mode",
             "fields",
             "exclude_fields",
@@ -1108,5 +1155,98 @@ mod tests {
     #[test]
     fn test_default_fields_include_battery() {
         assert!(crate::fields::config_fields_block().contains("battery"));
+    }
+
+    #[test]
+    fn test_config_visual_options_parsing_and_merge() {
+        use crate::cli::LogoPosition;
+
+        for (raw, expected) in [
+            ("logo_position = \"right\"\n", LogoPosition::Right),
+            ("logo_position = \"left\"\n", LogoPosition::Left),
+            ("logo_position = \"top\"\n", LogoPosition::Top),
+        ] {
+            let cfg: Config = toml::from_str(raw).unwrap();
+            assert_eq!(cfg.logo_position, Some(expected), "failed for {raw:?}");
+        }
+        assert!(toml::from_str::<Config>("logo_position = \"bottom\"\n").is_err());
+
+        let cfg: Config = toml::from_str(
+            "show_bars = true\nlogo_path = \"/tmp/custom.png\"\nlogo_position = \"left\"\n",
+        )
+        .unwrap();
+        assert_eq!(cfg.show_bars, Some(true));
+        assert_eq!(cfg.logo_path.as_deref(), Some("/tmp/custom.png"));
+        assert_eq!(cfg.logo_position, Some(LogoPosition::Left));
+
+        let cli = Cli::try_parse_from([
+            "retch",
+            "--bars",
+            "--logo-path",
+            "/tmp/override.txt",
+            "--logo-position",
+            "top",
+        ])
+        .unwrap();
+        let merged = cfg.merge_with_cli(&cli);
+        assert_eq!(merged.show_bars, Some(true));
+        assert_eq!(merged.logo_path.as_deref(), Some("/tmp/override.txt"));
+        assert_eq!(merged.logo_position, Some(LogoPosition::Top));
+    }
+
+    #[test]
+    fn test_config_load_resolves_relative_logo_path_against_config_dir() {
+        let dir =
+            std::env::temp_dir().join(format!("retch_cfg_logo_path_dir_{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(dir.join("themes")).unwrap();
+
+        // Root config relative path resolves against config directory.
+        let root_cfg = dir.join("config.toml");
+        let root_cfg_str = root_cfg.to_str().unwrap();
+        fs::write(&root_cfg, "logo_path = \"art/logo.txt\"\n").unwrap();
+        let loaded = Config::load(Some(root_cfg_str)).unwrap();
+        assert_eq!(
+            loaded.logo_path.as_deref(),
+            Some(dir.join("art/logo.txt").to_string_lossy().as_ref())
+        );
+
+        // Included fragment relative path resolves against the fragment's directory.
+        let frag_cfg = dir.join("themes/theme.toml");
+        fs::write(&frag_cfg, "logo_path = \"local.png\"\n").unwrap();
+        fs::write(&root_cfg, "include = \"themes/theme.toml\"\n").unwrap();
+        let from_include = Config::load(Some(root_cfg_str)).unwrap();
+        assert_eq!(
+            from_include.logo_path.as_deref(),
+            Some(
+                dir.join("themes")
+                    .join("local.png")
+                    .to_string_lossy()
+                    .as_ref()
+            )
+        );
+
+        // Empty string stays empty; absolute path stays unchanged.
+        fs::write(&root_cfg, "logo_path = \"\"\n").unwrap();
+        assert_eq!(
+            Config::load(Some(root_cfg_str))
+                .unwrap()
+                .logo_path
+                .as_deref(),
+            Some("")
+        );
+
+        let abs_logo = dir.join("abs.png");
+        let abs_str = abs_logo.to_string_lossy().into_owned();
+        fs::write(&root_cfg, format!("logo_path = '{abs_str}'\n")).unwrap();
+        assert_eq!(
+            Config::load(Some(root_cfg_str))
+                .unwrap()
+                .logo_path
+                .as_deref(),
+            Some(abs_str.as_str())
+        );
+
+        let _ = fs::remove_dir_all(&dir);
     }
 }

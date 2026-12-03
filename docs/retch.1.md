@@ -30,6 +30,9 @@ retch - a fast, feature-rich system information fetcher
 **--chafa-logo**
 :   Force Chafa symbols output, disabling high-res graphical protocols (Kitty, Sixel, iTerm2).
 
+**--bars**
+:   Show inline percentage progress bars on `memory`, `swap`, `disk`, `battery`, and `cpu-usage`.
+
 **--no-logo**
 :   Disable the logo entirely.
 
@@ -37,7 +40,13 @@ retch - a fast, feature-rich system information fetcher
 :   When to use colour: `auto`, `always` or `never` (default: `color` in *config.toml*, or `auto`). Under `auto`, colour is enabled only when stdout is a terminal, `NO_COLOR` is unset or empty, and `TERM` is not `dumb`. See **COLOR**.
 
 **--logo** *LOGO*
-:   Force a specific distribution logo by name/ID (e.g. `pop`, `manjaro`, `endeavouros`, `opensuse`, `ubuntu`, `fedora`, `macos`, `windows`).
+:   Force a specific distribution logo by name/ID (e.g. `pop`, `manjaro`, `endeavouros`, `opensuse`, `ubuntu`, `fedora`, `alpine`, `freebsd`, `macos`, `windows`).
+
+**--logo-path** *PATH*
+:   Path to a custom logo file (PNG/image or ASCII `.txt`/`.asc`/`.ansi`). Overrides `--logo` and detected distro; ASCII `.txt`/`.asc`/`.ansi` files also display when stdout is piped unless `--no-logo` is set, while image files remain TTY-gated.
+
+**--logo-position** *POSITION*
+:   Logo placement relative to system information: `right` (default), `left`, or `top`. Overrides `logo_position` in *config.toml*.
 
 **--theme** *THEME*
 :   Use a specific theme (e.g. `default`, `dark`, `light`, or community themes). Any value other than `custom` ignores `[custom_theme]` overrides from config files.
@@ -136,9 +145,10 @@ default path with:
 - **show_logo**: Boolean indicating whether to show the logo (default: `true`).
 - **ascii_only**: Boolean: always draw the ASCII logo, like `--ascii-logo` (default: `false`).
 - **chafa**: Boolean: draw the logo as Chafa symbols, like `--chafa-logo` (default: `false`).
-- **logo**: Distro name/ID to force override logo detection. For a picture of your own, put a
-  *logo.png* in the same folder as *config.toml*: it replaces the distro logo in Kitty, iTerm2,
-  Sixel and Chafa output, but not in ASCII mode.
+- **logo**: Distro name/ID to force override logo detection. For a picture of your own, set **logo_path** below or put a *logo.png* in the same folder as *config.toml* (replaces the distro logo in Kitty, iTerm2, Sixel and Chafa output).
+- **logo_path**: Path to a custom logo file (PNG/image or ASCII `.txt`/`.asc`/`.ansi`). Supports leading `~/` and resolves relative paths against the defining config file's directory; overrides **logo** and detected distro, and is overridden by `--logo-path`.
+- **logo_position**: Logo placement relative to system information: `"right"` (default), `"left"`, or `"top"`. Overridden by `--logo-position`.
+- **show_bars**: Boolean: show inline percentage progress bars on `memory`, `swap`, `disk`, `battery`, and `cpu-usage` (`false` by default). Overridden on by `--bars`.
 - **weather_location**: Location for weather lookup. Accepts a city name (`"London"`, `"Thousand Oaks, CA"`), US ZIP code (`"10001"`), airport code (`"SFO"`), lat/lon coordinates (`"48.8566,2.3522"`) or a landmark (`"~Eiffel Tower"`), and is shown as written. If unset, wttr.in locates you from your outbound IP and the location is shown as city and state (US) or city and country.
 - **weather_unit**: Temperature unit for the `weather` field. Accepts `"fahrenheit"` (default) or `"celsius"`. Can also be set via `--weather-unit` on the CLI.
 - **offline**: Boolean: skip network probes (`public-ip`, `weather`) by default (`false`). Overridden on by `--offline`.
@@ -216,6 +226,7 @@ default path with:
   - `user`: Current logged-in username (`$USER`/`$LOGNAME` on Unix, `%USERNAME%` on Windows). Long mode and above.
   - `packages`: Installed package counts (supporting dpkg, rpm, pacman, flatpak, snap, homebrew, scoop, chocolatey, etc.).
   - `weather`: Current weather via wttr.in (location, condition, temperature), one plain-HTTP request, as fastfetch does. Requires network access. Full mode only by default (~4s network timeout).
+  - `colors`: 16-color terminal palette swatch strip (8 standard ANSI colors `30..=37` and 8 bright ANSI colors `90..=97`). Full mode only by default.
 
 # THEMES
 
@@ -226,7 +237,7 @@ The following themes are available:
 - **auto** (default): Automatically follows your system dark/light preference.
 - **neutral**: A balanced neutral theme (cyan labels, white values).
 - **dark** and **light**: Basic dark and light themes.
-- Popular community themes: **catppuccin-latte**, **catppuccin-frappe**, **catppuccin-macchiato**, **catppuccin-mocha**, **solarized-light**, **solarized-dark**.
+- Popular community themes: **catppuccin-latte**, **catppuccin-frappe**, **catppuccin-macchiato**, **catppuccin-mocha**, **solarized-light**, **solarized-dark**, **nord**, **dracula**, **gruvbox-dark** (alias **gruvbox**), **gruvbox-light**, **tokyo-night** (alias **tokyonight**), **rose-pine** (alias **rosepine**), and **everforest**.
 
 You can also define custom colors using the `[custom_theme]` section in your configuration file.
 
@@ -265,11 +276,16 @@ completely. `--print-logos` is a logo showcase and always prints in colour.
 
 # LOGOS
 
-retch supports both ASCII and graphical logos.
+retch supports built-in ASCII and graphical logos across 26 distributions/OSes (`alma`, `alpine`,
+`arch`, `bazzite`, `cachyos`, `debian`, `endeavouros`, `fedora`, `freebsd`, `garuda`, `gentoo`,
+`kali`, `linuxmint`, `manjaro`, `mx`, `nixos`, `opensuse`, `pop`, `rocky`, `silverblue`,
+`steamos`, `ubuntu`, `void`, `zorin`, `macos`, `windows`, plus fallback `tux`), as well as custom
+user-supplied logo files.
 
-- ASCII logos are adapted from Fastfetch.
-- Graphical logos are rendered using Chafa when available, or via the Kitty, iTerm2, or Sixel inline image protocols.
-- Logos are automatically suppressed when stdout is not a terminal (e.g. when piped to a pager or redirected to a file).
+- Built-in ASCII logos are adapted from Fastfetch; graphical assets render via Kitty, iTerm2, Sixel, or Chafa when available.
+- Custom logos can be loaded via `--logo-path` / `logo_path` (PNG, JPEG, GIF, WebP, BMP, ICO, or ANSI/plain ASCII `.txt`/`.asc`/`.ansi`) or placed at *logo.png* next to *config.toml*.
+- Position the logo with `--logo-position` (`right`, `left`, or `top`).
+- Built-in logos and image `--logo-path` files are automatically suppressed when stdout is not a terminal (e.g. when piped to a pager or redirected to a file); `--ascii-logo` or an ASCII `--logo-path` forces display unless `--no-logo` is set.
 
 Use `--ascii-logo` to force text-only output. Use `--no-logo` to suppress the logo unconditionally.
 

@@ -65,6 +65,25 @@ fn push_vec(entries: &mut Vec<(String, Value)>, key: &str, values: &[String]) {
     }
 }
 
+const COLOR_SLOT_NAMES: &[&str] = &[
+    "black",
+    "red",
+    "green",
+    "yellow",
+    "blue",
+    "magenta",
+    "cyan",
+    "white",
+    "bright_black",
+    "bright_red",
+    "bright_green",
+    "bright_yellow",
+    "bright_blue",
+    "bright_magenta",
+    "bright_cyan",
+    "bright_white",
+];
+
 fn insert_json_field(entries: &mut Vec<(String, Value)>, key: &str, info: &SystemInfo, mode: Mode) {
     match key {
         "host" => push_opt_str(entries, key, info.hostname.as_deref()),
@@ -189,6 +208,13 @@ fn insert_json_field(entries: &mut Vec<(String, Value)>, key: &str, info: &Syste
         "terminal-font" => push_opt_str(entries, key, info.terminal_font.as_deref()),
         "terminal-theme" => push_opt_str(entries, key, info.terminal_theme.as_deref()),
         "weather" => push_opt_str(entries, key, info.weather.as_deref()),
+        "colors" => {
+            let items: Vec<Value> = COLOR_SLOT_NAMES
+                .iter()
+                .map(|&name| Value::String(name.to_string()))
+                .collect();
+            entries.push((key.to_string(), Value::Array(items)));
+        }
         _ => {}
     }
 }
@@ -326,6 +352,7 @@ mod tests {
         assert_eq!(obj["net"][0]["name"], "wlan0");
         assert_eq!(obj["net"][0]["active"], true);
         assert_eq!(obj["net"][0]["line"], "wlan0 (192.168.1.5) [Up]");
+        assert_eq!(obj["colors"].as_array().map(|a| a.len()), Some(16));
     }
 
     #[test]

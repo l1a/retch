@@ -120,6 +120,7 @@ MAPPING = {
     "cursor": ["cursor"],
     "font": ["font"],
     "weather": ["weather"],
+    "colors": ["colors"],
 }
 
 # When retch shows `temp`, these fastfetch modules are asked for their sensor reading too.

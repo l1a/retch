@@ -1,4 +1,4 @@
-.TH "RETCH" "1" "" "retch 0.25.0" "System Information Fetcher"
+.TH "RETCH" "1" "" "retch 0.26.0" "System Information Fetcher"
 
 .SH "NAME"
 .PP
@@ -37,6 +37,10 @@ Force ASCII logo output, disabling graphical and Chafa rendering\.
 .RS
 Force Chafa symbols output, disabling high\-res graphical protocols (Kitty, Sixel, iTerm2)\.
 .RE
+\fB\-\-bars\fP
+.RS
+Show inline percentage progress bars on `\f[CR]memory\fP`, `\f[CR]swap\fP`, `\f[CR]disk\fP`, `\f[CR]battery\fP`, and `\f[CR]cpu\-usage\fP`\.
+.RE
 \fB\-\-no\-logo\fP
 .RS
 Disable the logo entirely\.
@@ -47,7 +51,15 @@ When to use colour: `\f[CR]auto\fP`, `\f[CR]always\fP` or `\f[CR]never\fP` (defa
 .RE
 \fB\-\-logo\fP \fILOGO\fP
 .RS
-Force a specific distribution logo by name/ID (e\.g\. `\f[CR]pop\fP`, `\f[CR]manjaro\fP`, `\f[CR]endeavouros\fP`, `\f[CR]opensuse\fP`, `\f[CR]ubuntu\fP`, `\f[CR]fedora\fP`, `\f[CR]macos\fP`, `\f[CR]windows\fP`)\.
+Force a specific distribution logo by name/ID (e\.g\. `\f[CR]pop\fP`, `\f[CR]manjaro\fP`, `\f[CR]endeavouros\fP`, `\f[CR]opensuse\fP`, `\f[CR]ubuntu\fP`, `\f[CR]fedora\fP`, `\f[CR]alpine\fP`, `\f[CR]freebsd\fP`, `\f[CR]macos\fP`, `\f[CR]windows\fP`)\.
+.RE
+\fB\-\-logo\-path\fP \fIPATH\fP
+.RS
+Path to a custom logo file (PNG/image or ASCII `\f[CR]\.txt\fP`/`\f[CR]\.asc\fP`/`\f[CR]\.ansi\fP`)\. Overrides `\f[CR]\-\-logo\fP` and detected distro; ASCII `\f[CR]\.txt\fP`/`\f[CR]\.asc\fP`/`\f[CR]\.ansi\fP` files also display when stdout is piped unless `\f[CR]\-\-no\-logo\fP` is set, while image files remain TTY\-gated\.
+.RE
+\fB\-\-logo\-position\fP \fIPOSITION\fP
+.RS
+Logo placement relative to system information: `\f[CR]right\fP` (default), `\f[CR]left\fP`, or `\f[CR]top\fP`\. Overrides `\f[CR]logo_position\fP` in \fIconfig\.toml\fP\.
 .RE
 \fB\-\-theme\fP \fITHEME\fP
 .RS
@@ -196,9 +208,13 @@ retch \-\-write\-config
 .IP \(bu 4
 \fBchafa\fP: Boolean: draw the logo as Chafa symbols, like `\f[CR]\-\-chafa\-logo\fP` (default: `\f[CR]false\fP`)\.
 .IP \(bu 4
-\fBlogo\fP: Distro name/ID to force override logo detection\. For a picture of your own, put a
-\fIlogo\.png\fP in the same folder as \fIconfig\.toml\fP: it replaces the distro logo in Kitty, iTerm2,
-Sixel and Chafa output, but not in ASCII mode\.
+\fBlogo\fP: Distro name/ID to force override logo detection\. For a picture of your own, set \fBlogo_path\fP below or put a \fIlogo\.png\fP in the same folder as \fIconfig\.toml\fP (replaces the distro logo in Kitty, iTerm2, Sixel and Chafa output)\.
+.IP \(bu 4
+\fBlogo_path\fP: Path to a custom logo file (PNG/image or ASCII `\f[CR]\.txt\fP`/`\f[CR]\.asc\fP`/`\f[CR]\.ansi\fP`)\. Supports leading `\f[CR]~/\fP` and resolves relative paths against the defining config file's directory; overrides \fBlogo\fP and detected distro, and is overridden by `\f[CR]\-\-logo\-path\fP`\.
+.IP \(bu 4
+\fBlogo_position\fP: Logo placement relative to system information: `\f[CR]"right"\fP` (default), `\f[CR]"left"\fP`, or `\f[CR]"top"\fP`\. Overridden by `\f[CR]\-\-logo\-position\fP`\.
+.IP \(bu 4
+\fBshow_bars\fP: Boolean: show inline percentage progress bars on `\f[CR]memory\fP`, `\f[CR]swap\fP`, `\f[CR]disk\fP`, `\f[CR]battery\fP`, and `\f[CR]cpu\-usage\fP` (`\f[CR]false\fP` by default)\. Overridden on by `\f[CR]\-\-bars\fP`\.
 .IP \(bu 4
 \fBweather_location\fP: Location for weather lookup\. Accepts a city name (`\f[CR]"London"\fP`, `\f[CR]"Thousand Oaks, CA"\fP`), US ZIP code (`\f[CR]"10001"\fP`), airport code (`\f[CR]"SFO"\fP`), lat/lon coordinates (`\f[CR]"48\.8566,2\.3522"\fP`) or a landmark (`\f[CR]"~Eiffel Tower"\fP`), and is shown as written\. If unset, wttr\.in locates you from your outbound IP and the location is shown as city and state (US) or city and country\.
 .IP \(bu 4
@@ -354,6 +370,8 @@ Sixel and Chafa output, but not in ASCII mode\.
 `\f[CR]packages\fP`: Installed package counts (supporting dpkg, rpm, pacman, flatpak, snap, homebrew, scoop, chocolatey, etc\.)\.
 .IP \(bu 4
 `\f[CR]weather\fP`: Current weather via wttr\.in (location, condition, temperature), one plain\-HTTP request, as fastfetch does\. Requires network access\. Full mode only by default (~4s network timeout)\.
+.IP \(bu 4
+`\f[CR]colors\fP`: 16\-color terminal palette swatch strip (8 standard ANSI colors `\f[CR]30\.\.=37\fP` and 8 bright ANSI colors `\f[CR]90\.\.=97\fP`)\. Full mode only by default\.
 .RE
 .RE
 
@@ -370,7 +388,7 @@ The following themes are available:
 .IP \(bu 4
 \fBdark\fP and \fBlight\fP: Basic dark and light themes\.
 .IP \(bu 4
-Popular community themes: \fBcatppuccin\-latte\fP, \fBcatppuccin\-frappe\fP, \fBcatppuccin\-macchiato\fP, \fBcatppuccin\-mocha\fP, \fBsolarized\-light\fP, \fBsolarized\-dark\fP\.
+Popular community themes: \fBcatppuccin\-latte\fP, \fBcatppuccin\-frappe\fP, \fBcatppuccin\-macchiato\fP, \fBcatppuccin\-mocha\fP, \fBsolarized\-light\fP, \fBsolarized\-dark\fP, \fBnord\fP, \fBdracula\fP, \fBgruvbox\-dark\fP (alias \fBgruvbox\fP), \fBgruvbox\-light\fP, \fBtokyo\-night\fP (alias \fBtokyonight\fP), \fBrose\-pine\fP (alias \fBrosepine\fP), and \fBeverforest\fP\.
 .RE
 .PP
 You can also define custom colors using the `\f[CR][custom_theme]\fP` section in your configuration file\.
@@ -418,14 +436,20 @@ completely\. `\f[CR]\-\-print\-logos\fP` is a logo showcase and always prints in
 
 .SH "LOGOS"
 .PP
-retch supports both ASCII and graphical logos\.
+retch supports built\-in ASCII and graphical logos across 26 distributions/OSes (`\f[CR]alma\fP`, `\f[CR]alpine\fP`,
+`\f[CR]arch\fP`, `\f[CR]bazzite\fP`, `\f[CR]cachyos\fP`, `\f[CR]debian\fP`, `\f[CR]endeavouros\fP`, `\f[CR]fedora\fP`, `\f[CR]freebsd\fP`, `\f[CR]garuda\fP`, `\f[CR]gentoo\fP`,
+`\f[CR]kali\fP`, `\f[CR]linuxmint\fP`, `\f[CR]manjaro\fP`, `\f[CR]mx\fP`, `\f[CR]nixos\fP`, `\f[CR]opensuse\fP`, `\f[CR]pop\fP`, `\f[CR]rocky\fP`, `\f[CR]silverblue\fP`,
+`\f[CR]steamos\fP`, `\f[CR]ubuntu\fP`, `\f[CR]void\fP`, `\f[CR]zorin\fP`, `\f[CR]macos\fP`, `\f[CR]windows\fP`, plus fallback `\f[CR]tux\fP`), as well as custom
+user\-supplied logo files\.
 .RS
 .IP \(bu 4
-ASCII logos are adapted from Fastfetch\.
+Built\-in ASCII logos are adapted from Fastfetch; graphical assets render via Kitty, iTerm2, Sixel, or Chafa when available\.
 .IP \(bu 4
-Graphical logos are rendered using Chafa when available, or via the Kitty, iTerm2, or Sixel inline image protocols\.
+Custom logos can be loaded via `\f[CR]\-\-logo\-path\fP` / `\f[CR]logo_path\fP` (PNG, JPEG, GIF, WebP, BMP, ICO, or ANSI/plain ASCII `\f[CR]\.txt\fP`/`\f[CR]\.asc\fP`/`\f[CR]\.ansi\fP`) or placed at \fIlogo\.png\fP next to \fIconfig\.toml\fP\.
 .IP \(bu 4
-Logos are automatically suppressed when stdout is not a terminal (e\.g\. when piped to a pager or redirected to a file)\.
+Position the logo with `\f[CR]\-\-logo\-position\fP` (`\f[CR]right\fP`, `\f[CR]left\fP`, or `\f[CR]top\fP`)\.
+.IP \(bu 4
+Built\-in logos and image `\f[CR]\-\-logo\-path\fP` files are automatically suppressed when stdout is not a terminal (e\.g\. when piped to a pager or redirected to a file); `\f[CR]\-\-ascii\-logo\fP` or an ASCII `\f[CR]\-\-logo\-path\fP` forces display unless `\f[CR]\-\-no\-logo\fP` is set\.
 .RE
 .PP
 Use `\f[CR]\-\-ascii\-logo\fP` to force text\-only output\. Use `\f[CR]\-\-no\-logo\fP` to suppress the logo unconditionally\.
