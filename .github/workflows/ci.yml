@@ -109,6 +109,10 @@ jobs:
         run: cargo fmt -- --check
       - name: Clippy
         run: cargo clippy --locked --workspace -- -D warnings
+      - name: Rustdoc check
+        env:
+          RUSTDOCFLAGS: "-D warnings -W rustdoc::broken-intra-doc-links -W rustdoc::private-intra-doc-links -W rustdoc::invalid-html-tags -W rustdoc::bare-urls"
+        run: cargo doc --locked --workspace --no-deps --all-features
       - name: Build
         run: cargo build --locked --verbose
       - name: Run tests

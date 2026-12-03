@@ -135,6 +135,10 @@ lint:
 # Alias for `lint` (cross-repo standard name)
 clippy: lint
 
+# Verify rustdoc builds cleanly across the workspace with no warnings or broken links
+doc-check:
+    RUSTDOCFLAGS="-D warnings -W rustdoc::broken-intra-doc-links -W rustdoc::private-intra-doc-links -W rustdoc::invalid-html-tags -W rustdoc::bare-urls" cargo doc --workspace --no-deps --all-features
+
 # The renderer is the single implementation behind all four packaging targets, so its
 # self-test is a `check` dependency like theirs. It is the piece that must refuse: a
 # substitution matching nothing, a sentinel surviving, a placeholder checksum.
@@ -152,7 +156,7 @@ man-check:
     @"{{PY}}" scripts/man_pages.py --check
 
 # Run strict checks (formatting, linting, and all offline guards) as done in CI
-check: fmt-check lint standard-check man-check packaging-check text-check wip-check bench-check
+check: fmt-check lint doc-check standard-check man-check packaging-check text-check wip-check bench-check
     @echo "All checks passed."
 
 # Run security audit (requires cargo-audit)
@@ -480,7 +484,7 @@ aur-render VERSION DIR:
 
 # Build and install the AUR package locally, without the AUR (needs makepkg, so Arch only)
 #
-# This is the path README and the wiki document for when the AUR itself cannot be used. It
+# Local-build path documented in README and the wiki for building the AUR package from a clone. It
 # used to be `cd packaging/aur && makepkg -si`, which stopped working when that file became
 # a template -- makepkg refuses `@VERSION@`. Rendering into a temp directory keeps the path
 # working and keeps it honest: it builds the last RELEASED tag's tarball, which is exactly

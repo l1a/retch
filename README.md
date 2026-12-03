@@ -95,17 +95,13 @@ You can install `retch` from the AUR using an AUR helper (e.g., `yay` or `paru`)
 yay -S retch
 ```
 
-> [!NOTE]
-> **AUR Registration Outage**: New account registrations on the Arch User Repository are temporarily suspended by Arch Linux. While registrations are down, you can still build and install the package locally from a clone:
-> ```sh
-> just aur-local            # needs just, python3 and makepkg
-> ```
-> This renders the PKGBUILD for the last released tag and runs `makepkg -si` on it, which
-> builds exactly the tarball the AUR package builds.
+Or build and install the same AUR package locally from a clone:
 
-*(The AUR PKGBUILD lives in [packaging/aur](packaging/aur/PKGBUILD) as a **template**: its
-`pkgver` and `sha256sums` are filled in from the tag at publish time, so it cannot be run
-directly — hence the recipe above. See `scripts/render_packaging.py`.)*
+```sh
+just aur-local            # needs just, python3 and makepkg
+```
+
+This renders the PKGBUILD for the last released tag and runs `makepkg -si` on it, building the same tarball as the AUR package. *(The AUR PKGBUILD lives in [packaging/aur](packaging/aur/PKGBUILD) as a **template**: its `pkgver` and `sha256sums` are filled in from the tag at publish time, so it cannot be run directly — hence the recipe above. See `scripts/render_packaging.py`.)*
 
 ### On macOS (Homebrew)
 

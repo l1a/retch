@@ -431,7 +431,7 @@ impl Theme {
 
     /// Apply the theme's value color to the given text.
     ///
-    /// Uses [`colorize_nested`] rather than a plain `owo_colors` wrap so that a
+    /// Uses `colorize_nested` rather than a plain `owo_colors` wrap so that a
     /// value string containing a *nested* colored span (e.g. the green `Up` /
     /// red `Down` inside a network line) keeps the value color for the text that
     /// follows the nested span, instead of dropping to the terminal default.

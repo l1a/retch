@@ -11,7 +11,7 @@
 //! of strings. Relative paths resolve against the including file's directory.
 //! Required includes merge left-to-right, then optional includes left-to-right,
 //! then the including file's own keys overlay them. Nested includes are
-//! supported up to [`MAX_INCLUDE_DEPTH`].
+//! supported up to `MAX_INCLUDE_DEPTH`.
 
 use anyhow::Context;
 use serde::{Deserialize, Serialize};
