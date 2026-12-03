@@ -1244,3 +1244,36 @@ fn test_cli_virtualization_security_and_silverblue_logo() {
         "expected distinct ostree tree art in silverblue ASCII logo: {sb_out:?}"
     );
 }
+
+#[test]
+fn test_cli_datetime_top_codec_and_retch_logo() {
+    let (stdout, stderr, ok) = run_retch(&["--fields", "os,datetime,top,codec", "--json"]);
+    assert!(ok, "--fields os,datetime,top,codec --json failed: {stderr}");
+    let parsed: serde_json::Value = serde_json::from_str(&stdout).expect("valid JSON");
+    assert!(
+        parsed.get("os").is_some(),
+        "missing os key in JSON: {stdout}"
+    );
+    let dt = parsed
+        .get("datetime")
+        .and_then(|v| v.as_str())
+        .expect("missing datetime string in JSON");
+    assert!(
+        dt.len() >= 19 && dt.contains('-') && dt.contains(':'),
+        "unexpected datetime format: {dt:?}"
+    );
+
+    let (retch_out, retch_err, retch_ok) = run_retch(&[
+        "--short",
+        "--fields",
+        "os",
+        "--ascii-logo",
+        "--logo",
+        "retch",
+    ]);
+    assert!(retch_ok, "retch logo failed: {retch_err}");
+    assert!(
+        retch_out.contains("#############"),
+        "expected retch brand ASCII art in --logo retch output: {retch_out:?}"
+    );
+}

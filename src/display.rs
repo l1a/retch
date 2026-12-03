@@ -633,6 +633,7 @@ fn colorize_field_value(label: &str, value: &str) -> String {
         "Player" => colorize_player_value(value),
         "Zpool" => colorize_zpool_value(value),
         "Security" => colorize_security_value(value),
+        "Top" => colorize_percentages(value, PctKind::Usage, true),
         _ => value.to_string(),
     }
 }
@@ -1218,6 +1219,7 @@ pub(crate) const CANONICAL_DISPLAY_ORDER: &[&str] = &[
     "packages",
     "user",
     "uptime",
+    "datetime",
     "cpu",
     "cpu-freq",
     "cpu-cache",
@@ -1232,6 +1234,7 @@ pub(crate) const CANONICAL_DISPLAY_ORDER: &[&str] = &[
     "vulkan",
     "opengl",
     "opencl",
+    "codec",
     "brightness",
     "audio",
     "camera",
@@ -1247,6 +1250,7 @@ pub(crate) const CANONICAL_DISPLAY_ORDER: &[&str] = &[
     "swap",
     "procs",
     "load",
+    "top",
     "disk",
     "phys-disk",
     "disk-io",
@@ -1400,6 +1404,11 @@ fn emit_field_lines(key: &str, info: &SystemInfo, mode: Mode, emit: &mut impl Fn
             let boot_display = format!("{} since {}", uptime_str, info.boot_time);
             emit("Uptime", &boot_display);
         }
+        "datetime" => {
+            if let Some(dt) = &info.datetime {
+                emit("DateTime", dt);
+            }
+        }
         "cpu" => emit("CPU", &format!("{} ({})", info.cpu, info.cpu_core_info)),
         "cpu-freq" => {
             if let Some(freq) = &info.cpu_freq {
@@ -1464,6 +1473,11 @@ fn emit_field_lines(key: &str, info: &SystemInfo, mode: Mode, emit: &mut impl Fn
         "opencl" => {
             if let Some(opencl) = &info.opencl {
                 emit("OpenCL", opencl);
+            }
+        }
+        "codec" => {
+            if let Some(codec) = &info.codec {
+                emit("Codec", codec);
             }
         }
         "brightness" => {
@@ -1533,6 +1547,11 @@ fn emit_field_lines(key: &str, info: &SystemInfo, mode: Mode, emit: &mut impl Fn
         "load" => {
             if let Some(load) = &info.load_avg {
                 emit("Load", load);
+            }
+        }
+        "top" => {
+            for entry in &info.top {
+                emit("Top", entry);
             }
         }
         "disk" => {
@@ -3210,6 +3229,12 @@ mod tests {
         assert_eq!(
             colorize_field_value("Security", "Secure Boot (Off), SELinux (Permissive)"),
             "Secure Boot (\x1b[31mOff\x1b[39m), SELinux (\x1b[33mPermissive\x1b[39m)"
+        );
+
+        // Top
+        assert_eq!(
+            colorize_field_value("Top", "firefox (100) - 42.0% CPU, 1.2 GiB"),
+            "firefox (100) - \x1b[32m42.0%\x1b[39m CPU, 1.2 GiB"
         );
     }
 

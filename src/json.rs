@@ -109,6 +109,7 @@ fn insert_json_field(entries: &mut Vec<(String, Value)>, key: &str, info: &Syste
                 push_str(entries, key, &formatted);
             }
         }
+        "datetime" => push_opt_str(entries, key, info.datetime.as_deref()),
         "cpu" => {
             if !info.cpu.is_empty() {
                 let formatted = format!("{} ({})", info.cpu, info.cpu_core_info);
@@ -128,6 +129,7 @@ fn insert_json_field(entries: &mut Vec<(String, Value)>, key: &str, info: &Syste
         "vulkan" => push_opt_str(entries, key, info.vulkan.as_deref()),
         "opengl" => push_opt_str(entries, key, info.opengl.as_deref()),
         "opencl" => push_opt_str(entries, key, info.opencl.as_deref()),
+        "codec" => push_opt_str(entries, key, info.codec.as_deref()),
         "brightness" => push_opt_str(entries, key, info.brightness.as_deref()),
         "audio" => push_opt_str(entries, key, info.audio.as_deref()),
         "camera" => push_vec(entries, key, &info.camera),
@@ -145,6 +147,7 @@ fn insert_json_field(entries: &mut Vec<(String, Value)>, key: &str, info: &Syste
             entries.push((key.to_string(), Value::from(info.processes)));
         }
         "load" => push_opt_str(entries, key, info.load_avg.as_deref()),
+        "top" => push_vec(entries, key, &info.top),
         "disk" => push_vec(entries, key, &info.disks),
         "phys-disk" => push_vec(entries, key, &info.physical_disks),
         "disk-io" => push_vec(entries, key, &info.disk_io),
@@ -332,6 +335,9 @@ mod tests {
             terminal_theme: Some("Catppuccin".to_string()),
             virtualization: Some("KVM/QEMU".to_string()),
             security: Some("Secure Boot (On), SELinux (Enforcing)".to_string()),
+            datetime: Some("2026-12-03 09:11:28 -08:00".to_string()),
+            top: vec!["firefox (100) - 12.5% CPU, 1.9 GiB".to_string()],
+            codec: Some("Decode: H.264, VP9, AV1 | Encode: H.264, VP9".to_string()),
         }
     }
 

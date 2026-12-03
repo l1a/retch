@@ -38,6 +38,7 @@ pub const KNOWN_LOGOS: &[(&str, &str)] = &[
     ("nixos", "NixOS"),
     ("opensuse", "openSUSE"),
     ("pop", "Pop!_OS"),
+    ("retch", "retch"),
     ("rocky", "Rocky Linux"),
     ("silverblue", "Fedora Silverblue"),
     ("steamos", "SteamOS"),
@@ -76,6 +77,7 @@ pub fn get_embedded_logo(distro: Option<&str>) -> Option<&'static [u8]> {
         Some("mx") => Some(include_bytes!("../assets/logos/mx.png")),
         Some("linuxmint") => Some(include_bytes!("../assets/logos/linuxmint.png")),
         Some("kali") => Some(include_bytes!("../assets/logos/kali.png")),
+        Some("retch") => Some(include_bytes!("../assets/logos/retch.png")),
         Some("rocky") | Some("rockylinux") => Some(include_bytes!("../assets/logos/rocky.png")),
         Some("silverblue") | Some("fedora-silverblue") => {
             Some(include_bytes!("../assets/logos/silverblue.png"))
@@ -170,6 +172,7 @@ pub fn get_ascii_logo(distro: Option<&str>) -> Vec<String> {
         Some("mx") => include_str!("../assets/logos/mx.txt"),
         Some("linuxmint") => include_str!("../assets/logos/linuxmint.txt"),
         Some("kali") => include_str!("../assets/logos/kali.txt"),
+        Some("retch") => include_str!("../assets/logos/retch.txt"),
         Some("rocky") | Some("rockylinux") => include_str!("../assets/logos/rocky.txt"),
         Some("silverblue") | Some("fedora-silverblue") => {
             include_str!("../assets/logos/silverblue.txt")
@@ -214,6 +217,7 @@ pub fn get_distro_colors(distro: Option<&str>) -> Vec<&'static str> {
         Some("mx") => vec!["\x1b[34m", "\x1b[37m"],
         Some("linuxmint") => vec!["\x1b[32m", "\x1b[37m"],
         Some("kali") => vec!["\x1b[34m", "\x1b[37m"],
+        Some("retch") => vec!["\x1b[38;5;208m", "\x1b[36m", "\x1b[33m"],
         Some("rocky") | Some("rockylinux") => vec!["\x1b[32m", "\x1b[37m"],
         Some("silverblue") | Some("fedora-silverblue") => {
             vec!["\x1b[36m", "\x1b[37m", "\x1b[34m"]
@@ -2113,6 +2117,9 @@ mod tests {
             get_ascii_logo(Some("voidlinux")),
             get_ascii_logo(Some("void"))
         );
+        let retch_logo = get_ascii_logo(Some("retch"));
+        assert!(!retch_logo.is_empty());
+        assert_ne!(retch_logo, get_ascii_logo(None));
 
         for (id, _) in KNOWN_LOGOS {
             assert!(

@@ -22,6 +22,7 @@
     "initsystem",
     "locale",
     "uptime",
+    "datetime",
     "users",
     "packages",
     {
@@ -42,6 +43,7 @@
     "vulkan",
     "opengl",
     "opencl",
+    "codec",
     "brightness",
     "sound",
     "camera",
@@ -61,6 +63,7 @@
     "swap",
     "processes",
     "loadavg",
+    "top",
     "disk",
     {
       "type": "physicaldisk",

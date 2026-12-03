@@ -173,6 +173,7 @@ default path with:
   - `vulkan`: Vulkan API version, driver name and driver version, e.g. `1.4.354 - radv [Mesa 26.1.8]`. Linux, Windows and macOS. **On macOS this is normally absent**, and correctly so: macOS ships no Vulkan, which exists there only through MoltenVK once a user installs it, so the field reports only when the Khronos loader (`libvulkan.1.dylib`) is present. Full mode only by default.
   - `opengl`: OpenGL version string, e.g. `4.6 (Compatibility Profile) Mesa 26.1.8` on Linux or `4.1 Metal - 90.5` on macOS. Linux, Windows and macOS, each needing a different mechanism to obtain a context: Linux reads it from a headless EGL context, Windows from a WGL context on a window that is created hidden and never shown, and macOS from a CGL context that needs no window at all. macOS caps OpenGL at 4.1 and exposes it only through a core profile, which is what retch requests — the legacy profile would report 2.1 on the same machine. Full mode only by default.
   - `opencl`: OpenCL platform version, provider, and the device it exposes. Reports `no device enabled` when a platform advertises a version but exposes no usable device — the normal state for Mesa's rusticl until `RUSTICL_ENABLE` is set. Linux, Windows and macOS. Full mode only by default.
+  - `codec`: Hardware-accelerated video decode and encode codec families (`H.264`, `HEVC`, `VP8`, `VP9`, `AV1`, `VVC`, `ProRes`, `MPEG-2`, `MJPEG`) loaded dynamically via VA-API on Linux (`/dev/dri/renderD*`), VideoToolbox on macOS, and Media Foundation (`MFTEnumEx`) on Windows. Full mode only by default.
   - `motherboard`: Motherboard manufacturer and model.
   - `bios`: BIOS vendor and version.
   - `bootmgr`: Second-stage bootloader (GRUB, systemd-boot, etc.).
@@ -189,8 +190,10 @@ default path with:
   - `phys-mem`: Physical RAM slot details — type (DDR5, LPDDR5, etc.), speed, and per-slot capacity. On Linux, reads `/run/udev/data/+dmi:id` unprivileged first and falls back to `dmidecode` as root (`sudo`) when udev DMI memory properties are absent; shows the module's actual running speed alongside its rated speed when they differ (e.g. `4800 MT/s (rated 6000 MT/s)`, as when XMP/EXPO isn't enabled). On Windows, reads the SMBIOS table natively via `GetSystemFirmwareTable`; no PowerShell and no elevation. On macOS, reads the I/O Registry natively.
   - `swap`: System SWAP usage and capacity.
   - `uptime`: System uptime.
+  - `datetime`: Current local date and time with UTC offset (e.g. `2026-12-03 09:11:28 -08:00`). Long mode and above.
   - `procs`: Active process count.
   - `load`: Average system load.
+  - `top`: Top 3 processes ranked by CPU usage then resident memory (`name (pid) - CPU%, memory`), sampled over the collection window in `--long`/`--full` (or topped up to ~200 ms when requested standalone). Long mode and above.
   - `disk`: Mounted disk capacity, usage, and mountpoint. "Free" is the space an unprivileged user can write, as `df` reports it; on macOS this does not count purgeable space, so it can read lower than Finder.
   - `phys-disk`: Physical disk model, size, and type (NVMe SSD, SSD, HDD). On Windows, uses native storage IOCTLs; no PowerShell and no administrator rights. On macOS, read from IOKit; no `diskutil`.
   - `disk-io`: Per-disk read/write throughput in bytes per second, for physical whole disks only (partitions are excluded — their traffic is already counted against the parent device). On Linux, read from `/proc/diskstats` and named after the kernel device (`nvme0n1`). On Windows, read via the `IOCTL_DISK_PERFORMANCE` storage IOCTL and named after the drive index (`PhysicalDrive0`); no PowerShell and no administrator rights. On macOS, read from the `Statistics` dictionary of each IOKit `IOBlockStorageDriver` and named after the BSD device (`disk0`); this is the same source `iostat` reports from. Long mode and above. See **I/O RATES** below for how the rate is measured.
@@ -278,9 +281,9 @@ completely. `--print-logos` is a logo showcase and always prints in colour.
 
 # LOGOS
 
-retch supports built-in ASCII and graphical logos across 26 distributions/OSes (`alma`, `alpine`,
+retch supports built-in ASCII and graphical logos across 27 distributions/OSes (`alma`, `alpine`,
 `arch`, `bazzite`, `cachyos`, `debian`, `endeavouros`, `fedora`, `freebsd`, `garuda`, `gentoo`,
-`kali`, `linuxmint`, `manjaro`, `mx`, `nixos`, `opensuse`, `pop`, `rocky`, `silverblue`,
+`kali`, `linuxmint`, `manjaro`, `mx`, `nixos`, `opensuse`, `pop`, `retch`, `rocky`, `silverblue`,
 `steamos`, `ubuntu`, `void`, `zorin`, `macos`, `windows`, plus fallback `tux`), as well as custom
 user-supplied logo files.
 

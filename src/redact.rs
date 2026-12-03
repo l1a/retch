@@ -290,6 +290,9 @@ mod tests {
             terminal_theme: None,
             virtualization: None,
             security: None,
+            datetime: None,
+            top: vec![],
+            codec: None,
         };
 
         redact_info(&mut info);

@@ -1,4 +1,10 @@
-# retch
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/brand/retch-banner-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="assets/brand/retch-banner-light.svg" />
+    <img alt="retch" src="assets/brand/retch-banner-dark.svg" width="520" />
+  </picture>
+</p>
 
 <!-- BEGIN copr-description: synced with packaging/copr/project-description.md by scripts/metadata_check.py -->
 **retch** is a fast, feature-rich system information fetcher written in Rust, in the spirit of [fastfetch](https://github.com/fastfetch-cli/fastfetch) and neofetch.
@@ -50,7 +56,7 @@ Licensed **GPL-3.0-or-later**.
   - **Audio Devices**: Detects active audio servers (PipeWire, PulseAudio, ALSA on Linux; CoreAudio on macOS; Windows Audio on Windows).
   - **Disks & Temp**: Measures active disk mounts (hiding loopback/temporary volumes) and temperature sensors.
   - **Disk & Network Throughput**: `disk-io` and `net-io` rates, measured over the run's own collection window rather than a dedicated sleep (Linux, Windows, macOS).
-  - **Graphics APIs**: Vulkan, OpenGL and OpenCL versions from the installed loaders (Linux, Windows, macOS; full mode). Each is simply absent when its loader is not installed.
+  - **Graphics APIs & Hardware Codecs**: Vulkan, OpenGL and OpenCL versions from the installed loaders plus hardware video decode/encode codec support (`codec`: VA-API on Linux, VideoToolbox on macOS, Media Foundation on Windows; full mode). Each is simply absent when unavailable.
   - **Physical Memory (`phys-mem`)**: Per-DIMM type, capacity, and speed unprivileged via `/run/udev/data/+dmi:id` with `dmidecode` as root fallback on Linux, the IOKit device tree on Apple Silicon (`system_profiler` on Intel Macs), or the SMBIOS table read natively (Windows, no PowerShell and no admin). On Linux, shows the module's actual running speed alongside its rated speed when they differ (e.g. `4800 MT/s (rated 6000 MT/s)`, as when XMP/EXPO isn't enabled).
 - **Advanced Networking & Wireless**:
   - **Network Interfaces**: Outputs IPv4 & IPv6 addresses for active interfaces.
@@ -63,6 +69,7 @@ Licensed **GPL-3.0-or-later**.
   - **DNS**: Reports configured nameservers: from `/etc/resolv.conf` on Linux, from the default route's network service on macOS (so a split-tunnel VPN's resolver is not reported in its place), and from the network adapters on Windows.
   - **Terminal**: Identifies the terminal emulator from its own environment variables, then the process tree. Windows Terminal is also recognised through `WT_SESSION` (including inside WSL) and reported with its Store package version, e.g. `Windows Terminal 1.24.11911.0`.
   - **Terminal Size**: Reports terminal dimensions (columns × rows).
+  - **DateTime & Top Processes** (`--long`): Local timestamp with UTC offset (`datetime`) and top processes by CPU/memory (`top`, sampled concurrently across the run window with zero extra wait in `--long`/`--full`).
   - **UI Themes & Styling**: Concurrently resolves GTK2/3/4 or Qt global settings, icon packs, cursors, and system fonts (macOS/Windows/Linux-compatible).
   - **Package Counts**: Counts packages across many managers (`dpkg`, `rpm`/`rpm-ostree`, `pacman`/MSYS2, `flatpak`, `snap`, `apk`, `nix`, `homebrew`/Linuxbrew, `macports`, `scoop`, `chocolatey`, `winget`, `cargo`).
   - **Media & Player**: The active media player, its playback state and the current track, through native APIs (WinRT on Windows, a direct D-Bus connection on Linux, the Objective-C runtime on macOS) rather than `playerctl` or `osascript`.
@@ -72,7 +79,7 @@ Licensed **GPL-3.0-or-later**.
   - **Unicode symbols fallback**: Graphical rendering using Chafa when full image protocols are unavailable.
   - **Auto-suppressed when piped**: Logo is never printed when stdout is not a terminal (e.g. `retch | bat` or `retch > file`), unless an ASCII logo is requested via `--ascii-logo` or an ASCII `--logo-path` (`.txt`/`.asc`/`.ansi`).
   - **Custom logos & placement**: Load your own PNG/image or ASCII `.txt` logo with `--logo-path` (`logo_path`) and place it `right` (default), `left`, or `top` with `--logo-position` (`logo_position`).
-  - **Interactive CLI tools**: Command flags like `--ascii-logo`, `--chafa-logo`, `--no-logo`, `--logo <NAME>` (26 built-in distros), `--logo-path <PATH>`, `--logo-position <POSITION>`, `--bars`, `--print-logos`, and `--list-distros`.
+  - **Interactive CLI tools**: Command flags like `--ascii-logo`, `--chafa-logo`, `--no-logo`, `--logo <NAME>` (27 built-in logos, including `retch`), `--logo-path <PATH>`, `--logo-position <POSITION>`, `--bars`, `--print-logos`, and `--list-distros`.
 - **Flexible Theming**:
   - 16 built-in themes (`neutral`, `dark`, `light`, Catppuccin Latte/Frappé/Macchiato/Mocha, Solarized Light/Dark, Nord, Dracula, Gruvbox Dark/Light, Tokyo Night, Rosé Pine, Everforest) plus automatic dark/light preference detection (`--theme auto`).
   - Full hex code (`#RRGGBB`) color support for custom theme creation.
@@ -429,12 +436,12 @@ fields = [
     "arch", "cpu", "cpu-freq", "cpu-cache", "cpu-usage", "gpu",
     "motherboard", "bios", "bootmgr", "tpm", "security", "display", "brightness", "audio", "camera", "gamepad",
     "keyboard", "mouse",
-    "memory", "phys-mem", "swap", "uptime", "procs", "load",
+    "memory", "phys-mem", "swap", "uptime", "datetime", "procs", "load", "top",
     "disk", "phys-disk", "disk-io", "btrfs", "zpool", "temp",
     "net", "net-io", "public-ip", "wifi", "dns", "bluetooth", "battery", "power-adapter",
     "shell", "editor", "terminal", "terminal-font", "terminal-size", "desktop", "wm", "login-manager",
     "player", "media",
-    "vulkan", "opengl", "opencl",
+    "vulkan", "opengl", "opencl", "codec",
     "wm-theme", "wallpaper", "terminal-theme", "theme", "icons", "cursor", "font", "users", "user", "packages", "weather", "colors"
 ]
 
@@ -459,7 +466,7 @@ Some ASCII logos are adapted from [Fastfetch](https://github.com/fastfetch-cli/f
 
 ### Graphic Logos
 
-Graphic logos are converted from official or community SVG logos. These are **not** covered by the project's GPLv3 license and remain subject to the original trademarks and licenses of their respective projects.
+Graphic logos are converted from official or community SVG logos. These are **not** covered by the project's GPLv3 license and remain subject to the original trademarks and licenses of their respective projects (except the `retch` project emblem and banner under `assets/brand/` and `assets/logos/retch.*`, which are part of this project under `GPL-3.0-or-later`).
 
 See the full list of supported distros with:
 
