@@ -14,11 +14,15 @@ pub const MIN_WATCH_SECS: f64 = 0.5;
 
 /// Validate `--watch <SECS>` and convert it to a [`Duration`].
 pub fn validate_interval(secs: f64) -> anyhow::Result<Duration> {
-    anyhow::ensure!(
-        secs.is_finite() && secs >= MIN_WATCH_SECS,
-        "watch interval must be a finite number >= {MIN_WATCH_SECS} seconds (got {secs})"
-    );
-    Ok(Duration::from_secs_f64(secs))
+    let invalid = || {
+        anyhow::anyhow!(
+            "watch interval must be a finite number >= {MIN_WATCH_SECS} seconds within supported range (got {secs})"
+        )
+    };
+    if !(secs.is_finite() && secs >= MIN_WATCH_SECS) {
+        return Err(invalid());
+    }
+    Duration::try_from_secs_f64(secs).map_err(|_| invalid())
 }
 
 /// RAII guard that enters the alternate terminal screen and hides the cursor while active,
@@ -163,6 +167,8 @@ mod tests {
         assert!(validate_interval(-1.0).is_err());
         assert!(validate_interval(f64::NAN).is_err());
         assert!(validate_interval(f64::INFINITY).is_err());
+        assert!(validate_interval(1e20).is_err());
+        assert!(validate_interval(f64::MAX).is_err());
     }
 
     #[test]

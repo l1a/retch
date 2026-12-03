@@ -982,7 +982,7 @@ fn test_cli_temp_unit_and_config() {
 
 #[test]
 fn test_cli_watch_rejects_invalid_intervals() {
-    for bad in ["0", "-1", "0.1"] {
+    for bad in ["0", "-1", "0.1", "1e20"] {
         let (_, stderr, ok) = run_retch(&["--watch", bad]);
         assert!(!ok, "--watch {bad} should fail");
         assert!(
