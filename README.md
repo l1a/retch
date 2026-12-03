@@ -216,10 +216,13 @@ retch --short   # hardware snapshot: host, OS, kernel, CPU, GPU, memory, disk, n
 retch           # standard: daily-use system overview (or use --mode short|standard|long|full)
 retch --long    # diagnostics: CPU usage, firmware, thermals, shell, network, battery, …
 retch --full    # everything: theme, gamepad, weather, FUSE mounts, all sensors
-retch --short --json  # structured JSON output for the active fields
+retch --short --json      # structured JSON output for the active fields
+retch --long --offline    # skip network probes (public-ip, weather)
+retch --long --private    # redact/omit host, user, IPs, SSID, domains, and weather location
+retch --watch 2 --short   # refresh live every 2s (minimum 0.5s; Ctrl+C restores screen)
 ```
 
-Combine any mode with `--fields` (displaying only those fields, in that order) or `--exclude-fields` while keeping that mode's detail level (for example `retch --long --fields temp,disk,net` or `retch --long --exclude-fields public-ip,dns`). Run `retch --list-fields` to list all supported field keys and their default modes.
+Combine any mode with `--fields` (displaying only those fields, in that order) or `--exclude-fields` while keeping that mode's detail level (for example `retch --long --fields temp,disk,net` or `retch --long --exclude-fields public-ip,dns`), and pass `--temp-unit fahrenheit` (or `celsius`) for hardware sensor readings. Run `retch --list-fields` to list all supported field keys and their default modes.
 
 Force the ASCII logo (even where graphical logos are supported):
 
@@ -423,6 +426,15 @@ fields = [
 
 # Fields to exclude from the active mode or fields list (CLI: --exclude-fields)
 # exclude_fields = ["public-ip", "dns"]
+
+# Skip network probes (public-ip, weather) by default (CLI: --offline)
+# offline = false
+
+# Redact or omit identifying details (host, user, IPs, SSID, domains, weather location) (CLI: --private / --redact)
+# private = false
+
+# Unit for hardware sensor temperatures: "celsius" (default) or "fahrenheit" (CLI: --temp-unit)
+# temp_unit = "celsius"
 ```
 
 ## Logos

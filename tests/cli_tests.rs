@@ -808,3 +808,186 @@ fn test_cli_timing_flag_emits_without_env() {
         "expected retch-timing on stderr, got: {stderr:?}"
     );
 }
+
+struct TempPhase2Config(std::path::PathBuf);
+
+impl TempPhase2Config {
+    fn write(stem: &str, contents: &str) -> Self {
+        let path = std::env::temp_dir().join(format!("{stem}_{}.toml", std::process::id()));
+        fs::write(&path, contents).expect("write temp config");
+        Self(path)
+    }
+
+    fn as_str(&self) -> &str {
+        self.0.to_str().expect("valid UTF-8 config path")
+    }
+}
+
+impl Drop for TempPhase2Config {
+    fn drop(&mut self) {
+        let _ = fs::remove_file(&self.0);
+    }
+}
+
+fn assert_offline_json_output(stdout: &str) {
+    let parsed: serde_json::Value = serde_json::from_str(stdout).expect("valid JSON");
+    let obj = parsed.as_object().unwrap();
+    assert!(obj.contains_key("os"));
+    assert!(!obj.contains_key("public-ip"));
+    assert!(!obj.contains_key("weather"));
+}
+
+fn assert_private_json_with_args(args: &[&str], context: &str) {
+    let output = Command::new(env!("CARGO_BIN_EXE_retch"))
+        .env("USER", "ci_test_user")
+        .env("USERNAME", "ci_test_user")
+        .env("LOGNAME", "ci_test_user")
+        .args(args)
+        .output()
+        .expect("Failed to execute retch binary");
+    assert!(
+        output.status.success(),
+        "retch ({context}) failed: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert!(
+        output.stderr.is_empty(),
+        "unexpected stderr under {context}: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let parsed: serde_json::Value =
+        serde_json::from_slice(&output.stdout).expect("valid redacted JSON");
+    let obj = parsed.as_object().unwrap();
+    assert_eq!(obj.get("host").and_then(|v| v.as_str()), Some("<redacted>"));
+    assert_eq!(obj.get("user").and_then(|v| v.as_str()), Some("<redacted>"));
+    assert!(!obj.contains_key("public-ip"));
+    assert!(!obj.contains_key("dns"));
+    assert!(!obj.contains_key("domain"));
+    assert!(obj.contains_key("os"));
+    if let Some(nets) = obj.get("net").and_then(|v| v.as_array()) {
+        for entry in nets {
+            let line = entry["line"].as_str().unwrap();
+            assert!(
+                line.contains("(<redacted>)") || !line.contains(" ("),
+                "unredacted IP in net line under {context}: {line:?}"
+            );
+        }
+    }
+}
+
+#[test]
+fn test_cli_offline_skips_network_fields() {
+    let (stdout, stderr, ok) = run_retch(&[
+        "--offline",
+        "--full",
+        "--fields",
+        "os,public-ip,weather",
+        "--json",
+    ]);
+    assert!(ok, "stderr: {stderr}");
+    assert!(stderr.is_empty());
+    assert_offline_json_output(&stdout);
+}
+
+#[test]
+fn test_cli_offline_config_file() {
+    let cfg = TempPhase2Config::write("retch_cli_offline_cfg", "offline = true\n");
+    let (stdout, stderr, ok) = run_retch(&[
+        "--config",
+        cfg.as_str(),
+        "--full",
+        "--fields",
+        "os,public-ip,weather",
+        "--json",
+    ]);
+    assert!(ok, "stderr: {stderr}");
+    assert!(stderr.is_empty());
+    assert_offline_json_output(&stdout);
+}
+
+#[test]
+fn test_cli_private_and_redact_alias() {
+    for flag in ["--private", "--redact"] {
+        assert_private_json_with_args(
+            &[
+                flag,
+                "--json",
+                "--fields",
+                "host,user,net,public-ip,dns,domain,os",
+            ],
+            flag,
+        );
+    }
+}
+
+#[test]
+fn test_cli_private_config_file() {
+    let cfg = TempPhase2Config::write("retch_cli_private_cfg", "private = true\n");
+    assert_private_json_with_args(
+        &[
+            "--config",
+            cfg.as_str(),
+            "--json",
+            "--fields",
+            "host,user,net,public-ip,dns,domain,os",
+        ],
+        "config private = true",
+    );
+}
+
+#[test]
+fn test_cli_temp_unit_and_config() {
+    struct TempFile(std::path::PathBuf);
+    impl Drop for TempFile {
+        fn drop(&mut self) {
+            let _ = fs::remove_file(&self.0);
+        }
+    }
+
+    let (stdout, stderr, ok) =
+        run_retch(&["--temp-unit", "fahrenheit", "--fields", "temp", "--json"]);
+    assert!(ok, "stderr: {stderr}");
+    let parsed: serde_json::Value = serde_json::from_str(&stdout).expect("valid JSON");
+    if let Some(temps) = parsed.get("temp").and_then(|v| v.as_array()) {
+        for item in temps {
+            let s = item.as_str().unwrap();
+            assert!(s.ends_with("°F"), "expected °F reading, got: {s:?}");
+            assert!(!s.ends_with("°C"), "unexpected °C reading: {s:?}");
+        }
+    }
+
+    let cfg = TempFile(
+        std::env::temp_dir().join(format!("retch_cli_temp_unit_{}.toml", std::process::id())),
+    );
+    fs::write(&cfg.0, "temp_unit = \"fahrenheit\"\n").unwrap();
+    let (cfg_out, stderr, ok) = run_retch(&[
+        "--config",
+        cfg.0.to_str().unwrap(),
+        "--fields",
+        "temp",
+        "--json",
+    ]);
+    assert!(ok, "stderr: {stderr}");
+    let cfg_parsed: serde_json::Value = serde_json::from_str(&cfg_out).expect("valid config JSON");
+    if let Some(temps) = cfg_parsed.get("temp").and_then(|v| v.as_array()) {
+        for item in temps {
+            let s = item.as_str().unwrap();
+            assert!(s.ends_with("°F"), "expected config °F reading, got: {s:?}");
+        }
+    }
+
+    let (_, _, ok) = run_retch(&["--temp-unit", "kelvin"]);
+    assert!(!ok, "invalid --temp-unit should fail");
+}
+
+#[test]
+fn test_cli_watch_rejects_invalid_intervals() {
+    for bad in ["0", "-1", "0.1", "1e20"] {
+        let (_, stderr, ok) = run_retch(&["--watch", bad]);
+        assert!(!ok, "--watch {bad} should fail");
+        assert!(
+            stderr.contains("watch interval must be"),
+            "expected interval error for --watch {bad}, got: {stderr:?}"
+        );
+    }
+}

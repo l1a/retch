@@ -103,6 +103,22 @@ pub struct Cli {
     #[arg(long)]
     pub timing: bool,
 
+    /// Skip network probes (public-ip, weather)
+    #[arg(long)]
+    pub offline: bool,
+
+    /// Redact or omit identifying details (host, user, IPs, Wi-Fi SSID, domains, weather location)
+    #[arg(long, visible_alias = "redact")]
+    pub private: bool,
+
+    /// Continuously refresh output every SECS seconds (default: 2, minimum: 0.5)
+    #[arg(short = 'w', long, value_name = "SECS", num_args = 0..=1, default_missing_value = "2", allow_negative_numbers = true)]
+    pub watch: Option<f64>,
+
+    /// Unit for hardware temperatures: "celsius" (default) or "fahrenheit". Overrides config
+    #[arg(long, value_enum, value_name = "UNIT")]
+    pub temp_unit: Option<TempUnitChoice>,
+
     /// Location for weather lookup (city name, ZIP code, airport code, or coordinates). Overrides config
     #[arg(long)]
     pub weather_location: Option<String>,
@@ -160,6 +176,26 @@ pub enum ColorChoice {
     Always,
     /// Never colour.
     Never,
+}
+
+/// Unit for hardware sensor temperatures, from `--temp-unit`.
+#[derive(ValueEnum, Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TempUnitChoice {
+    /// Degrees Celsius (default).
+    #[value(alias = "c")]
+    Celsius,
+    /// Degrees Fahrenheit.
+    #[value(alias = "f")]
+    Fahrenheit,
+}
+
+impl From<TempUnitChoice> for retch_sysinfo::TempUnit {
+    fn from(choice: TempUnitChoice) -> Self {
+        match choice {
+            TempUnitChoice::Celsius => Self::Celsius,
+            TempUnitChoice::Fahrenheit => Self::Fahrenheit,
+        }
+    }
 }
 
 /// Supported shells for completion generation.

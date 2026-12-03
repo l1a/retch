@@ -32,10 +32,7 @@ fn bench_system_info_collect(c: &mut Criterion) {
             let _ = SystemInfo::collect(CollectOptions {
                 long: cli.long,
                 full: cli.full,
-                fields: None,
-                weather_location: None,
-                weather_unit: Default::default(),
-                timing: false,
+                ..Default::default()
             });
         });
     });

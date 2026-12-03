@@ -307,21 +307,34 @@ fn colorize_percentages(s: &str, kind: PctKind, allow_top_level: bool) -> String
     out
 }
 
-/// Colorize a hardware temperature line (`"<label>: <val>°C"`): `< 60°C` green, `60..80°C` yellow, `>= 80°C` red.
+/// Parse `"<val>°C"` or `"<val>°F"`, returning `(raw_val, celsius_equiv, unit_suffix)`.
+fn parse_sensor_temp(trimmed: &str) -> Option<(f32, f32, &'static str)> {
+    if let Some(num_str) = trimmed.strip_suffix("°C") {
+        num_str.trim().parse::<f32>().ok().map(|v| (v, v, "°C"))
+    } else if let Some(num_str) = trimmed.strip_suffix("°F") {
+        num_str
+            .trim()
+            .parse::<f32>()
+            .ok()
+            .map(|v| (v, (v - 32.0) * 5.0 / 9.0, "°F"))
+    } else {
+        None
+    }
+}
+
+/// Colorize a hardware temperature line (`"<label>: <val>°C"` or `"<val>°F"`):
+/// `< 60°C` (`< 140°F`) green, `60..80°C` (`140..176°F`) yellow, `>= 80°C` (`>= 176°F`) red.
 fn colorize_sensor_temp(s: &str) -> String {
     let Some((label_part, val_part)) = s.rsplit_once(':') else {
         return s.to_string();
     };
     let trimmed = val_part.trim();
-    let Some(num_str) = trimmed.strip_suffix("°C") else {
+    let Some((_, temp_c, _)) = parse_sensor_temp(trimmed) else {
         return s.to_string();
     };
-    let Ok(val) = num_str.trim().parse::<f32>() else {
-        return s.to_string();
-    };
-    let colored = if val < 60.0 {
+    let colored = if temp_c < 60.0 {
         sgr_green(trimmed)
-    } else if val < 80.0 {
+    } else if temp_c < 80.0 {
         sgr_yellow(trimmed)
     } else {
         sgr_red(trimmed)
@@ -1855,16 +1868,21 @@ pub(crate) fn consolidate_temps(temps: &[String]) -> Vec<String> {
         }
     }
 
-    let mut max: std::collections::HashMap<&str, f32> = std::collections::HashMap::new();
+    let mut max: std::collections::HashMap<&str, (f32, f32, &'static str)> =
+        std::collections::HashMap::new();
     for s in temps {
-        // Parse "some label: 83°C"
+        // Parse "some label: 83°C" or "some label: 181°F"
         if let Some((label_part, val_part)) = s.rsplit_once(':') {
-            let val_str = val_part.trim().trim_end_matches("°C");
-            if let Ok(val) = val_str.parse::<f32>() {
+            if let Some((raw_val, temp_c, unit)) = parse_sensor_temp(val_part.trim()) {
                 let cat = categorize(label_part.trim());
-                let entry = max.entry(cat).or_insert(f32::NEG_INFINITY);
-                if val > *entry {
-                    *entry = val;
+                match max.get_mut(cat) {
+                    Some(entry) if temp_c > entry.0 => {
+                        *entry = (temp_c, raw_val, unit);
+                    }
+                    None => {
+                        max.insert(cat, (temp_c, raw_val, unit));
+                    }
+                    _ => {}
                 }
             }
         }
@@ -1873,7 +1891,10 @@ pub(crate) fn consolidate_temps(temps: &[String]) -> Vec<String> {
     const ORDER: &[&str] = &["CPU", "GPU", "NVMe", "WiFi", "Battery", "System"];
     ORDER
         .iter()
-        .filter_map(|cat| max.get(cat).map(|v| format!("{}: {:.0}°C", cat, v)))
+        .filter_map(|cat| {
+            max.get(cat)
+                .map(|(_, raw_val, unit)| format!("{cat}: {raw_val:.0}{unit}"))
+        })
         .collect()
 }
 
@@ -2527,6 +2548,17 @@ mod tests {
     }
 
     #[test]
+    fn test_consolidate_temps_fahrenheit() {
+        let raw = vec![
+            "k10temp Tctl: 140°F".to_string(),
+            "k10temp Tccd1: 181°F".to_string(),
+            "nvme Composite: 113°F".to_string(),
+        ];
+        let result = consolidate_temps(&raw);
+        assert_eq!(result, vec!["CPU: 181°F", "NVMe: 113°F"]);
+    }
+
+    #[test]
     fn test_consolidate_temps_order() {
         let raw = vec![
             "acpitz: 60°C".to_string(),
@@ -2852,6 +2884,19 @@ mod tests {
         assert_eq!(
             colorize_field_value("Temp", "k10temp Tctl: 83°C"),
             "k10temp Tctl: \x1b[31m83°C\x1b[39m"
+        );
+        // Fahrenheit sensor temperatures convert to Celsius thresholds (131°F=55°C, 149°F=65°C, 185°F=85°C)
+        assert_eq!(
+            colorize_field_value("Temp", "CPU: 131°F"),
+            "CPU: \x1b[32m131°F\x1b[39m"
+        );
+        assert_eq!(
+            colorize_field_value("Temp", "amdgpu edge: 149°F"),
+            "amdgpu edge: \x1b[33m149°F\x1b[39m"
+        );
+        assert_eq!(
+            colorize_field_value("Temp", "k10temp Tctl: 185°F"),
+            "k10temp Tctl: \x1b[31m185°F\x1b[39m"
         );
 
         // Weather temperatures (°C and °F)
