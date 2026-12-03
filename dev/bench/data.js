@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796319173814,
+  "lastUpdate": 1796323265047,
   "repoUrl": "https://github.com/l1a/retch",
   "entries": {
     "Local - Linux x64 (real hardware)": [
@@ -2952,6 +2952,78 @@ window.BENCHMARK_DATA = {
             "unit": "ns",
             "value": 842856890.0000002,
             "extra": "v0.27.0; AC"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "634380+l1a@users.noreply.github.com",
+            "name": "Ken Tobias",
+            "username": "l1a"
+          },
+          "committer": {
+            "email": "634380+l1a@users.noreply.github.com",
+            "name": "Ken Tobias",
+            "username": "l1a"
+          },
+          "distinct": true,
+          "id": "041f403959bfb93161291ababdebbed3ae292c76",
+          "message": "Add datetime, top, codec fields and retch logo (#364)\n\n- Add `datetime` (`Mode::Long`) zero-dep local timestamp with UTC offset.\n- Add `top` (`Mode::Long`) top 3 processes by CPU and resident memory, sampling concurrently across `MINIMUM_CPU_UPDATE_INTERVAL`.\n- Add `codec` (`Mode::Full`) runtime-loaded hardware video decode/encode detection via Linux VA-API, macOS VideoToolbox, and Windows Media Foundation (`MFTEnumEx`).\n- Fold Concept 3 `retch` brand banners (`assets/brand/`) and `--logo retch` assets (`assets/logos/retch.{svg,png,txt}`), updating `src/logo.rs`, `README.md`, `docs/retch.1.md`, regenerated `docs/retch.1`, `NOTES.md`, Fastfetch benchmark configs, and CLI integration tests.\n- Bump `retch-cli` to 0.28.0 and `retch-sysinfo` to 0.1.116.\n\nAssisted-By: Gemini",
+          "timestamp": "2026-12-03T10:40:20-08:00",
+          "tree_id": "01222dc65f76b03fa83d6cccc43aca65b493b402",
+          "url": "https://github.com/l1a/retch/commit/041f403959bfb93161291ababdebbed3ae292c76"
+        },
+        "date": 1796323265047,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "CLI execution - retch",
+            "unit": "ns",
+            "value": 3608642.6999999997,
+            "extra": "v0.28.0; AC"
+          },
+          {
+            "name": "CLI execution - fastfetch (default)",
+            "unit": "ns",
+            "value": 20491175.4,
+            "extra": "v0.28.0; AC"
+          },
+          {
+            "name": "CLI execution - retch --short",
+            "unit": "ns",
+            "value": 3842912.6,
+            "extra": "v0.28.0; AC"
+          },
+          {
+            "name": "CLI execution - fastfetch (short)",
+            "unit": "ns",
+            "value": 7052717.9,
+            "extra": "v0.28.0; AC"
+          },
+          {
+            "name": "CLI execution - retch --long",
+            "unit": "ns",
+            "value": 246773267.60000002,
+            "extra": "v0.28.0; AC"
+          },
+          {
+            "name": "CLI execution - fastfetch (long)",
+            "unit": "ns",
+            "value": 639590098.2,
+            "extra": "v0.28.0; AC"
+          },
+          {
+            "name": "CLI execution - retch --full",
+            "unit": "ns",
+            "value": 520375307.79999995,
+            "extra": "v0.28.0; AC"
+          },
+          {
+            "name": "CLI execution - fastfetch (full)",
+            "unit": "ns",
+            "value": 835634459.5000001,
+            "extra": "v0.28.0; AC"
           }
         ]
       }
