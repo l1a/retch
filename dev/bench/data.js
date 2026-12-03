@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796311981209,
+  "lastUpdate": 1796312664329,
   "repoUrl": "https://github.com/l1a/retch",
   "entries": {
     "Local - Linux x64 (real hardware)": [
@@ -12101,6 +12101,138 @@ window.BENCHMARK_DATA = {
           {
             "name": "network__parse_proc_net_route",
             "value": 249.54093685688704,
+            "unit": "ns"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "634380+l1a@users.noreply.github.com",
+            "name": "Ken Tobias",
+            "username": "l1a"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "c58803fc275fb3e5fadaf1292e62032196f00347",
+          "message": "Add themes, colors, bars, logos, and logo layout (#361)\n\nImplement Phase 3 visual, theming, and logo additions for retch-cli\n0.26.0 (keeping retch-sysinfo at 0.1.114):\n\n- Add 7 built-in themes (nord, dracula, gruvbox-dark, gruvbox-light,\n  tokyo-night, rose-pine, everforest) plus theme aliases and tests\n- Add the Mode::Full colors field with two 8-color ANSI swatch rows\n  and 16 COLOR_SLOT_NAMES JSON entries, and sync fastfetch configs\n- Add --bars / show_bars percentage progress bars for memory, swap,\n  disk, battery, and cpu-usage using shared percentage token parsing\n- Add --logo-path / logo_path and --logo-position / logo_position\n  (right, left, top) across text and graphical side-by-side layouts\n- Add 10 distro logos (alma, alpine, bazzite, cachyos, freebsd, gentoo,\n  rocky, silverblue, steamos, void) and FreeBSD/Silverblue detection\n- Update Cargo.toml, Cargo.lock, README.md, NOTES.md, docs/retch.md,\n  docs/retch.1.md, docs/retch.1, and integration tests\n\nAssisted-By: Gemini 4 Neon",
+          "timestamp": "2026-12-03T07:32:02-08:00",
+          "tree_id": "1dcd21f442a295444fa7889fee1bc53291cf7525",
+          "url": "https://github.com/l1a/retch/commit/c58803fc275fb3e5fadaf1292e62032196f00347"
+        },
+        "date": 1796312664250,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "CLI execution - fastfetch (default)",
+            "value": 2429682.8000000003,
+            "unit": "ns",
+            "extra": "v0.26.0"
+          },
+          {
+            "name": "CLI execution - fastfetch (full)",
+            "value": 278156537.2,
+            "unit": "ns",
+            "extra": "v0.26.0"
+          },
+          {
+            "name": "CLI execution - fastfetch (long)",
+            "value": 252118989.60000002,
+            "unit": "ns",
+            "extra": "v0.26.0"
+          },
+          {
+            "name": "CLI execution - fastfetch (short)",
+            "value": 1233841.1,
+            "unit": "ns",
+            "extra": "v0.26.0"
+          },
+          {
+            "name": "CLI execution - retch",
+            "value": 2032679.8000000003,
+            "unit": "ns",
+            "extra": "v0.26.0"
+          },
+          {
+            "name": "CLI execution - retch --full",
+            "value": 267608195.40000004,
+            "unit": "ns",
+            "extra": "v0.26.0"
+          },
+          {
+            "name": "CLI execution - retch --long",
+            "value": 204824283.8,
+            "unit": "ns",
+            "extra": "v0.26.0"
+          },
+          {
+            "name": "CLI execution - retch --short",
+            "value": 1312039.5,
+            "unit": "ns",
+            "extra": "v0.26.0"
+          },
+          {
+            "name": "SystemInfo__collect",
+            "value": 311672179.375,
+            "unit": "ns"
+          },
+          {
+            "name": "audio__parse_asound_cards",
+            "value": 1468.604251809468,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_monitor_name_from_edid",
+            "value": 78.92940952619246,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_refresh_rate_from_edid",
+            "value": 3.1966309875496903,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_serial_number_from_edid",
+            "value": 46.99592112325804,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_xrandr_displays",
+            "value": 15045.734716504687,
+            "unit": "ns"
+          },
+          {
+            "name": "fetch__detect_cpu_cache",
+            "value": 376519.75323339587,
+            "unit": "ns"
+          },
+          {
+            "name": "fetch__detect_cpu_freq_range",
+            "value": 10702.517554082591,
+            "unit": "ns"
+          },
+          {
+            "name": "fetch__format_cpu_cores",
+            "value": 7169.099873407495,
+            "unit": "ns"
+          },
+          {
+            "name": "gpu__detect_gpus",
+            "value": 105326.54288417373,
+            "unit": "ns"
+          },
+          {
+            "name": "network__parse_iw_link_output",
+            "value": 207.9026109768638,
+            "unit": "ns"
+          },
+          {
+            "name": "network__parse_proc_net_route",
+            "value": 132.8326780550393,
             "unit": "ns"
           }
         ]
