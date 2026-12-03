@@ -44,9 +44,9 @@ crates/sysinfo/                 ← retch-sysinfo crate (no clap dependency)
 
 ---
 
-## Current State (v0.26.0)
+## Current State (v0.27.0)
 
-`main` carries **`retch-cli` 0.26.0** / **`retch-sysinfo` 0.1.114** (newest released tag `v0.23.9`).
+`main` carries **`retch-cli` 0.27.0** / **`retch-sysinfo` 0.1.115** (newest released tag `v0.23.9`).
 
 Key enduring behaviours and architecture (see `git log` for per-release history):
 - **Cross-platform parity & native fast paths:** Fastfetch feature gap (§6) is closed across Linux, macOS, and Windows (aside from deliberate exclusions in §6a/§6c). Linux reads `/run/udev/data/+dmi:id` (`phys-mem`), `/run/udev/data/+pci:<slot>` (`gpu`), `/sys/bus/hdaudio` (`audio`), `/proc` directly (`proc_tree.rs`), and `EGL_PLATFORM_SURFACELESS_MESA` (`opengl`). macOS reads IOKit/CoreGraphics/CoreAudio/CoreWLAN/ObjC directly without `system_profiler`/`diskutil` on Apple Silicon. Windows reads `GetIfTable2` + `GetUnicastIpAddressTable`, SetupAPI (`keyboard`/`mouse`), `\\.\LCD`, `Tbsi_GetDeviceInfo`, SMBIOS Type 4 (`cpu-freq`), `RelationCache`, and Win32 Job Objects (`own_cpu_time`).
@@ -64,7 +64,7 @@ Strict supersets with increasing verbosity:
 |---|---|---|---|
 | **Short** | `--short` | <100 ms | Fast hardware snapshot (`os`, `kernel`, `host`, `cpu`, `gpu`, `memory`, `disk`, `net`). No network, sensors, or cosmetic fields. |
 | **Standard** | *(none)* | <50 ms | Daily overview: adds `cpu-cache`, `motherboard`, `display`, `audio`, `camera`, `phys-mem`, `swap`, `load`, `phys-disk`, `uptime`. (`cpu-usage` moved to `--long` due to 200 ms sample.) |
-| **Long** | `--long` | ~200–500 ms | Diagnostics: adds `cpu-usage` (first sample taken before concurrent scope; subtracts own CPU time), `bios`, consolidated `temp` (1 worst-case sensor per unit: CPU/GPU/SSD/WiFi/System), `domain` (default-route interface only), `public-ip`, `wifi`, `bluetooth`, `battery`, `power-adapter`, `shell`, `editor`, `terminal`, `terminal-size`, `desktop`, `wm`, `login-manager`, `brightness`, `dns`, `users`, `packages`, `locale`, `init`, `chassis`, `bootmgr`, `keyboard`, `mouse`, `tpm`, `player`, `media`, `disk-io`, `net-io` (averaged over collection window, no dedicated 1s sleep). |
+| **Long** | `--long` | ~200–500 ms | Diagnostics: adds `cpu-usage` (first sample taken before concurrent scope; subtracts own CPU time), `bios`, consolidated `temp` (1 worst-case sensor per unit: CPU/GPU/SSD/WiFi/System), `domain` (default-route interface only), `public-ip`, `wifi`, `bluetooth`, `battery`, `power-adapter`, `shell`, `editor`, `terminal`, `terminal-size`, `desktop`, `wm`, `login-manager`, `brightness`, `dns`, `users`, `packages`, `locale`, `init`, `chassis`, `virtualization`, `bootmgr`, `keyboard`, `mouse`, `tpm`, `security`, `player`, `media`, `disk-io`, `net-io` (averaged over collection window, no dedicated 1s sleep). |
 | **Full** | `--full` | ~5s+ | Everything slow/cosmetic: all `temp` sensors, `domain-search` (all scopes), `theme`, `icons`, `cursor`, `vulkan`, `opengl`, `opencl` (grouped together to avoid loader dlopen contention), `gamepad`, `weather` (wttr.in plain HTTP, ~4s timeout), FUSE `statvfs` (`fuse.*` skipped in shorter modes). |
 
 *(Alternative `--verbose` rejected in favor of `--full`.)*

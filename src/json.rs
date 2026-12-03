@@ -92,6 +92,7 @@ fn insert_json_field(entries: &mut Vec<(String, Value)>, key: &str, info: &Syste
         "domain" => push_opt_str(entries, key, info.domain.as_deref()),
         "domain-search" => push_vec(entries, key, &info.domain_search),
         "chassis" => push_opt_str(entries, key, info.chassis.as_deref()),
+        "virtualization" => push_opt_str(entries, key, info.virtualization.as_deref()),
         "init" => push_opt_str(entries, key, info.init_system.as_deref()),
         "locale" => push_opt_str(entries, key, info.locale.as_deref()),
         "arch" => push_str(entries, key, &info.arch),
@@ -121,6 +122,7 @@ fn insert_json_field(entries: &mut Vec<(String, Value)>, key: &str, info: &Syste
         "bios" => push_opt_str(entries, key, info.bios.as_deref()),
         "bootmgr" => push_opt_str(entries, key, info.bootmgr.as_deref()),
         "tpm" => push_opt_str(entries, key, info.tpm.as_deref()),
+        "security" => push_opt_str(entries, key, info.security.as_deref()),
         "gpu" => push_vec(entries, key, &info.gpu),
         "display" => push_vec(entries, key, &info.displays),
         "vulkan" => push_opt_str(entries, key, info.vulkan.as_deref()),
@@ -328,6 +330,8 @@ mod tests {
             wm_theme: Some("Adwaita".to_string()),
             wallpaper: Some("/path/to/wall.png".to_string()),
             terminal_theme: Some("Catppuccin".to_string()),
+            virtualization: Some("KVM/QEMU".to_string()),
+            security: Some("Secure Boot (On), SELinux (Enforcing)".to_string()),
         }
     }
 

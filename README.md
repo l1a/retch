@@ -45,6 +45,8 @@ Licensed **GPL-3.0-or-later**.
   - **Gamepad/Controller**: Enumerates wired and wireless game controllers (Xbox, PlayStation, DualShock, DualSense, Nintendo Joy-Con, etc.).
   - **Keyboard & Mouse** (Linux, macOS, Windows): Lists connected keyboards and pointing devices, de-duplicated by name. Linux reads `/proc/bus/input/devices`; macOS enumerates IOKit `IOHIDDevice` interfaces on HID usage page 1; Windows enumerates `Keyboard` and `Mouse` PnP device classes via `SetupAPI` (preferring the USB/HID `DEVPKEY_Device_BusReportedDeviceDesc` product string over generic `HID Keyboard Device` / `HID-compliant mouse` descriptions when available). On Linux, classification is exclusive and conservative: a peripheral paired through a Logitech Unifying/Bolt receiver is presented by the kernel with a *merged* capability set that is identical for a keyboard and a mouse (same handlers, same `rel`/`key` bitmaps, same udev tags, same HID report descriptor), so retch resolves those via the HID++ driver's battery model name and otherwise lists the device in **neither** field rather than asserting the wrong one. macOS and Windows do not present that ambiguity: macOS publishes one HID interface per role and Windows separates `GUID_DEVCLASS_KEYBOARD` and `GUID_DEVCLASS_MOUSE`, so the OS states the class directly.
   - **TPM**: Reports the Trusted Platform Module specification version (`2.0`, `1.2`) from `/sys/class/tpm` (Linux) or `Tbsi_GetDeviceInfo` in `tbs.dll` (Windows), and Secure Enclave presence via `AppleSEPManager` (`Apple Silicon Security` / `Apple T2 Security`) on macOS.
+  - **Virtualization**: Detects hypervisors/VMs (`KVM/QEMU`, `VMware`, `VirtualBox`, `Hyper-V`, `Parallels`, `Apple Virtualization`), WSL1/WSL2, containers (`Podman`, `Docker`, `Toolbox`, `Distrobox`, `LXC`, `systemd-nspawn`), and Flatpak sandboxes cleanly without subprocesses.
+  - **Security Posture**: Reports UEFI Secure Boot + SELinux/AppArmor mode (Linux), SIP (`csrutil`) and FileVault (`fdesetup`) (macOS), and unprivileged Secure Boot / HVCI / BitLocker BootStatus from the registry (Windows).
   - **Audio Devices**: Detects active audio servers (PipeWire, PulseAudio, ALSA on Linux; CoreAudio on macOS; Windows Audio on Windows).
   - **Disks & Temp**: Measures active disk mounts (hiding loopback/temporary volumes) and temperature sensors.
   - **Disk & Network Throughput**: `disk-io` and `net-io` rates, measured over the run's own collection window rather than a dedicated sleep (Linux, Windows, macOS).
@@ -62,7 +64,7 @@ Licensed **GPL-3.0-or-later**.
   - **Terminal**: Identifies the terminal emulator from its own environment variables, then the process tree. Windows Terminal is also recognised through `WT_SESSION` (including inside WSL) and reported with its Store package version, e.g. `Windows Terminal 1.24.11911.0`.
   - **Terminal Size**: Reports terminal dimensions (columns × rows).
   - **UI Themes & Styling**: Concurrently resolves GTK2/3/4 or Qt global settings, icon packs, cursors, and system fonts (macOS/Windows/Linux-compatible).
-  - **Package Counts**: Counts packages across many managers (`dpkg`, `rpm`, `pacman`, `flatpak`, `snap`, `homebrew`, `scoop`, `chocolatey`, `macports`).
+  - **Package Counts**: Counts packages across many managers (`dpkg`, `rpm`/`rpm-ostree`, `pacman`/MSYS2, `flatpak`, `snap`, `apk`, `nix`, `homebrew`/Linuxbrew, `macports`, `scoop`, `chocolatey`, `winget`, `cargo`).
   - **Media & Player**: The active media player, its playback state and the current track, through native APIs (WinRT on Windows, a direct D-Bus connection on Linux, the Objective-C runtime on macOS) rather than `playerctl` or `osascript`.
 - **Logo Rendering Modes**:
   - **ASCII art**: High-quality color ASCII art matching your distro (adapted from Fastfetch).
@@ -423,9 +425,9 @@ separator_color = "bright_black"
 #       OpenGL needs a context: Linux uses headless EGL, Windows uses WGL on a window
 #       created hidden and never shown, macOS uses CGL and needs no window at all.
 fields = [
-    "os", "kernel", "host", "domain", "domain-search", "chassis", "init", "locale",
+    "os", "kernel", "host", "domain", "domain-search", "chassis", "virtualization", "init", "locale",
     "arch", "cpu", "cpu-freq", "cpu-cache", "cpu-usage", "gpu",
-    "motherboard", "bios", "bootmgr", "tpm", "display", "brightness", "audio", "camera", "gamepad",
+    "motherboard", "bios", "bootmgr", "tpm", "security", "display", "brightness", "audio", "camera", "gamepad",
     "keyboard", "mouse",
     "memory", "phys-mem", "swap", "uptime", "procs", "load",
     "disk", "phys-disk", "disk-io", "btrfs", "zpool", "temp",

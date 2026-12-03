@@ -162,6 +162,7 @@ default path with:
   - `host`: System host/product name.
   - `arch`: System architecture.
   - `chassis`: Chassis type (Laptop, Desktop, Mini PC, etc.).
+  - `virtualization`: Active hypervisor/VM (`KVM/QEMU`, `VMware`, `VirtualBox`, `Hyper-V`, `Parallels`, `Apple Virtualization`), WSL1/WSL2, container (`Podman`, `Docker`, `Toolbox`, `Distrobox`, `LXC`, `systemd-nspawn`), or Flatpak sandbox (alias `virt`). Omitted on bare metal outside a container/sandbox. Linux, macOS and Windows. Long mode and above.
   - `init`: PID 1 / init system (systemd, runit, launchd, etc.).
   - `locale`: System locale from `$LC_ALL` / `$LANG`.
   - `cpu`: CPU model name.
@@ -176,6 +177,7 @@ default path with:
   - `bios`: BIOS vendor and version.
   - `bootmgr`: Second-stage bootloader (GRUB, systemd-boot, etc.).
   - `tpm`: Trusted Platform Module specification version (`2.0`, `1.2`) on Linux (`/sys/class/tpm`) and Windows (`Tbsi_GetDeviceInfo` in `tbs.dll`), or Secure Enclave presence on macOS (`AppleSEPManager`: `Apple Silicon Security` on Apple Silicon, `Apple T2 Security` on Intel Macs with a T2 chip). Omitted when no TPM or Secure Enclave is present. Linux, macOS and Windows. Long mode and above.
+  - `security`: Active OS security posture indicators: UEFI Secure Boot and SELinux/AppArmor mode on Linux, SIP (`csrutil`) and FileVault (`fdesetup`) on macOS, and Secure Boot / HVCI / BitLocker BootStatus from unprivileged registry keys on Windows. Linux, macOS and Windows. Long mode and above.
   - `display`: Connected monitor displays with refresh rates and resolution.
   - `brightness`: Current display brightness as a percentage. Linux reads `/sys/class/backlight`; macOS reads the IOKit `AppleARMBacklight` service when the built-in display is active, or `IOMobileFramebuffer` brightness for the active external display in clamshell mode (avoiding a sleeping internal panel's stale `50%` reading); Windows queries `\\.\LCD` via `IOCTL_VIDEO_QUERY_DISPLAY_BRIGHTNESS`. Linux, macOS and Windows. Long mode and above.
   - `audio`: Audio card controller and active sound servers (PipeWire, PulseAudio, ALSA, CoreAudio, Windows Audio).
@@ -224,7 +226,7 @@ default path with:
   - `font`: UI system font.
   - `users`: Current logged in users.
   - `user`: Current logged-in username (`$USER`/`$LOGNAME` on Unix, `%USERNAME%` on Windows). Long mode and above.
-  - `packages`: Installed package counts (supporting dpkg, rpm, pacman, flatpak, snap, homebrew, scoop, chocolatey, etc.).
+  - `packages`: Installed package counts (`dpkg`, `rpm`/`rpm-ostree`, `pacman`/MSYS2, `portage`, `xbps`, `apk`, `flatpak`, `snap`, `nix`, `homebrew`/Linuxbrew, `macports`, `scoop`, `chocolatey`, `winget`, `cargo`).
   - `weather`: Current weather via wttr.in (location, condition, temperature), one plain-HTTP request, as fastfetch does. Requires network access. Full mode only by default (~4s network timeout).
   - `colors`: 16-color terminal palette swatch strip (8 standard ANSI colors `30..=37` and 8 bright ANSI colors `90..=97`). Full mode only by default.
 
