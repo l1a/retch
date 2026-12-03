@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796324140357,
+  "lastUpdate": 1796324140743,
   "repoUrl": "https://github.com/l1a/retch",
   "entries": {
     "Local - Linux x64 (real hardware)": [
@@ -20563,6 +20563,138 @@ window.BENCHMARK_DATA = {
           {
             "name": "network__parse_proc_net_route",
             "value": 238.5620101234124,
+            "unit": "ns"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "634380+l1a@users.noreply.github.com",
+            "name": "Ken Tobias",
+            "username": "l1a"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "041f403959bfb93161291ababdebbed3ae292c76",
+          "message": "Add datetime, top, codec fields and retch logo (#364)\n\n- Add `datetime` (`Mode::Long`) zero-dep local timestamp with UTC offset.\n- Add `top` (`Mode::Long`) top 3 processes by CPU and resident memory, sampling concurrently across `MINIMUM_CPU_UPDATE_INTERVAL`.\n- Add `codec` (`Mode::Full`) runtime-loaded hardware video decode/encode detection via Linux VA-API, macOS VideoToolbox, and Windows Media Foundation (`MFTEnumEx`).\n- Fold Concept 3 `retch` brand banners (`assets/brand/`) and `--logo retch` assets (`assets/logos/retch.{svg,png,txt}`), updating `src/logo.rs`, `README.md`, `docs/retch.1.md`, regenerated `docs/retch.1`, `NOTES.md`, Fastfetch benchmark configs, and CLI integration tests.\n- Bump `retch-cli` to 0.28.0 and `retch-sysinfo` to 0.1.116.\n\nAssisted-By: Gemini",
+          "timestamp": "2026-12-03T10:40:20-08:00",
+          "tree_id": "01222dc65f76b03fa83d6cccc43aca65b493b402",
+          "url": "https://github.com/l1a/retch/commit/041f403959bfb93161291ababdebbed3ae292c76"
+        },
+        "date": 1796324140681,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "CLI execution - fastfetch (default)",
+            "value": 2286059.9000000004,
+            "unit": "ns",
+            "extra": "v0.28.0"
+          },
+          {
+            "name": "CLI execution - fastfetch (full)",
+            "value": 256566719.6,
+            "unit": "ns",
+            "extra": "v0.28.0"
+          },
+          {
+            "name": "CLI execution - fastfetch (long)",
+            "value": 253320199.09999993,
+            "unit": "ns",
+            "extra": "v0.28.0"
+          },
+          {
+            "name": "CLI execution - fastfetch (short)",
+            "value": 1385568.9000000001,
+            "unit": "ns",
+            "extra": "v0.28.0"
+          },
+          {
+            "name": "CLI execution - retch",
+            "value": 3166962.1,
+            "unit": "ns",
+            "extra": "v0.28.0"
+          },
+          {
+            "name": "CLI execution - retch --full",
+            "value": 304312138.1000001,
+            "unit": "ns",
+            "extra": "v0.28.0"
+          },
+          {
+            "name": "CLI execution - retch --long",
+            "value": 218339861.7,
+            "unit": "ns",
+            "extra": "v0.28.0"
+          },
+          {
+            "name": "CLI execution - retch --short",
+            "value": 2194549.3000000003,
+            "unit": "ns",
+            "extra": "v0.28.0"
+          },
+          {
+            "name": "SystemInfo__collect",
+            "value": 246179535.75,
+            "unit": "ns"
+          },
+          {
+            "name": "audio__parse_asound_cards",
+            "value": 989.7156828096424,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_monitor_name_from_edid",
+            "value": 124.5336169174927,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_refresh_rate_from_edid",
+            "value": 2.9476179625125893,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_serial_number_from_edid",
+            "value": 68.81004515251529,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_xrandr_displays",
+            "value": 9034.180260073139,
+            "unit": "ns"
+          },
+          {
+            "name": "fetch__detect_cpu_cache",
+            "value": 381851.2898204471,
+            "unit": "ns"
+          },
+          {
+            "name": "fetch__detect_cpu_freq_range",
+            "value": 5809.3240723907165,
+            "unit": "ns"
+          },
+          {
+            "name": "fetch__format_cpu_cores",
+            "value": 4122.456246499058,
+            "unit": "ns"
+          },
+          {
+            "name": "gpu__detect_gpus",
+            "value": 56512.55229055198,
+            "unit": "ns"
+          },
+          {
+            "name": "network__parse_iw_link_output",
+            "value": 386.8595319334028,
+            "unit": "ns"
+          },
+          {
+            "name": "network__parse_proc_net_route",
+            "value": 236.28256252430842,
             "unit": "ns"
           }
         ]
