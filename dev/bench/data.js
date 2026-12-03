@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796331278726,
+  "lastUpdate": 1796331734480,
   "repoUrl": "https://github.com/l1a/retch",
   "entries": {
     "Local - Linux x64 (real hardware)": [
@@ -3076,7 +3076,7 @@ window.BENCHMARK_DATA = {
           {
             "name": "CLI execution - retch --long",
             "unit": "ns",
-            "value": 252152213.0,
+            "value": 252152213,
             "extra": "v0.28.1; AC"
           },
           {
@@ -12785,6 +12785,138 @@ window.BENCHMARK_DATA = {
           {
             "name": "network__parse_proc_net_route",
             "value": 202.24588258122714,
+            "unit": "ns"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "634380+l1a@users.noreply.github.com",
+            "name": "Ken Tobias",
+            "username": "l1a"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "6225ed0fd0ab1ba1b8346403bf88c47573bf5d4e",
+          "message": "Polish AUR README, docs.rs docs, and favicons (#366)\n\n- Remove stale AUR Registration Outage note from `README.md` (keeping `yay -S retch` and `just aur-local`).\n- Add `[package.metadata.docs.rs]` (`all-features = true`, `rustdoc-args = [\"--cfg\", \"docsrs\"]`) and bump `retch-cli` to `0.28.2` / `retch-sysinfo` to `0.1.117`.\n- Scope `docs.rs/retch-cli` to a CLI landing page linking library users to `retch-sysinfo`, mark internal CLI modules `#[doc(hidden)]`, and fix 6 private intra-doc links.\n- Add `#![warn(missing_docs)]` to both crates, document remaining public `retch-sysinfo` items across Linux/macOS/Windows, tighten `media` backend submodules, and fix broken/cross-OS intra-doc links.\n- Wire `html_logo_url` / `html_favicon_url` in both crates and add favicons to `benches/dashboard/index.html`.\n- Add `just doc-check` (wired into `just check`) and `Rustdoc check` across CI build targets.\n\nAssisted-By: Gemini",
+          "timestamp": "2026-12-03T12:53:51-08:00",
+          "tree_id": "e29eb2456aed4b3b4de27bfa4434f1705621a33c",
+          "url": "https://github.com/l1a/retch/commit/6225ed0fd0ab1ba1b8346403bf88c47573bf5d4e"
+        },
+        "date": 1796331734421,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "CLI execution - fastfetch (default)",
+            "value": 1535676.7,
+            "unit": "ns",
+            "extra": "v0.28.2"
+          },
+          {
+            "name": "CLI execution - fastfetch (full)",
+            "value": 499947809.40000004,
+            "unit": "ns",
+            "extra": "v0.28.2"
+          },
+          {
+            "name": "CLI execution - fastfetch (long)",
+            "value": 499926376.1,
+            "unit": "ns",
+            "extra": "v0.28.2"
+          },
+          {
+            "name": "CLI execution - fastfetch (short)",
+            "value": 967908.9,
+            "unit": "ns",
+            "extra": "v0.28.2"
+          },
+          {
+            "name": "CLI execution - retch",
+            "value": 1593702.9,
+            "unit": "ns",
+            "extra": "v0.28.2"
+          },
+          {
+            "name": "CLI execution - retch --full",
+            "value": 499945680.70000005,
+            "unit": "ns",
+            "extra": "v0.28.2"
+          },
+          {
+            "name": "CLI execution - retch --long",
+            "value": 499948757.90000004,
+            "unit": "ns",
+            "extra": "v0.28.2"
+          },
+          {
+            "name": "CLI execution - retch --short",
+            "value": 1041985.8,
+            "unit": "ns",
+            "extra": "v0.28.2"
+          },
+          {
+            "name": "SystemInfo__collect",
+            "value": 499994009.525,
+            "unit": "ns"
+          },
+          {
+            "name": "audio__parse_asound_cards",
+            "value": 636.8874674117108,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_monitor_name_from_edid",
+            "value": 89.22225976389286,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_refresh_rate_from_edid",
+            "value": 5.447199454125668,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_serial_number_from_edid",
+            "value": 53.30630255911566,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_xrandr_displays",
+            "value": 5976.638354434016,
+            "unit": "ns"
+          },
+          {
+            "name": "fetch__detect_cpu_cache",
+            "value": 129354.92923543726,
+            "unit": "ns"
+          },
+          {
+            "name": "fetch__detect_cpu_freq_range",
+            "value": 3509.584696040267,
+            "unit": "ns"
+          },
+          {
+            "name": "fetch__format_cpu_cores",
+            "value": 2478.418761528636,
+            "unit": "ns"
+          },
+          {
+            "name": "gpu__detect_gpus",
+            "value": 16254.811339546164,
+            "unit": "ns"
+          },
+          {
+            "name": "network__parse_iw_link_output",
+            "value": 313.55679374588965,
+            "unit": "ns"
+          },
+          {
+            "name": "network__parse_proc_net_route",
+            "value": 175.81568486190568,
             "unit": "ns"
           }
         ]
