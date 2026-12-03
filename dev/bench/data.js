@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796327214907,
+  "lastUpdate": 1796331278726,
   "repoUrl": "https://github.com/l1a/retch",
   "entries": {
     "Local - Linux x64 (real hardware)": [
@@ -3096,6 +3096,78 @@ window.BENCHMARK_DATA = {
             "unit": "ns",
             "value": 910410021.3,
             "extra": "v0.28.1; AC"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "634380+l1a@users.noreply.github.com",
+            "name": "Ken Tobias",
+            "username": "l1a"
+          },
+          "committer": {
+            "email": "634380+l1a@users.noreply.github.com",
+            "name": "Ken Tobias",
+            "username": "l1a"
+          },
+          "distinct": true,
+          "id": "6225ed0fd0ab1ba1b8346403bf88c47573bf5d4e",
+          "message": "Polish AUR README, docs.rs docs, and favicons (#366)\n\n- Remove stale AUR Registration Outage note from `README.md` (keeping `yay -S retch` and `just aur-local`).\n- Add `[package.metadata.docs.rs]` (`all-features = true`, `rustdoc-args = [\"--cfg\", \"docsrs\"]`) and bump `retch-cli` to `0.28.2` / `retch-sysinfo` to `0.1.117`.\n- Scope `docs.rs/retch-cli` to a CLI landing page linking library users to `retch-sysinfo`, mark internal CLI modules `#[doc(hidden)]`, and fix 6 private intra-doc links.\n- Add `#![warn(missing_docs)]` to both crates, document remaining public `retch-sysinfo` items across Linux/macOS/Windows, tighten `media` backend submodules, and fix broken/cross-OS intra-doc links.\n- Wire `html_logo_url` / `html_favicon_url` in both crates and add favicons to `benches/dashboard/index.html`.\n- Add `just doc-check` (wired into `just check`) and `Rustdoc check` across CI build targets.\n\nAssisted-By: Gemini",
+          "timestamp": "2026-12-03T12:53:51-08:00",
+          "tree_id": "e29eb2456aed4b3b4de27bfa4434f1705621a33c",
+          "url": "https://github.com/l1a/retch/commit/6225ed0fd0ab1ba1b8346403bf88c47573bf5d4e"
+        },
+        "date": 1796331278726,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "CLI execution - retch",
+            "unit": "ns",
+            "value": 9021189.100000003,
+            "extra": "v0.28.2; AC"
+          },
+          {
+            "name": "CLI execution - fastfetch (default)",
+            "unit": "ns",
+            "value": 37784388.6,
+            "extra": "v0.28.2; AC"
+          },
+          {
+            "name": "CLI execution - retch --short",
+            "unit": "ns",
+            "value": 4248231.5,
+            "extra": "v0.28.2; AC"
+          },
+          {
+            "name": "CLI execution - fastfetch (short)",
+            "unit": "ns",
+            "value": 11727094.8,
+            "extra": "v0.28.2; AC"
+          },
+          {
+            "name": "CLI execution - retch --long",
+            "unit": "ns",
+            "value": 271707835.4,
+            "extra": "v0.28.2; AC"
+          },
+          {
+            "name": "CLI execution - fastfetch (long)",
+            "unit": "ns",
+            "value": 639828952.8000001,
+            "extra": "v0.28.2; AC"
+          },
+          {
+            "name": "CLI execution - retch --full",
+            "unit": "ns",
+            "value": 517124292.19999987,
+            "extra": "v0.28.2; AC"
+          },
+          {
+            "name": "CLI execution - fastfetch (full)",
+            "unit": "ns",
+            "value": 862832857.4000001,
+            "extra": "v0.28.2; AC"
           }
         ]
       }
