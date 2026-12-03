@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796324141596,
+  "lastUpdate": 1796327214907,
   "repoUrl": "https://github.com/l1a/retch",
   "entries": {
     "Local - Linux x64 (real hardware)": [
@@ -3024,6 +3024,78 @@ window.BENCHMARK_DATA = {
             "unit": "ns",
             "value": 835634459.5000001,
             "extra": "v0.28.0; AC"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "634380+l1a@users.noreply.github.com",
+            "name": "Ken Tobias",
+            "username": "l1a"
+          },
+          "committer": {
+            "email": "634380+l1a@users.noreply.github.com",
+            "name": "Ken Tobias",
+            "username": "l1a"
+          },
+          "distinct": true,
+          "id": "28bb7a536921fa93ef5061a965397efeca2eaf16",
+          "message": "Add binstall, winget templates, and tldr polish (#365)\n\n- Add `[package.metadata.binstall]` (`pkg-fmt = \"bin\"`) with explicit target overrides matching the 5 GitHub Release binaries in `release.yml`.\n- Add zero-drift WinGet 1.10.0 multi-file manifest templates under `packaging/winget/`, WinGet render targets (`scripts/render_packaging.py`), offline guard (`scripts/winget_check.py`), metadata/binstall checks (`scripts/metadata_check.py`), `Justfile` `winget-check`, and CI checks including `Packaging Verification / winget` (`winget validate`).\n- Polish `docs/retch.md` to 8 `tldr-pages`-compliant examples + style test in `tests/cli_tests.rs`, update `README.md`, `docs/RELEASE.md`, `NOTES.md`, and regenerate `docs/retch.1` (`0.28.1`).\n- Bump `retch-cli` to 0.28.1 (`retch-sysinfo` unchanged at 0.1.116).\n\nAssisted-By: Gemini",
+          "timestamp": "2026-12-03T11:46:10-08:00",
+          "tree_id": "a602b06bd3c944d71831780640481b48a0889031",
+          "url": "https://github.com/l1a/retch/commit/28bb7a536921fa93ef5061a965397efeca2eaf16"
+        },
+        "date": 1796327214907,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "CLI execution - retch",
+            "unit": "ns",
+            "value": 5299762.7,
+            "extra": "v0.28.1; AC"
+          },
+          {
+            "name": "CLI execution - fastfetch (default)",
+            "unit": "ns",
+            "value": 22896836.7,
+            "extra": "v0.28.1; AC"
+          },
+          {
+            "name": "CLI execution - retch --short",
+            "unit": "ns",
+            "value": 3105926.7,
+            "extra": "v0.28.1; AC"
+          },
+          {
+            "name": "CLI execution - fastfetch (short)",
+            "unit": "ns",
+            "value": 7603291.200000001,
+            "extra": "v0.28.1; AC"
+          },
+          {
+            "name": "CLI execution - retch --long",
+            "unit": "ns",
+            "value": 252152213.0,
+            "extra": "v0.28.1; AC"
+          },
+          {
+            "name": "CLI execution - fastfetch (long)",
+            "unit": "ns",
+            "value": 632878340.1000001,
+            "extra": "v0.28.1; AC"
+          },
+          {
+            "name": "CLI execution - retch --full",
+            "unit": "ns",
+            "value": 584670100.1000001,
+            "extra": "v0.28.1; AC"
+          },
+          {
+            "name": "CLI execution - fastfetch (full)",
+            "unit": "ns",
+            "value": 910410021.3,
+            "extra": "v0.28.1; AC"
           }
         ]
       }
