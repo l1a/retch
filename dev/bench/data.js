@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796324140743,
+  "lastUpdate": 1796324141189,
   "repoUrl": "https://github.com/l1a/retch",
   "entries": {
     "Local - Linux x64 (real hardware)": [
@@ -34149,6 +34149,118 @@ window.BENCHMARK_DATA = {
           {
             "name": "systeminfo__collect",
             "value": 217058155,
+            "unit": "ns"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "634380+l1a@users.noreply.github.com",
+            "name": "Ken Tobias",
+            "username": "l1a"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "041f403959bfb93161291ababdebbed3ae292c76",
+          "message": "Add datetime, top, codec fields and retch logo (#364)\n\n- Add `datetime` (`Mode::Long`) zero-dep local timestamp with UTC offset.\n- Add `top` (`Mode::Long`) top 3 processes by CPU and resident memory, sampling concurrently across `MINIMUM_CPU_UPDATE_INTERVAL`.\n- Add `codec` (`Mode::Full`) runtime-loaded hardware video decode/encode detection via Linux VA-API, macOS VideoToolbox, and Windows Media Foundation (`MFTEnumEx`).\n- Fold Concept 3 `retch` brand banners (`assets/brand/`) and `--logo retch` assets (`assets/logos/retch.{svg,png,txt}`), updating `src/logo.rs`, `README.md`, `docs/retch.1.md`, regenerated `docs/retch.1`, `NOTES.md`, Fastfetch benchmark configs, and CLI integration tests.\n- Bump `retch-cli` to 0.28.0 and `retch-sysinfo` to 0.1.116.\n\nAssisted-By: Gemini",
+          "timestamp": "2026-12-03T10:40:20-08:00",
+          "tree_id": "01222dc65f76b03fa83d6cccc43aca65b493b402",
+          "url": "https://github.com/l1a/retch/commit/041f403959bfb93161291ababdebbed3ae292c76"
+        },
+        "date": 1796324141118,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "CLI execution - fastfetch (default)",
+            "value": 30129229.999999996,
+            "unit": "ns",
+            "extra": "v0.28.0"
+          },
+          {
+            "name": "CLI execution - fastfetch (full)",
+            "value": 2373468349.9999995,
+            "unit": "ns",
+            "extra": "v0.28.0"
+          },
+          {
+            "name": "CLI execution - fastfetch (long)",
+            "value": 1309341580.0000002,
+            "unit": "ns",
+            "extra": "v0.28.0"
+          },
+          {
+            "name": "CLI execution - fastfetch (short)",
+            "value": 21308180,
+            "unit": "ns",
+            "extra": "v0.28.0"
+          },
+          {
+            "name": "CLI execution - retch",
+            "value": 25289510.000000004,
+            "unit": "ns",
+            "extra": "v0.28.0"
+          },
+          {
+            "name": "CLI execution - retch --full",
+            "value": 393527800.0000001,
+            "unit": "ns",
+            "extra": "v0.28.0"
+          },
+          {
+            "name": "CLI execution - retch --long",
+            "value": 298611680.00000006,
+            "unit": "ns",
+            "extra": "v0.28.0"
+          },
+          {
+            "name": "CLI execution - retch --short",
+            "value": 22311090.000000004,
+            "unit": "ns",
+            "extra": "v0.28.0"
+          },
+          {
+            "name": "display__parse_monitor_name_from_edid",
+            "value": 304.5257032082129,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_refresh_rate_from_edid",
+            "value": 5.4457364486363495,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_serial_number_from_edid",
+            "value": 215.3408271348591,
+            "unit": "ns"
+          },
+          {
+            "name": "fetch__format_cpu_cores",
+            "value": 1376.2233547006085,
+            "unit": "ns"
+          },
+          {
+            "name": "gpu__detect_gpus",
+            "value": 43662.1968944173,
+            "unit": "ns"
+          },
+          {
+            "name": "network__parse_iw_link_output",
+            "value": 806.9271264255332,
+            "unit": "ns"
+          },
+          {
+            "name": "network__parse_netsh_output",
+            "value": 875.3484424028602,
+            "unit": "ns"
+          },
+          {
+            "name": "systeminfo__collect",
+            "value": 324538625,
             "unit": "ns"
           }
         ]
