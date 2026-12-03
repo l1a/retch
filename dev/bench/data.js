@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796280226322,
+  "lastUpdate": 1796280226720,
   "repoUrl": "https://github.com/l1a/retch",
   "entries": {
     "Local - Linux x64 (real hardware)": [
@@ -32683,6 +32683,118 @@ window.BENCHMARK_DATA = {
           {
             "name": "systeminfo__collect",
             "value": 216157992.5,
+            "unit": "ns"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "634380+l1a@users.noreply.github.com",
+            "name": "Ken Tobias",
+            "username": "l1a"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "8050354a3aea3f5d49894ca060f426e4ffaf2b85",
+          "message": "Add --offline, --private, --watch, --temp-unit (#360)\n\n* Add --offline, --private, --watch, --temp-unit\n\nImplement Phase 2 privacy, live refresh, and temperature-unit options:\n- Add `--offline` and `offline = true` to skip `public-ip` and `weather`\n  network probes cleanly.\n- Add `--private` (`--redact`) and `private = true` (`src/redact.rs`) to\n  omit `public-ip`, `domain`, `domain-search`, `dns`, and `local_ip`, and\n  redact `host`, `user`, local IPs in `net`, Wi-Fi SSID, weather\n  location, and home-directory usernames in `wallpaper` across both\n  terminal output and `--json`.\n- Add `-w` / `--watch [SECS]` (`src/watch.rs`) live refresh loop\n  (default 2s, minimum 0.5s) with alternate-screen buffering and clean\n  cursor/screen restoration on `Ctrl+C` / `SIGINT` / `SIGTERM`.\n- Add `--temp-unit` and `temp_unit` (`celsius` / `fahrenheit`) in\n  `retch-sysinfo` and `retch-cli`, preserving Celsius-equivalent color\n  thresholds in `display::colorize_sensor_temp` and\n  `display::consolidate_temps`.\n- Bump `retch-cli` `0.24.0 -> 0.25.0` and `retch-sysinfo`\n  `0.1.113 -> 0.1.114`, refresh `Cargo.lock`, regenerate `docs/retch.1`,\n  and update `README.md`, `docs/retch.1.md`, `docs/retch.md`, `NOTES.md`,\n  `benches/benchmarks.rs`, and unit/integration tests.\n\nAssisted-By: Gemini 4 Neon\n\n* Fix redact_wifi, add config tests, refresh deps\n\nAddress PR #360 review findings and refresh Cargo.lock dependencies:\n- Anchor `redact_wifi` on Linux `iw`'s `\"] - \"` interface suffix instead\n  of `\" - \"` so bare SSIDs containing `\" - \"` (`nmcli`, `iwgetid`,\n  Windows `netsh`, macOS) are fully masked; add regression unit tests.\n- Add `--config` TOML integration tests in `tests/cli_tests.rs` for\n  `offline = true` and `private = true` alongside the CLI flag tests.\n- Fold Dependabot PR #359 updates (`anyhow` 1.0.104 -> 1.0.105,\n  `owo-colors` 4.4.0 -> 4.4.2, `serde_json` 1.0.151 -> 1.0.154) and\n  update `pin-project-lite` 0.2.17 -> 0.2.19 off the yanked version.\n\nCloses #358\n\n* Avoid panic on oversized --watch intervals\n\nUse `Duration::try_from_secs_f64` in `watch::validate_interval` so large\nfinite inputs like `--watch 1e20` or `f64::MAX` return the validation\nerror instead of panicking on `Duration` overflow, and cover them in\n`src/watch.rs` and `tests/cli_tests.rs`.",
+          "timestamp": "2026-12-02T22:30:28-08:00",
+          "tree_id": "92779fbc58a04c1a9140a23aa1c2ad488d9f5ba8",
+          "url": "https://github.com/l1a/retch/commit/8050354a3aea3f5d49894ca060f426e4ffaf2b85"
+        },
+        "date": 1796280226649,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "CLI execution - fastfetch (default)",
+            "value": 29717200,
+            "unit": "ns",
+            "extra": "v0.25.0"
+          },
+          {
+            "name": "CLI execution - fastfetch (full)",
+            "value": 2342984650,
+            "unit": "ns",
+            "extra": "v0.25.0"
+          },
+          {
+            "name": "CLI execution - fastfetch (long)",
+            "value": 1299956010,
+            "unit": "ns",
+            "extra": "v0.25.0"
+          },
+          {
+            "name": "CLI execution - fastfetch (short)",
+            "value": 21375340,
+            "unit": "ns",
+            "extra": "v0.25.0"
+          },
+          {
+            "name": "CLI execution - retch",
+            "value": 25166270,
+            "unit": "ns",
+            "extra": "v0.25.0"
+          },
+          {
+            "name": "CLI execution - retch --full",
+            "value": 372410800.00000006,
+            "unit": "ns",
+            "extra": "v0.25.0"
+          },
+          {
+            "name": "CLI execution - retch --long",
+            "value": 243943590.00000003,
+            "unit": "ns",
+            "extra": "v0.25.0"
+          },
+          {
+            "name": "CLI execution - retch --short",
+            "value": 22767569.999999996,
+            "unit": "ns",
+            "extra": "v0.25.0"
+          },
+          {
+            "name": "display__parse_monitor_name_from_edid",
+            "value": 296.6584180311743,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_refresh_rate_from_edid",
+            "value": 5.3584854103221184,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_serial_number_from_edid",
+            "value": 197.95383461817298,
+            "unit": "ns"
+          },
+          {
+            "name": "fetch__format_cpu_cores",
+            "value": 1446.125386800035,
+            "unit": "ns"
+          },
+          {
+            "name": "gpu__detect_gpus",
+            "value": 40675.484022103905,
+            "unit": "ns"
+          },
+          {
+            "name": "network__parse_iw_link_output",
+            "value": 730.2090244533678,
+            "unit": "ns"
+          },
+          {
+            "name": "network__parse_netsh_output",
+            "value": 785.4284668318911,
+            "unit": "ns"
+          },
+          {
+            "name": "systeminfo__collect",
+            "value": 324437452.5,
             "unit": "ns"
           }
         ]
