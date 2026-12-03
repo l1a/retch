@@ -809,6 +809,72 @@ fn test_cli_timing_flag_emits_without_env() {
     );
 }
 
+struct TempPhase2Config(std::path::PathBuf);
+
+impl TempPhase2Config {
+    fn write(stem: &str, contents: &str) -> Self {
+        let path = std::env::temp_dir().join(format!("{stem}_{}.toml", std::process::id()));
+        fs::write(&path, contents).expect("write temp config");
+        Self(path)
+    }
+
+    fn as_str(&self) -> &str {
+        self.0.to_str().expect("valid UTF-8 config path")
+    }
+}
+
+impl Drop for TempPhase2Config {
+    fn drop(&mut self) {
+        let _ = fs::remove_file(&self.0);
+    }
+}
+
+fn assert_offline_json_output(stdout: &str) {
+    let parsed: serde_json::Value = serde_json::from_str(stdout).expect("valid JSON");
+    let obj = parsed.as_object().unwrap();
+    assert!(obj.contains_key("os"));
+    assert!(!obj.contains_key("public-ip"));
+    assert!(!obj.contains_key("weather"));
+}
+
+fn assert_private_json_with_args(args: &[&str], context: &str) {
+    let output = Command::new(env!("CARGO_BIN_EXE_retch"))
+        .env("USER", "ci_test_user")
+        .env("USERNAME", "ci_test_user")
+        .env("LOGNAME", "ci_test_user")
+        .args(args)
+        .output()
+        .expect("Failed to execute retch binary");
+    assert!(
+        output.status.success(),
+        "retch ({context}) failed: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert!(
+        output.stderr.is_empty(),
+        "unexpected stderr under {context}: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let parsed: serde_json::Value =
+        serde_json::from_slice(&output.stdout).expect("valid redacted JSON");
+    let obj = parsed.as_object().unwrap();
+    assert_eq!(obj.get("host").and_then(|v| v.as_str()), Some("<redacted>"));
+    assert_eq!(obj.get("user").and_then(|v| v.as_str()), Some("<redacted>"));
+    assert!(!obj.contains_key("public-ip"));
+    assert!(!obj.contains_key("dns"));
+    assert!(!obj.contains_key("domain"));
+    assert!(obj.contains_key("os"));
+    if let Some(nets) = obj.get("net").and_then(|v| v.as_array()) {
+        for entry in nets {
+            let line = entry["line"].as_str().unwrap();
+            assert!(
+                line.contains("(<redacted>)") || !line.contains(" ("),
+                "unredacted IP in net line under {context}: {line:?}"
+            );
+        }
+    }
+}
+
 #[test]
 fn test_cli_offline_skips_network_fields() {
     let (stdout, stderr, ok) = run_retch(&[
@@ -820,52 +886,53 @@ fn test_cli_offline_skips_network_fields() {
     ]);
     assert!(ok, "stderr: {stderr}");
     assert!(stderr.is_empty());
-    let parsed: serde_json::Value = serde_json::from_str(&stdout).expect("valid JSON");
-    let obj = parsed.as_object().unwrap();
-    assert!(obj.contains_key("os"));
-    assert!(!obj.contains_key("public-ip"));
-    assert!(!obj.contains_key("weather"));
+    assert_offline_json_output(&stdout);
+}
+
+#[test]
+fn test_cli_offline_config_file() {
+    let cfg = TempPhase2Config::write("retch_cli_offline_cfg", "offline = true\n");
+    let (stdout, stderr, ok) = run_retch(&[
+        "--config",
+        cfg.as_str(),
+        "--full",
+        "--fields",
+        "os,public-ip,weather",
+        "--json",
+    ]);
+    assert!(ok, "stderr: {stderr}");
+    assert!(stderr.is_empty());
+    assert_offline_json_output(&stdout);
 }
 
 #[test]
 fn test_cli_private_and_redact_alias() {
     for flag in ["--private", "--redact"] {
-        let output = Command::new(env!("CARGO_BIN_EXE_retch"))
-            .env("USER", "ci_test_user")
-            .env("USERNAME", "ci_test_user")
-            .env("LOGNAME", "ci_test_user")
-            .args([
+        assert_private_json_with_args(
+            &[
                 flag,
                 "--json",
                 "--fields",
                 "host,user,net,public-ip,dns,domain,os",
-            ])
-            .output()
-            .expect("Failed to execute retch binary");
-        assert!(
-            output.status.success(),
-            "retch {flag} failed: {}",
-            String::from_utf8_lossy(&output.stderr)
+            ],
+            flag,
         );
-        let parsed: serde_json::Value =
-            serde_json::from_slice(&output.stdout).expect("valid redacted JSON");
-        let obj = parsed.as_object().unwrap();
-        assert_eq!(obj.get("host").and_then(|v| v.as_str()), Some("<redacted>"));
-        assert_eq!(obj.get("user").and_then(|v| v.as_str()), Some("<redacted>"));
-        assert!(!obj.contains_key("public-ip"));
-        assert!(!obj.contains_key("dns"));
-        assert!(!obj.contains_key("domain"));
-        assert!(obj.contains_key("os"));
-        if let Some(nets) = obj.get("net").and_then(|v| v.as_array()) {
-            for entry in nets {
-                let line = entry["line"].as_str().unwrap();
-                assert!(
-                    line.contains("(<redacted>)") || !line.contains(" ("),
-                    "unredacted IP in net line under {flag}: {line:?}"
-                );
-            }
-        }
     }
+}
+
+#[test]
+fn test_cli_private_config_file() {
+    let cfg = TempPhase2Config::write("retch_cli_private_cfg", "private = true\n");
+    assert_private_json_with_args(
+        &[
+            "--config",
+            cfg.as_str(),
+            "--json",
+            "--fields",
+            "host,user,net,public-ip,dns,domain,os",
+        ],
+        "config private = true",
+    );
 }
 
 #[test]

@@ -67,8 +67,8 @@ fn looks_like_wifi_metrics(inner: &str) -> bool {
 /// Mask the SSID in a formatted `wifi` string while keeping hardware model, interface tag,
 /// and link metrics (`"(5 GHz, 866 Mbps)"`, etc.) intact.
 pub(crate) fn redact_wifi(wifi: &str) -> String {
-    let (prefix, conn) = match wifi.split_once(" - ") {
-        Some((hw, conn)) => (Some(hw), conn),
+    let (prefix, conn) = match wifi.find("] - ") {
+        Some(idx) => (Some(&wifi[..=idx]), &wifi[idx + 4..]),
         None => (None, wifi),
     };
     let redacted_conn = if conn.ends_with(')') {
@@ -164,9 +164,19 @@ mod tests {
             "Intel AX210 [wlan0] - <redacted> (Wi-Fi 6E, 6 GHz, 1200 Mbps)"
         );
         assert_eq!(
+            redact_wifi("Intel AX210 [wlan0] - Guest - 5G (5 GHz)"),
+            "Intel AX210 [wlan0] - <redacted> (5 GHz)"
+        );
+        assert_eq!(
             redact_wifi("[wlan0] - Cafe (Guest)"),
             "[wlan0] - <redacted>"
         );
+        assert_eq!(redact_wifi("Home - 5G (5 GHz)"), "<redacted> (5 GHz)");
+        assert_eq!(
+            redact_wifi("Joe's Cafe - Guest (802.11ax, 866 Mbps)"),
+            "<redacted> (802.11ax, 866 Mbps)"
+        );
+        assert_eq!(redact_wifi("Family - 5GHz"), "<redacted>");
         assert_eq!(redact_wifi("SecretSSID (5 GHz)"), "<redacted> (5 GHz)");
         assert_eq!(redact_wifi("SecretSSID"), "<redacted>");
     }
