@@ -736,15 +736,24 @@ fn test_cli_json_output_and_filtering() {
     assert!(!obj.contains_key("disk"));
     assert!(!obj.contains_key("bios"));
 
-    // Custom --fields filtering + user field.
+    // Custom --fields filtering + user field + preserved JSON key order.
     let output = Command::new(env!("CARGO_BIN_EXE_retch"))
         .env("USER", "ci_test_user")
+        .env("USERNAME", "ci_test_user")
+        .env("LOGNAME", "ci_test_user")
         .args(["--json", "--fields", "os,user"])
         .output()
         .expect("Failed to execute retch binary");
     assert!(output.status.success());
+    let json_os_first = String::from_utf8(output.stdout).expect("valid UTF-8");
+    let os_idx = json_os_first.find("\"os\":").expect("os key missing");
+    let user_idx = json_os_first.find("\"user\":").expect("user key missing");
+    assert!(
+        os_idx < user_idx,
+        "expected \"os\" before \"user\" in --json --fields os,user: {json_os_first}"
+    );
     let parsed: serde_json::Value =
-        serde_json::from_slice(&output.stdout).expect("valid JSON with --fields");
+        serde_json::from_str(&json_os_first).expect("valid JSON with --fields");
     let obj = parsed.as_object().unwrap();
     assert_eq!(
         obj.get("user").and_then(|v| v.as_str()),
@@ -752,6 +761,22 @@ fn test_cli_json_output_and_filtering() {
     );
     assert!(obj.contains_key("os"));
     assert_eq!(obj.len(), 2);
+
+    let rev_output = Command::new(env!("CARGO_BIN_EXE_retch"))
+        .env("USER", "ci_test_user")
+        .env("USERNAME", "ci_test_user")
+        .env("LOGNAME", "ci_test_user")
+        .args(["--json", "--fields", "user,os"])
+        .output()
+        .expect("Failed to execute retch binary");
+    assert!(rev_output.status.success());
+    let json_user_first = String::from_utf8(rev_output.stdout).expect("valid UTF-8");
+    let user_idx = json_user_first.find("\"user\":").expect("user key missing");
+    let os_idx = json_user_first.find("\"os\":").expect("os key missing");
+    assert!(
+        user_idx < os_idx,
+        "expected \"user\" before \"os\" in --json --fields user,os: {json_user_first}"
+    );
 }
 
 #[test]
