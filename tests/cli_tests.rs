@@ -1219,3 +1219,28 @@ fn test_cli_logo_position_flag_and_config() {
     assert!(!bad_ok, "invalid --logo-position should fail");
     assert!(!bad_err.is_empty());
 }
+
+#[test]
+fn test_cli_virtualization_security_and_silverblue_logo() {
+    let (stdout, stderr, ok) = run_retch(&["--fields", "os,virt,security", "--json"]);
+    assert!(ok, "--fields os,virt,security --json failed: {stderr}");
+    let parsed: serde_json::Value = serde_json::from_str(&stdout).expect("valid JSON");
+    assert!(
+        parsed.get("os").is_some(),
+        "missing os key in JSON: {stdout}"
+    );
+
+    let (sb_out, sb_err, sb_ok) = run_retch(&[
+        "--short",
+        "--fields",
+        "os",
+        "--ascii-logo",
+        "--logo",
+        "silverblue",
+    ]);
+    assert!(sb_ok, "silverblue logo failed: {sb_err}");
+    assert!(
+        sb_out.contains("XXXXX"),
+        "expected distinct ostree tree art in silverblue ASCII logo: {sb_out:?}"
+    );
+}

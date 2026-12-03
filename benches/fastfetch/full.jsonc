@@ -5,9 +5,11 @@
 // field for field. Fields with no fastfetch equivalent are listed here rather than faked:
 //   domain: no fastfetch module reports the DNS domain
 //   domain-search: no fastfetch module reports DNS search domains
+//   virtualization: no standalone fastfetch module reports VM/container/sandbox combined
 //   arch: fastfetch folds the architecture into its OS line
 //   user: fastfetch folds username into its Title line
 //   cpu-freq: fastfetch folds the frequency into its CPU line
+//   security: no fastfetch module reports Secure Boot, SELinux/AppArmor, SIP, or FileVault
 {
   "logo": {
     "type": "none"

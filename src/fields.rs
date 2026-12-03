@@ -108,6 +108,10 @@ const FIELDS: &[FieldDef] = &[
         min_mode: Mode::Long,
     },
     FieldDef {
+        key: "virtualization",
+        min_mode: Mode::Long,
+    },
+    FieldDef {
         key: "init",
         min_mode: Mode::Long,
     },
@@ -175,6 +179,10 @@ const FIELDS: &[FieldDef] = &[
     },
     FieldDef {
         key: "tpm",
+        min_mode: Mode::Long,
+    },
+    FieldDef {
+        key: "security",
         min_mode: Mode::Long,
     },
     FieldDef {
@@ -409,7 +417,7 @@ pub struct FieldSelection {
 /// Comparison is case-insensitive and ignores spaces, `-`, and `_` (so `"CPU Freq"`,
 /// `"cpu_freq"`, and `"cpu-freq"` all resolve to `"cpu-freq"`), plus documented aliases
 /// such as `"memory usage"` → `"memory"`, `"dns server"` → `"dns"`, `"wi-fi link"` → `"wifi"`,
-/// `"init system"` → `"init"`, `"lm"` → `"login-manager"`, and `"boot"` → `"bootmgr"`.
+/// `"init system"` → `"init"`, `"lm"` → `"login-manager"`, `"virt"` → `"virtualization"`, and `"boot"` → `"bootmgr"`.
 pub fn canonical_key(input: &str) -> Option<&'static str> {
     let compact: String = input
         .trim()
@@ -427,6 +435,7 @@ pub fn canonical_key(input: &str) -> Option<&'static str> {
         "initsystem" => return Some("init"),
         "lm" => return Some("login-manager"),
         "boot" => return Some("bootmgr"),
+        "virt" => return Some("virtualization"),
         _ => {}
     }
     FIELDS
@@ -621,8 +630,8 @@ mod tests {
         // A change here should be deliberate and accompany a docs/NOTES update.
         assert_eq!(fields_for(Mode::Short).len(), 8, "short field count");
         assert_eq!(fields_for(Mode::Standard).len(), 18, "standard field count");
-        assert_eq!(fields_for(Mode::Long).len(), 57, "long field count");
-        assert_eq!(fields_for(Mode::Full).len(), 70, "full field count");
+        assert_eq!(fields_for(Mode::Long).len(), 59, "long field count");
+        assert_eq!(fields_for(Mode::Full).len(), 72, "full field count");
     }
 
     #[test]
@@ -662,6 +671,8 @@ mod tests {
         assert!(long.contains("keyboard"));
         assert!(long.contains("mouse"));
         assert!(long.contains("tpm"));
+        assert!(long.contains("virtualization"));
+        assert!(long.contains("security"));
         assert!(long.contains("player"));
         assert!(long.contains("media"));
         assert!(long.contains("user"));
@@ -670,6 +681,11 @@ mod tests {
         assert!(!standard.contains("keyboard"), "keyboard is long+");
         assert!(!standard.contains("mouse"), "mouse is long+");
         assert!(!standard.contains("tpm"), "tpm is long+");
+        assert!(
+            !standard.contains("virtualization"),
+            "virtualization is long+"
+        );
+        assert!(!standard.contains("security"), "security is long+");
         assert!(!standard.contains("player"), "player is long+");
         assert!(!standard.contains("media"), "media is long+");
         // New Long fields must not leak into standard.
@@ -789,6 +805,9 @@ mod tests {
         assert_eq!(canonical_key("Init System"), Some("init"));
         assert_eq!(canonical_key("LM"), Some("login-manager"));
         assert_eq!(canonical_key("boot"), Some("bootmgr"));
+        assert_eq!(canonical_key("virt"), Some("virtualization"));
+        assert_eq!(canonical_key("Virtualization"), Some("virtualization"));
+        assert_eq!(canonical_key("Security"), Some("security"));
         assert_eq!(canonical_key("user"), Some("user"));
         assert_eq!(canonical_key("users"), Some("users"));
         assert_eq!(canonical_key("   "), None);

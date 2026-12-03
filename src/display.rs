@@ -585,6 +585,31 @@ fn colorize_zpool_value(s: &str) -> String {
     s.to_string()
 }
 
+/// Colorize parenthesized OS security status tags (`(On)`, `(Enabled)`, `(Enforcing)`,
+/// `(Permissive)`, `(Setup Mode)`, `(Off)`, `(Disabled)`, etc.).
+fn colorize_security_value(s: &str) -> String {
+    let mut out = s.to_string();
+    for (token, color_fn) in [
+        ("(On)", sgr_green as fn(&str) -> String),
+        ("(Enabled)", sgr_green),
+        ("(Enforcing)", sgr_green),
+        ("(Encrypting)", sgr_yellow),
+        ("(Decrypting)", sgr_yellow),
+        ("(Permissive)", sgr_yellow),
+        ("(Custom)", sgr_yellow),
+        ("(Setup Mode)", sgr_yellow),
+        ("(Off)", sgr_red),
+        ("(Disabled)", sgr_red),
+    ] {
+        if out.contains(token) {
+            let inner = &token[1..token.len() - 1];
+            let colored = format!("({})", color_fn(inner));
+            out = out.replace(token, &colored);
+        }
+    }
+    out
+}
+
 /// Apply semantic SGR coloring to percentages, temperatures, and status tokens within a
 /// sanitized field value before the theme wraps it with [`Theme::color_value`].
 ///
@@ -607,6 +632,7 @@ fn colorize_field_value(label: &str, value: &str) -> String {
         "Power Adapter" => colorize_power_adapter_value(value),
         "Player" => colorize_player_value(value),
         "Zpool" => colorize_zpool_value(value),
+        "Security" => colorize_security_value(value),
         _ => value.to_string(),
     }
 }
@@ -1184,6 +1210,7 @@ pub(crate) const CANONICAL_DISPLAY_ORDER: &[&str] = &[
     "domain",
     "domain-search",
     "chassis",
+    "virtualization",
     "init",
     "locale",
     "arch",
@@ -1199,6 +1226,7 @@ pub(crate) const CANONICAL_DISPLAY_ORDER: &[&str] = &[
     "bios",
     "bootmgr",
     "tpm",
+    "security",
     "gpu",
     "display",
     "vulkan",
@@ -1330,6 +1358,11 @@ fn emit_field_lines(key: &str, info: &SystemInfo, mode: Mode, emit: &mut impl Fn
                 emit("Chassis", chassis);
             }
         }
+        "virtualization" => {
+            if let Some(virt) = &info.virtualization {
+                emit("Virtualization", virt);
+            }
+        }
         "init" => {
             if let Some(init) = &info.init_system {
                 emit("Init", init);
@@ -1401,6 +1434,11 @@ fn emit_field_lines(key: &str, info: &SystemInfo, mode: Mode, emit: &mut impl Fn
         "tpm" => {
             if let Some(tpm) = &info.tpm {
                 emit("TPM", tpm);
+            }
+        }
+        "security" => {
+            if let Some(security) = &info.security {
+                emit("Security", security);
             }
         }
         "gpu" => {
@@ -3162,6 +3200,16 @@ mod tests {
         assert_eq!(
             colorize_field_value("Zpool", "tank: 1.2 / 4.0 TB (FAULTED)"),
             "tank: 1.2 / 4.0 TB (\x1b[31mFAULTED\x1b[39m)"
+        );
+
+        // Security
+        assert_eq!(
+            colorize_field_value("Security", "Secure Boot (On), SELinux (Enforcing)"),
+            "Secure Boot (\x1b[32mOn\x1b[39m), SELinux (\x1b[32mEnforcing\x1b[39m)"
+        );
+        assert_eq!(
+            colorize_field_value("Security", "Secure Boot (Off), SELinux (Permissive)"),
+            "Secure Boot (\x1b[31mOff\x1b[39m), SELinux (\x1b[33mPermissive\x1b[39m)"
         );
     }
 

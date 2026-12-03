@@ -288,6 +288,8 @@ mod tests {
             wm_theme: None,
             wallpaper: Some("/home/alice/wall.png".into()),
             terminal_theme: None,
+            virtualization: None,
+            security: None,
         };
 
         redact_info(&mut info);
