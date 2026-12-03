@@ -16,9 +16,9 @@ Loaded on demand before tagging, publishing, updating the wiki/README/tldr, or e
 ---
 
 ## 2. Packaging Architecture (Zero-Drift Templates)
-- **Single source of truth:** `packaging/metadata.toml` governs crates.io, AUR (`retch`), COPR (`kentobias/retch`), Homebrew (`l1a/homebrew-retch`), Scoop (`l1a/scoop-retch`), and GitHub About metadata (`just github-metadata`).
-- **Templates:** `packaging/aur/PKGBUILD`, `packaging/copr/retch.spec`, `packaging/homebrew/retch.rb`, and `packaging/scoop/retch.json` carry `@VERSION@` / `@SHA256@` sentinels rendered at publish time (`scripts/render_packaging.py`). **Never commit concrete versions or checksums, and never put literal `@TOKEN@` placeholders in `#` comments** (substituting 64-char SHAs breaks `brew audit --strict`'s 118-char `Layout/LineLength` limit).
-- **Offline checks (`just check`):** `standard-check`, `man-check`, `packaging-check` (`render-check`, `aur-check`, `copr-check`, `brew-check`, `scoop-check`, `metadata-check`), `bench-check`, `text-check`, `wip-check`.
+- **Single source of truth:** `packaging/metadata.toml` governs crates.io (including `[package.metadata.binstall]` overrides in `Cargo.toml`), AUR (`retch`), COPR (`kentobias/retch`), Homebrew (`l1a/homebrew-retch`), Scoop (`l1a/scoop-retch`), WinGet (`packaging/winget/` templates for `l1a.retch`), and GitHub About metadata (`just github-metadata`).
+- **Templates:** `packaging/aur/PKGBUILD`, `packaging/copr/retch.spec`, `packaging/homebrew/retch.rb`, `packaging/scoop/retch.json`, and `packaging/winget/l1a.retch*.yaml` carry `@VERSION@` / `@SHA256*` sentinels rendered at publish time (`scripts/render_packaging.py`). **Never commit concrete versions or checksums, and never put literal `@TOKEN@` placeholders in `#` comments** (substituting 64-char SHAs breaks `brew audit --strict`'s 118-char `Layout/LineLength` limit).
+- **Offline checks (`just check`):** `standard-check`, `man-check`, `packaging-check` (`render-check`, `aur-check`, `copr-check`, `brew-check`, `scoop-check`, `winget-check`, `metadata-check`), `bench-check`, `text-check`, `wip-check`.
 
 ---
 

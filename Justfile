@@ -144,7 +144,7 @@ render-check:
     @"{{PY}}" scripts/render_packaging.py --self-test
 
 # Umbrella recipe for all offline packaging guards (cross-repo standard name)
-packaging-check: render-check aur-check copr-check brew-check scoop-check metadata-check
+packaging-check: render-check aur-check copr-check brew-check scoop-check winget-check metadata-check
 
 # Verify the committed man page matches docs/retch.1.md and Cargo.toml (worktree + HEAD)
 man-check:
@@ -693,6 +693,17 @@ brew-check:
 scoop-check:
     @{{PY}} scripts/scoop_check.py --self-test
     @{{PY}} scripts/scoop_check.py
+
+# ===== WINGET =====
+#
+# packaging/winget/* holds the WinGet multi-file manifest templates for `l1a.retch`.
+# Like the Scoop manifest, they carry @VERSION@, @SHA256_X86_64@, and @SHA256_ARM64@;
+# scripts/render_packaging.py fills them in at release time from the Windows .exe assets.
+
+# Verify the WinGet manifests are still templates recording no version (offline)
+winget-check:
+    @{{PY}} scripts/winget_check.py --self-test
+    @{{PY}} scripts/winget_check.py
 
 # Every channel's description and licence agrees with packaging/metadata.toml (offline)
 metadata-check:

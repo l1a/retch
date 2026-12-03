@@ -1,51 +1,35 @@
 # retch
 
-> A fast, feature-rich system information fetcher.
+> Fast, feature-rich system information fetcher written in Rust.
 > More information: <https://github.com/l1a/retch>.
 
-- Display system information with default settings:
+- Display system information using the default mode:
 
 `retch`
 
-- Display system information in short format:
+- Display a compact or expanded output preset:
 
-`retch --short`
+`retch --mode {{short|standard|long|full}}`
 
-- Display system information in long format (diagnostics, thermals, network detail):
+- Output selected fields as JSON (or omit fields with `--exclude-fields`):
 
-`retch --long`
+`retch --json --fields {{os,cpu,memory}}`
 
-- Display all fields including theme, weather, and slow queries:
-
-`retch --full`
-
-- Output selected or filtered fields as JSON (use `--exclude-fields` to omit fields):
-
-`retch --short --json --fields {{os,cpu,memory}}`
-
-- Redact identifying details offline or watch live metrics every 2 seconds:
+- Watch live metrics while staying offline and redacting private fields:
 
 `retch --long --offline --private --watch {{2}}`
 
-- Display system information with a specific distribution logo:
+- Display system information with a specific logo and placement:
 
-`retch --logo {{distribution_name}}`
+`retch --logo {{logo_name}} --logo-position {{right|left|top}}`
 
-- Display system information using a specific theme:
+- Display system information with a specific theme and percentage progress bars:
 
-`retch --theme {{theme_name}}`
+`retch --theme {{theme_name}} --bars`
 
-- Display progress bars with a custom logo file positioned on the left:
+- List all supported field names and their default modes:
 
-`retch --bars --logo-path {{path/to/logo.png}} --logo-position {{left}}`
-
-- Display weather for a specific location (use `--weather-unit celsius` for Celsius):
-
-`retch --full --weather-location {{city_name|zip_code|lat,lon}}`
-
-- Print the default configuration to `stdout`:
-
-`retch --generate-config`
+`retch --list-fields`
 
 - Write the default configuration to a file:
 

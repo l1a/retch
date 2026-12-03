@@ -88,6 +88,7 @@ class Target:
     needs_sha: bool
     needs_arch_shas: bool
     what: str
+    uppercase_arch_shas: bool = False
 
 
 TARGETS = {
@@ -95,6 +96,22 @@ TARGETS = {
     "copr": Target("packaging/copr/retch.spec", False, False, "COPR spec"),
     "brew": Target("packaging/homebrew/retch.rb", True, False, "Homebrew formula"),
     "scoop": Target("packaging/scoop/retch.json", False, True, "Scoop manifest"),
+    "winget-version": Target(
+        "packaging/winget/l1a.retch.yaml", False, False, "WinGet version manifest"
+    ),
+    "winget-installer": Target(
+        "packaging/winget/l1a.retch.installer.yaml",
+        False,
+        True,
+        "WinGet installer manifest",
+        uppercase_arch_shas=True,
+    ),
+    "winget-locale": Target(
+        "packaging/winget/l1a.retch.locale.en-US.yaml",
+        False,
+        False,
+        "WinGet defaultLocale manifest",
+    ),
 }
 
 
@@ -221,8 +238,13 @@ def render(
             raise RenderError(
                 f"{spec.what} pins per-architecture checksums: --sha256-x86-64 and --sha256-arm64 are required"
             )
-        values["SHA256_X86_64"] = validate_sha256(sha256_x86_64)
-        values["SHA256_ARM64"] = validate_sha256(sha256_arm64)
+        x64_sha = validate_sha256(sha256_x86_64)
+        arm_sha = validate_sha256(sha256_arm64)
+        if spec.uppercase_arch_shas:
+            x64_sha = x64_sha.upper()
+            arm_sha = arm_sha.upper()
+        values["SHA256_X86_64"] = x64_sha
+        values["SHA256_ARM64"] = arm_sha
     elif sha256 is not None or sha256_x86_64 is not None or sha256_arm64 is not None:
         raise RenderError(f"{spec.what} pins no checksum: sha256 flags are not accepted")
 
@@ -283,6 +305,43 @@ def _self_test() -> int:
     check("scoop autoupdate kept", "v$version/retch-windows-x86_64.exe#/retch.exe" in scoop,
           "autoupdate $version was lost")
 
+    winget_ver = render("winget-version", "1.2.3")
+    check("winget version", "PackageVersion: 1.2.3" in winget_ver, "rendered version manifest missing 1.2.3")
+    check("winget version no sentinel", not SENTINEL_RE.search(winget_ver), "sentinel survived")
+
+    winget_inst = render("winget-installer", "1.2.3", sha256_x86_64=_SHA, sha256_arm64=_SHA_ARM)
+    check("winget installer version", "PackageVersion: 1.2.3" in winget_inst, "missing 1.2.3")
+    check(
+        "winget installer x64 url",
+        "/releases/download/v1.2.3/retch-windows-x86_64.exe" in winget_inst,
+        "missing versioned x64 url",
+    )
+    check(
+        "winget installer arm64 url",
+        "/releases/download/v1.2.3/retch-windows-arm64.exe" in winget_inst,
+        "missing versioned arm64 url",
+    )
+    check(
+        "winget installer uppercase x64 sha",
+        f"InstallerSha256: {_SHA.upper()}" in winget_inst,
+        "x64 sha not uppercased",
+    )
+    check(
+        "winget installer uppercase arm64 sha",
+        f"InstallerSha256: {_SHA_ARM.upper()}" in winget_inst,
+        "arm64 sha not uppercased",
+    )
+    check("winget installer no sentinel", not SENTINEL_RE.search(winget_inst), "sentinel survived")
+
+    winget_loc = render("winget-locale", "1.2.3")
+    check("winget locale version", "PackageVersion: 1.2.3" in winget_loc, "missing 1.2.3")
+    check(
+        "winget locale release notes",
+        "/releases/tag/v1.2.3" in winget_loc,
+        "missing versioned ReleaseNotesUrl",
+    )
+    check("winget locale no sentinel", not SENTINEL_RE.search(winget_loc), "sentinel survived")
+
     copr = render("copr", "1.2.3", stamp="Mon Jan 05 2026")
     check("copr version", "\nVersion:        1.2.3\n" in copr, "rendered spec has no Version: 1.2.3")
     check("copr no sentinel", not SENTINEL_RE.search(copr), "sentinel survived")
@@ -313,6 +372,12 @@ def _self_test() -> int:
     refuses("missing sha", lambda: render("brew", "1.2.3"))
     refuses("single sha for scoop", lambda: render("scoop", "1.2.3", _SHA))
     refuses("missing arm64 sha for scoop", lambda: render("scoop", "1.2.3", sha256_x86_64=_SHA))
+    refuses("single sha for winget-installer", lambda: render("winget-installer", "1.2.3", _SHA))
+    refuses(
+        "missing arm64 sha for winget-installer",
+        lambda: render("winget-installer", "1.2.3", sha256_x86_64=_SHA),
+    )
+    refuses("sha for winget-version", lambda: render("winget-version", "1.2.3", _SHA))
     refuses("arch sha for brew", lambda: render("brew", "1.2.3", _SHA, sha256_x86_64=_SHA))
     refuses("unknown target", lambda: render("nope", "1.2.3"))
 
@@ -354,8 +419,8 @@ def main() -> int:
     ap.add_argument("--target", choices=sorted(TARGETS), help="which packaging file to render")
     ap.add_argument("--version", help="released version (default: Cargo.toml's)")
     ap.add_argument("--sha256", help="sha256 of the release tarball (aur and brew only)")
-    ap.add_argument("--sha256-x86-64", help="sha256 of retch-windows-x86_64.exe (scoop only)")
-    ap.add_argument("--sha256-arm64", help="sha256 of retch-windows-arm64.exe (scoop only)")
+    ap.add_argument("--sha256-x86-64", help="sha256 of retch-windows-x86_64.exe (scoop and winget-installer only)")
+    ap.add_argument("--sha256-arm64", help="sha256 of retch-windows-arm64.exe (scoop and winget-installer only)")
     ap.add_argument("--out", help="write here instead of stdout")
     args = ap.parse_args()
 
