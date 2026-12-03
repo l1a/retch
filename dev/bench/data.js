@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796319173494,
+  "lastUpdate": 1796319173814,
   "repoUrl": "https://github.com/l1a/retch",
   "entries": {
     "Local - Linux x64 (real hardware)": [
@@ -40423,6 +40423,118 @@ window.BENCHMARK_DATA = {
           {
             "name": "systeminfo__collect",
             "value": 236600520,
+            "unit": "ns"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "634380+l1a@users.noreply.github.com",
+            "name": "Ken Tobias",
+            "username": "l1a"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "3d79780ec317e79f2c66cc20e5de4eecf5c4b3f0",
+          "message": "Add pkg, virt, security probes and Silverblue art (#362)\n\n- Replace Fedora Silverblue ASCII & PNG logos with distinct ostree tree art\n- Expand zero-subprocess package detection (rpm-ostree, snap, apk, nix, Linuxbrew, winget, MSYS2 pacman, cargo)\n- Add `virtualization` (`virt`) detector for hypervisors, WSL1/WSL2, containers, and Flatpak\n- Add `security` detector for Secure Boot, SELinux/AppArmor, SIP/FileVault, and HVCI/BitLocker\n- Wire through fields/display/JSON/redact/docs and bump retch-cli 0.27.0 / retch-sysinfo 0.1.115\n\nAssisted-By: Gemini",
+          "timestamp": "2026-12-03T09:17:32-08:00",
+          "tree_id": "12ad43397871d7043194122da44eee25be75dd0b",
+          "url": "https://github.com/l1a/retch/commit/3d79780ec317e79f2c66cc20e5de4eecf5c4b3f0"
+        },
+        "date": 1796319173761,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "CLI execution - fastfetch (default)",
+            "value": 47306370,
+            "unit": "ns",
+            "extra": "v0.27.0"
+          },
+          {
+            "name": "CLI execution - fastfetch (full)",
+            "value": 2386146010,
+            "unit": "ns",
+            "extra": "v0.27.0"
+          },
+          {
+            "name": "CLI execution - fastfetch (long)",
+            "value": 1313188990,
+            "unit": "ns",
+            "extra": "v0.27.0"
+          },
+          {
+            "name": "CLI execution - fastfetch (short)",
+            "value": 24722410,
+            "unit": "ns",
+            "extra": "v0.27.0"
+          },
+          {
+            "name": "CLI execution - retch",
+            "value": 28697050.000000007,
+            "unit": "ns",
+            "extra": "v0.27.0"
+          },
+          {
+            "name": "CLI execution - retch --full",
+            "value": 284013550.00000006,
+            "unit": "ns",
+            "extra": "v0.27.0"
+          },
+          {
+            "name": "CLI execution - retch --long",
+            "value": 220031840,
+            "unit": "ns",
+            "extra": "v0.27.0"
+          },
+          {
+            "name": "CLI execution - retch --short",
+            "value": 26283150,
+            "unit": "ns",
+            "extra": "v0.27.0"
+          },
+          {
+            "name": "display__parse_monitor_name_from_edid",
+            "value": 250.30222880480466,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_refresh_rate_from_edid",
+            "value": 2.948364253802489,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_serial_number_from_edid",
+            "value": 168.70298719852312,
+            "unit": "ns"
+          },
+          {
+            "name": "fetch__format_cpu_cores",
+            "value": 1315.4487928030621,
+            "unit": "ns"
+          },
+          {
+            "name": "gpu__detect_gpus",
+            "value": 47016.91751027592,
+            "unit": "ns"
+          },
+          {
+            "name": "network__parse_iw_link_output",
+            "value": 566.3063876258186,
+            "unit": "ns"
+          },
+          {
+            "name": "network__parse_netsh_output",
+            "value": 682.671449358906,
+            "unit": "ns"
+          },
+          {
+            "name": "systeminfo__collect",
+            "value": 236964105,
             "unit": "ns"
           }
         ]
