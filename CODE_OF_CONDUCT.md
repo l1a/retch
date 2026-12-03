@@ -54,7 +54,7 @@ representative at an online or offline event.
 ## Enforcement
 
 Instances of abusive, harassing, or otherwise unacceptable behavior may be
-reported the repository owners/managers/community leaders.
+reported to the repository owners/managers/community leaders.
 
 All complaints will be reviewed and investigated promptly and fairly.
 
