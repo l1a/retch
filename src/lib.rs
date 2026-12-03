@@ -15,7 +15,7 @@ pub mod fetch {
     //! This module re-exports the system information types and collection logic
     //! from the `retch-sysinfo` crate.
 
-    pub use retch_sysinfo::fetch::{CollectOptions, SystemInfo};
+    pub use retch_sysinfo::fetch::{CollectOptions, SystemInfo, TempUnit};
 }
 
 pub mod gpu {
@@ -36,4 +36,6 @@ pub mod display;
 pub mod fields;
 pub mod json;
 pub mod logo;
+pub mod redact;
 pub mod theme;
+pub mod watch;

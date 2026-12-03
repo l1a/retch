@@ -49,6 +49,12 @@ pub struct Config {
     pub fields: Option<Vec<String>>,
     /// Fields to exclude from the active mode or `fields` list.
     pub exclude_fields: Option<Vec<String>>,
+    /// Skip network probes (`public-ip`, `weather`).
+    pub offline: Option<bool>,
+    /// Redact or omit identifying details (`--private` / `--redact`).
+    pub private: Option<bool>,
+    /// Unit for hardware sensor temperatures: `"celsius"` (default) or `"fahrenheit"`.
+    pub temp_unit: Option<retch_sysinfo::TempUnit>,
     /// Custom theme color overrides.
     pub custom_theme: Option<CustomTheme>,
     /// Location for weather lookup (city name, ZIP code, airport code, or coordinates).
@@ -154,6 +160,15 @@ impl Config {
         if let Some(unit) = &cli.weather_unit {
             merged.weather_unit = Some(unit.clone());
         }
+        if cli.offline {
+            merged.offline = Some(true);
+        }
+        if cli.private {
+            merged.private = Some(true);
+        }
+        if let Some(unit) = cli.temp_unit {
+            merged.temp_unit = Some(unit.into());
+        }
 
         merged
     }
@@ -183,6 +198,9 @@ impl Config {
             ("mode", DEFAULT_MODE_BLOCK),
             ("fields", fields_block.as_str()),
             ("exclude_fields", DEFAULT_EXCLUDE_FIELDS_BLOCK),
+            ("offline", DEFAULT_OFFLINE_BLOCK),
+            ("private", DEFAULT_PRIVATE_BLOCK),
+            ("temp_unit", DEFAULT_TEMP_UNIT_BLOCK),
             ("weather_location", DEFAULT_WEATHER_LOCATION_BLOCK),
             ("weather_unit", DEFAULT_WEATHER_UNIT_BLOCK),
         ];
@@ -264,6 +282,15 @@ const DEFAULT_MODE_BLOCK: &str = r##"# Default output mode: "short", "standard" 
 
 const DEFAULT_EXCLUDE_FIELDS_BLOCK: &str = r##"# Fields to omit from the active mode or fields list (comma-separated on CLI via --exclude-fields)
 # exclude_fields = []"##;
+
+const DEFAULT_OFFLINE_BLOCK: &str = r##"# Skip network probes (public-ip, weather) by default (CLI: --offline)
+# offline = false"##;
+
+const DEFAULT_PRIVATE_BLOCK: &str = r##"# Redact or omit identifying fields (host, user, IPs, Wi-Fi SSID, domains, weather location) (CLI: --private / --redact)
+# private = false"##;
+
+const DEFAULT_TEMP_UNIT_BLOCK: &str = r##"# Unit for hardware sensor temperatures: "celsius" (default) or "fahrenheit" (CLI: --temp-unit)
+# temp_unit = "celsius""##;
 
 const DEFAULT_WEATHER_LOCATION_BLOCK: &str = r##"# Location for weather lookup (city name, ZIP code, airport code, or lat/lon coordinates).
 # If unset, your location is auto-detected from your IP address.
@@ -601,7 +628,7 @@ mod tests {
 
     #[test]
     fn test_merge_defaults_all_present() {
-        let existing = "theme = \"dark\"\ninclude = \"base.toml\"\ninclude_optional = \"themes/noctalia.toml\"\ncolor = \"auto\"\nshow_logo = true\nascii_only = false\nchafa = false\nlogo = \"fedora\"\nmode = \"standard\"\nfields = [\"os\"]\nexclude_fields = []\nweather_location = \"London\"\nweather_unit = \"fahrenheit\"\n[custom_theme]\nlabel_color = \"red\"\n";
+        let existing = "theme = \"dark\"\ninclude = \"base.toml\"\ninclude_optional = \"themes/noctalia.toml\"\ncolor = \"auto\"\nshow_logo = true\nascii_only = false\nchafa = false\nlogo = \"fedora\"\nmode = \"standard\"\nfields = [\"os\"]\nexclude_fields = []\noffline = false\nprivate = false\ntemp_unit = \"celsius\"\nweather_location = \"London\"\nweather_unit = \"fahrenheit\"\n[custom_theme]\nlabel_color = \"red\"\n";
         let (merged, additions) = Config::merge_defaults(existing);
         assert!(additions.is_empty());
         assert_eq!(merged.trim(), existing.trim());
@@ -609,7 +636,7 @@ mod tests {
 
     #[test]
     fn test_merge_defaults_commented_ignored() {
-        let existing = "# theme = \"auto\"\n# include = \"base.toml\"\n# include_optional = \"themes/noctalia.toml\"\n# color = \"auto\"\n# show_logo = true\n# ascii_only = false\n# chafa = false\n# logo = \"arch\"\n# mode = \"standard\"\n# fields = []\n# exclude_fields = []\n# weather_location = \"\"\n# weather_unit = \"fahrenheit\"\n# [custom_theme]\n";
+        let existing = "# theme = \"auto\"\n# include = \"base.toml\"\n# include_optional = \"themes/noctalia.toml\"\n# color = \"auto\"\n# show_logo = true\n# ascii_only = false\n# chafa = false\n# logo = \"arch\"\n# mode = \"standard\"\n# fields = []\n# exclude_fields = []\n# offline = false\n# private = false\n# temp_unit = \"celsius\"\n# weather_location = \"\"\n# weather_unit = \"fahrenheit\"\n# [custom_theme]\n";
         let (merged, additions) = Config::merge_defaults(existing);
         assert!(additions.is_empty());
         assert_eq!(merged.trim(), existing.trim());
@@ -632,6 +659,9 @@ mod tests {
                 "mode",
                 "fields",
                 "exclude_fields",
+                "offline",
+                "private",
+                "temp_unit",
                 "weather_location",
                 "weather_unit",
                 "custom_theme"
@@ -648,6 +678,9 @@ mod tests {
         assert!(merged.contains("mode = \"standard\""));
         assert!(merged.contains("fields = ["));
         assert!(merged.contains("exclude_fields = []"));
+        assert!(merged.contains("offline = false"));
+        assert!(merged.contains("private = false"));
+        assert!(merged.contains("temp_unit = \"celsius\""));
         assert!(merged.contains("[custom_theme]"));
     }
 
@@ -668,6 +701,9 @@ mod tests {
             "mode",
             "fields",
             "exclude_fields",
+            "offline",
+            "private",
+            "temp_unit",
             "weather_location",
             "weather_unit",
         ];
@@ -1035,6 +1071,38 @@ mod tests {
             cfg.exclude_fields,
             Some(vec!["public-ip".to_string(), "dns".to_string()])
         );
+    }
+
+    #[test]
+    fn test_config_offline_private_and_temp_unit_parsing() {
+        use retch_sysinfo::TempUnit;
+        for (raw, expected) in [
+            ("temp_unit = \"celsius\"\n", TempUnit::Celsius),
+            ("temp_unit = \"c\"\n", TempUnit::Celsius),
+            ("temp_unit = \"fahrenheit\"\n", TempUnit::Fahrenheit),
+            ("temp_unit = \"f\"\n", TempUnit::Fahrenheit),
+        ] {
+            let cfg: Config = toml::from_str(raw).unwrap();
+            assert_eq!(cfg.temp_unit, Some(expected), "failed for {raw:?}");
+        }
+        assert!(toml::from_str::<Config>("temp_unit = \"kelvin\"\n").is_err());
+
+        let cfg: Config = toml::from_str("offline = true\nprivate = true\n").unwrap();
+        assert_eq!(cfg.offline, Some(true));
+        assert_eq!(cfg.private, Some(true));
+
+        let cli = Cli::try_parse_from([
+            "retch",
+            "--offline",
+            "--redact",
+            "--temp-unit",
+            "fahrenheit",
+        ])
+        .unwrap();
+        let merged = Config::default().merge_with_cli(&cli);
+        assert_eq!(merged.offline, Some(true));
+        assert_eq!(merged.private, Some(true));
+        assert_eq!(merged.temp_unit, Some(TempUnit::Fahrenheit));
     }
 
     #[test]

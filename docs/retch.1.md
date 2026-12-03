@@ -81,6 +81,18 @@ retch - a fast, feature-rich system information fetcher
 **--timing**
 :   Print per-probe timing offsets and durations to stderr (equivalent to `RETCH_TIMING=1`).
 
+**--offline**
+:   Skip network probes (`public-ip` and `weather`).
+
+**--private, --redact**
+:   Omit `public-ip`, `domain`, `domain-search`, and `dns`, and mask `host`, `user`, local interface IPs in `net`, Wi-Fi SSID in `wifi`, location in `weather`, and home usernames in `wallpaper` paths across terminal and JSON output.
+
+**-w, --watch** [*SECS*]
+:   Continuously refresh output every *SECS* seconds (default: `2`, minimum: `0.5`). Uses the alternate terminal screen when stdout is a TTY (non-JSON) and restores cursor/screen on `Ctrl+C` or `SIGTERM`.
+
+**--temp-unit** *UNIT*
+:   Unit for hardware sensor temperatures: `celsius` (`c`, default) or `fahrenheit` (`f`). Overrides `temp_unit` in *config.toml*.
+
 **-s, --short**
 :   Short output mode. Equivalent to `--mode short`. Shows: OS, Kernel, Host, CPU, GPU, Memory, Disk, Net.
 
@@ -129,6 +141,9 @@ default path with:
   Sixel and Chafa output, but not in ASCII mode.
 - **weather_location**: Location for weather lookup. Accepts a city name (`"London"`, `"Thousand Oaks, CA"`), US ZIP code (`"10001"`), airport code (`"SFO"`), lat/lon coordinates (`"48.8566,2.3522"`) or a landmark (`"~Eiffel Tower"`), and is shown as written. If unset, wttr.in locates you from your outbound IP and the location is shown as city and state (US) or city and country.
 - **weather_unit**: Temperature unit for the `weather` field. Accepts `"fahrenheit"` (default) or `"celsius"`. Can also be set via `--weather-unit` on the CLI.
+- **offline**: Boolean: skip network probes (`public-ip`, `weather`) by default (`false`). Overridden on by `--offline`.
+- **private**: Boolean: redact or omit identifying details by default (`false`). Overridden on by `--private` / `--redact`.
+- **temp_unit**: Unit for hardware sensor temperatures (`temp`). Accepts `"celsius"` (default) or `"fahrenheit"`. Overridden by `--temp-unit` on the CLI.
 - **mode**: Default output mode (`"short"`, `"standard"` / `"default"`, `"long"`, or `"full"`). Overridden by `--mode`, `--short`, `--long`, or `--full`.
 - **exclude_fields**: Array of field names to omit from the active mode or `fields` list (not applied when `--fields` is passed explicitly on the CLI).
 - **fields**: Array of strings selecting which fields are shown and in what order (when non-empty). Omit or leave empty to use the active mode's canonical order. Available fields are:

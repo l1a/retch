@@ -1,4 +1,4 @@
-.TH "RETCH" "1" "" "retch 0.24.0" "System Information Fetcher"
+.TH "RETCH" "1" "" "retch 0.25.0" "System Information Fetcher"
 
 .SH "NAME"
 .PP
@@ -105,6 +105,22 @@ List all supported field keys and their minimum default output mode\.
 .RS
 Print per\-probe timing offsets and durations to stderr (equivalent to `\f[CR]RETCH_TIMING=1\fP`)\.
 .RE
+\fB\-\-offline\fP
+.RS
+Skip network probes (`\f[CR]public\-ip\fP` and `\f[CR]weather\fP`)\.
+.RE
+\fB\-\-private, \-\-redact\fP
+.RS
+Omit `\f[CR]public\-ip\fP`, `\f[CR]domain\fP`, `\f[CR]domain\-search\fP`, and `\f[CR]dns\fP`, and mask `\f[CR]host\fP`, `\f[CR]user\fP`, local interface IPs in `\f[CR]net\fP`, Wi\-Fi SSID in `\f[CR]wifi\fP`, location in `\f[CR]weather\fP`, and home usernames in `\f[CR]wallpaper\fP` paths across terminal and JSON output\.
+.RE
+\fB\-w, \-\-watch\fP [\fISECS\fP]\fP
+.RS
+Continuously refresh output every \fISECS\fP seconds (default: `\f[CR]2\fP`, minimum: `\f[CR]0\.5\fP`)\. Uses the alternate terminal screen when stdout is a TTY (non\-JSON) and restores cursor/screen on `\f[CR]Ctrl+C\fP` or `\f[CR]SIGTERM\fP`\.
+.RE
+\fB\-\-temp\-unit\fP \fIUNIT\fP
+.RS
+Unit for hardware sensor temperatures: `\f[CR]celsius\fP` (`\f[CR]c\fP`, default) or `\f[CR]fahrenheit\fP` (`\f[CR]f\fP`)\. Overrides `\f[CR]temp_unit\fP` in \fIconfig\.toml\fP\.
+.RE
 \fB\-s, \-\-short\fP
 .RS
 Short output mode\. Equivalent to `\f[CR]\-\-mode short\fP`\. Shows: OS, Kernel, Host, CPU, GPU, Memory, Disk, Net\.
@@ -187,6 +203,12 @@ Sixel and Chafa output, but not in ASCII mode\.
 \fBweather_location\fP: Location for weather lookup\. Accepts a city name (`\f[CR]"London"\fP`, `\f[CR]"Thousand Oaks, CA"\fP`), US ZIP code (`\f[CR]"10001"\fP`), airport code (`\f[CR]"SFO"\fP`), lat/lon coordinates (`\f[CR]"48\.8566,2\.3522"\fP`) or a landmark (`\f[CR]"~Eiffel Tower"\fP`), and is shown as written\. If unset, wttr\.in locates you from your outbound IP and the location is shown as city and state (US) or city and country\.
 .IP \(bu 4
 \fBweather_unit\fP: Temperature unit for the `\f[CR]weather\fP` field\. Accepts `\f[CR]"fahrenheit"\fP` (default) or `\f[CR]"celsius"\fP`\. Can also be set via `\f[CR]\-\-weather\-unit\fP` on the CLI\.
+.IP \(bu 4
+\fBoffline\fP: Boolean: skip network probes (`\f[CR]public\-ip\fP`, `\f[CR]weather\fP`) by default (`\f[CR]false\fP`)\. Overridden on by `\f[CR]\-\-offline\fP`\.
+.IP \(bu 4
+\fBprivate\fP: Boolean: redact or omit identifying details by default (`\f[CR]false\fP`)\. Overridden on by `\f[CR]\-\-private\fP` / `\f[CR]\-\-redact\fP`\.
+.IP \(bu 4
+\fBtemp_unit\fP: Unit for hardware sensor temperatures (`\f[CR]temp\fP`)\. Accepts `\f[CR]"celsius"\fP` (default) or `\f[CR]"fahrenheit"\fP`\. Overridden by `\f[CR]\-\-temp\-unit\fP` on the CLI\.
 .IP \(bu 4
 \fBmode\fP: Default output mode (`\f[CR]"short"\fP`, `\f[CR]"standard"\fP` / `\f[CR]"default"\fP`, `\f[CR]"long"\fP`, or `\f[CR]"full"\fP`)\. Overridden by `\f[CR]\-\-mode\fP`, `\f[CR]\-\-short\fP`, `\f[CR]\-\-long\fP`, or `\f[CR]\-\-full\fP`\.
 .IP \(bu 4

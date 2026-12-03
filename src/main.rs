@@ -169,8 +169,25 @@ fn main() -> anyhow::Result<()> {
     let mode = fields::resolve_mode(&cli, &config);
     let selection = fields::resolve_field_selection(&cli, &config);
 
-    // Collect system information
-    let info = SystemInfo::collect(CollectOptions {
+    if let Some(secs) = cli.watch {
+        let interval = retch_cli::watch::validate_interval(secs)?;
+        retch_cli::watch::run_watch(interval, cli.json, || {
+            collect_and_render(&cli, &config, mode, &selection)
+        })?;
+        return Ok(());
+    }
+
+    collect_and_render(&cli, &config, mode, &selection)
+}
+
+fn collect_and_render(
+    cli: &Cli,
+    config: &Config,
+    mode: Mode,
+    selection: &fields::FieldSelection,
+) -> anyhow::Result<()> {
+    let private = config.private.unwrap_or(false);
+    let mut info = SystemInfo::collect(CollectOptions {
         long: mode >= Mode::Long,
         full: mode == Mode::Full,
         fields: Some(selection.fields.clone()),
@@ -182,17 +199,21 @@ fn main() -> anyhow::Result<()> {
             .parse()
             .unwrap_or_default(),
         timing: cli.timing,
+        offline: config.offline.unwrap_or(false),
+        private,
+        temp_unit: config.temp_unit.unwrap_or_default(),
     })?;
 
+    if private {
+        retch_cli::redact::redact_info(&mut info);
+    }
+
     if cli.json {
-        println!("{}", retch_cli::json::format_json(&info, &selection, mode)?);
+        println!("{}", retch_cli::json::format_json(&info, selection, mode)?);
         return Ok(());
     }
 
-    // Display output
-    display::display(&info, &cli, &config)?;
-
-    Ok(())
+    display::display(&info, cli, config)
 }
 
 fn default_config_content() -> String {
@@ -256,6 +277,15 @@ fn default_config_content() -> String {
 
 # Fields to omit from the active mode or fields list (comma-separated on CLI via --exclude-fields)
 # exclude_fields = []
+
+# Skip network probes (public-ip, weather) by default (CLI: --offline)
+# offline = false
+
+# Redact or omit identifying fields (host, user, IPs, Wi-Fi SSID, domains, weather location) (CLI: --private / --redact)
+# private = false
+
+# Unit for hardware sensor temperatures: "celsius" (default) or "fahrenheit" (CLI: --temp-unit)
+# temp_unit = "celsius"
 
 # Location for weather lookup (city name, ZIP code, airport code, or lat/lon coordinates).
 # If unset, your location is auto-detected from your IP address.

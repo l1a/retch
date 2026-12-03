@@ -23,6 +23,10 @@
 
 `retch --short --json --fields {{os,cpu,memory}}`
 
+- Redact identifying details offline or watch live metrics every 2 seconds:
+
+`retch --long --offline --private --watch {{2}}`
+
 - Display system information with a specific distribution logo:
 
 `retch --logo {{distribution_name}}`
