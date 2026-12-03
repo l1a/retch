@@ -74,8 +74,17 @@ FILES = {
     "spec": "packaging/copr/retch.spec",
     "formula": "packaging/homebrew/retch.rb",
     "scoop": "packaging/scoop/retch.json",
+    "winget_locale": "packaging/winget/l1a.retch.locale.en-US.yaml",
     "readme": "README.md",
     "sysinfo_lib": "crates/sysinfo/src/lib.rs",
+}
+
+EXPECTED_BINSTALL_OVERRIDES = {
+    "x86_64-unknown-linux-gnu": "{ repo }/releases/download/v{ version }/retch-linux-x86_64",
+    "aarch64-unknown-linux-gnu": "{ repo }/releases/download/v{ version }/retch-linux-arm64",
+    "aarch64-apple-darwin": "{ repo }/releases/download/v{ version }/retch-macos-arm64",
+    "x86_64-pc-windows-msvc": "{ repo }/releases/download/v{ version }/retch-windows-x86_64.exe",
+    "aarch64-pc-windows-msvc": "{ repo }/releases/download/v{ version }/retch-windows-arm64.exe",
 }
 
 COPR_BEGIN_RE = re.compile(r"^<!-- BEGIN copr-description\b[^>]*-->[ \t]*\n", re.M)
@@ -203,6 +212,28 @@ def check_channels(meta: dict, texts: dict[str, str]) -> list[str]:
     expect("Cargo.toml license", cli.get("license"), licence)
     expect("crates/sysinfo/Cargo.toml license", sysinfo.get("license"), licence)
 
+    binstall = cli.get("metadata", {}).get("binstall")
+    if not isinstance(binstall, dict):
+        problems.append("Cargo.toml missing [package.metadata.binstall] table")
+    else:
+        expect("Cargo.toml [package.metadata.binstall] pkg-fmt", binstall.get("pkg-fmt"), "bin")
+        overrides = binstall.get("overrides")
+        if not isinstance(overrides, dict):
+            problems.append("Cargo.toml missing [package.metadata.binstall.overrides] table")
+        else:
+            for target_triple, want_url in EXPECTED_BINSTALL_OVERRIDES.items():
+                entry = overrides.get(target_triple)
+                if not isinstance(entry, dict):
+                    problems.append(
+                        f"Cargo.toml missing [package.metadata.binstall.overrides.{target_triple}]"
+                    )
+                else:
+                    expect(
+                        f"Cargo.toml binstall override {target_triple} pkg-url",
+                        entry.get("pkg-url"),
+                        want_url,
+                    )
+
     # 1, 2 and 3 for the packaging files. Each is parsed independently so one missing field
     # does not hide a drift in the next file.
     fields = [
@@ -212,6 +243,8 @@ def check_channels(meta: dict, texts: dict[str, str]) -> list[str]:
         ("spec License", "spec", r"^License:\s*(.+)$", licence),
         ("formula desc", "formula", r'^\s*desc\s+"([^"]*)"', brew_desc),
         ("formula license", "formula", r'^\s*license\s+"([^"]*)"', licence),
+        ("winget ShortDescription", "winget_locale", r"^ShortDescription:\s*(.+)$", summary),
+        ("winget License", "winget_locale", r"^License:\s*(.+)$", licence),
     ]
     for where, key, pattern, want in fields:
         try:
@@ -358,13 +391,26 @@ _COPR_DESC_FIXTURE = (
     "```\n"
 )
 
+_BINSTALL_FIXTURE = "\n".join(
+    ["[package.metadata.binstall]", 'pkg-fmt = "bin"']
+    + [
+        f"\n[package.metadata.binstall.overrides.{target}]\npkg-url = \"{url}\""
+        for target, url in EXPECTED_BINSTALL_OVERRIDES.items()
+    ]
+)
+
 _TEXTS = {
-    "cargo_cli": '[package]\nname = "retch-cli"\ndescription = "A fast thing written in Rust (like others)"\nlicense = "GPL-3.0-or-later"\n',
+    "cargo_cli": (
+        '[package]\nname = "retch-cli"\ndescription = "A fast thing written in Rust (like others)"\nlicense = "GPL-3.0-or-later"\n\n'
+        + _BINSTALL_FIXTURE
+        + "\n"
+    ),
     "cargo_sysinfo": '[package]\nname = "retch-sysinfo"\ndescription = "A library"\nlicense = "GPL-3.0-or-later"\n',
     "pkgbuild": "pkgname=retch\npkgdesc=\"A fast thing written in Rust\"\nlicense=('GPL-3.0-or-later')\n",
     "spec": "Name:           retch\nSummary:        A fast thing written in Rust\nLicense:        GPL-3.0-or-later\n",
     "formula": 'class Retch < Formula\n  desc "Fast thing"\n  license "GPL-3.0-or-later"\nend\n',
     "scoop": '{\n  "description": "A fast thing written in Rust",\n  "license": "GPL-3.0-or-later"\n}\n',
+    "winget_locale": "ShortDescription: A fast thing written in Rust\nLicense: GPL-3.0-or-later\n",
     "readme": (
         "# retch\n\n"
         "<!-- BEGIN copr-description -->\n"
@@ -419,6 +465,10 @@ def _self_test() -> int:
     expect_problem("formula desc drift detected", "formula", 'desc "Fast thing"', 'desc "Slow thing"', "formula desc")
     expect_problem("scoop description drift detected", "scoop", '"A fast thing written in Rust"', '"A slow thing"', "scoop description")
     expect_problem("scoop license drift detected", "scoop", '"GPL-3.0-or-later"', '"MIT"', "scoop license")
+    expect_problem("winget ShortDescription drift detected", "winget_locale", "ShortDescription: A fast thing written in Rust", "ShortDescription: A slow thing", "winget ShortDescription")
+    expect_problem("winget License drift detected", "winget_locale", "License: GPL-3.0-or-later", "License: MIT", "winget License")
+    expect_problem("binstall pkg-fmt drift detected", "cargo_cli", 'pkg-fmt = "bin"', 'pkg-fmt = "tgz"', "pkg-fmt")
+    expect_problem("binstall override pkg-url drift detected", "cargo_cli", "retch-windows-arm64.exe", "retch-arm64.zip", "aarch64-pc-windows-msvc pkg-url")
     expect_problem("Cargo description drift detected", "cargo_cli", '"A fast thing written in Rust (like others)"',
                    '"A fetcher"', "does not begin with the summary")
     expect_problem("sysinfo licence drift detected", "cargo_sysinfo", 'license = "GPL-3.0-or-later"',

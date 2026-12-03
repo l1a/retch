@@ -40,6 +40,8 @@ jobs:
           python3 scripts/brew_check.py
           python3 scripts/scoop_check.py --self-test
           python3 scripts/scoop_check.py
+          python3 scripts/winget_check.py --self-test
+          python3 scripts/winget_check.py
           python3 scripts/metadata_check.py --self-test
           python3 scripts/metadata_check.py
           python3 scripts/text_check.py --self-test

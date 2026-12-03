@@ -1,0 +1,23 @@
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.10.0.schema.json
+PackageIdentifier: l1a.retch
+PackageVersion: @VERSION@
+PackageLocale: en-US
+Publisher: Ken Tobias
+PublisherUrl: https://github.com/l1a
+PublisherSupportUrl: https://github.com/l1a/retch/issues
+PackageName: retch
+PackageUrl: https://github.com/l1a/retch
+License: GPL-3.0-or-later
+LicenseUrl: https://github.com/l1a/retch/blob/main/LICENSE
+ShortDescription: A fast, feature-rich system information fetcher written in Rust
+Moniker: retch
+Tags:
+  - cli
+  - fastfetch
+  - neofetch
+  - rust
+  - system-information
+  - terminal
+ReleaseNotesUrl: https://github.com/l1a/retch/releases/tag/v@VERSION@
+ManifestType: defaultLocale
+ManifestVersion: 1.10.0

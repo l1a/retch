@@ -166,7 +166,7 @@ scoop bucket add l1a https://github.com/l1a/scoop-retch
 scoop install retch
 ```
 
-*(The Scoop manifest is maintained in [packaging/scoop](packaging/scoop/retch.json) as a template and pushed to the bucket by `just scoop-publish` — the bucket is never hand-edited.)*
+*(The Scoop manifest is maintained in [packaging/scoop](packaging/scoop/retch.json) as a template and pushed to the bucket by `just scoop-publish` — the bucket is never hand-edited. WinGet multi-file templates for `l1a.retch` also live under [packaging/winget](packaging/winget/l1a.retch.yaml) with upstream `winget-pkgs` submission staged/pending.)*
 
 ### From crates.io
 
@@ -174,7 +174,13 @@ scoop install retch
 cargo install retch-cli
 ```
 
-This installs the **binary only** — no man page and no shell completions. Generate
+Or install prebuilt release binaries directly on supported targets via [`cargo-binstall`](https://github.com/cargo-bins/cargo-binstall):
+
+```sh
+cargo binstall retch-cli
+```
+
+These install the **binary only** — no man page and no shell completions. Generate
 completions from the installed binary with `retch --completions <shell>` (see
 [From source](#from-source) for where each shell looks), or use one of the `just` recipes
 below, which install all three.

@@ -1277,3 +1277,71 @@ fn test_cli_datetime_top_codec_and_retch_logo() {
         "expected retch brand ASCII art in --logo retch output: {retch_out:?}"
     );
 }
+
+#[test]
+fn test_tldr_page_conforms_to_tldr_pages_style() {
+    let raw = std::fs::read("docs/retch.md").expect("read docs/retch.md");
+    assert!(
+        !raw.contains(&b'\r'),
+        "docs/retch.md must use pure LF line endings"
+    );
+    let content = std::str::from_utf8(&raw).expect("docs/retch.md must be valid UTF-8");
+    let lines: Vec<&str> = content.lines().collect();
+    assert_eq!(lines.first().copied(), Some("# retch"));
+    assert_eq!(lines.get(1).copied(), Some(""));
+
+    let mut header_end = 2usize;
+    while header_end < lines.len() && lines[header_end].starts_with("> ") {
+        let line = lines[header_end];
+        assert!(
+            line.ends_with('.'),
+            "tldr header line must end with a period: {line:?}"
+        );
+        header_end += 1;
+    }
+    assert!(
+        header_end >= 4
+            && lines[header_end - 1] == "> More information: <https://github.com/l1a/retch>.",
+        "missing canonical More information blockquote in docs/retch.md"
+    );
+
+    let mut idx = header_end;
+    let mut examples = 0usize;
+    while idx < lines.len() {
+        assert_eq!(
+            lines[idx],
+            "",
+            "expected blank line before example at line {}: {:?}",
+            idx + 1,
+            lines[idx]
+        );
+        let desc = lines.get(idx + 1).expect("expected example description");
+        assert!(
+            desc.starts_with("- ") && desc.ends_with(':'),
+            "tldr example description must start with '- ' and end with ':': {desc:?}"
+        );
+        let first_char = desc[2..].chars().next().expect("non-empty description");
+        assert!(
+            first_char.is_ascii_uppercase(),
+            "tldr example description must start with uppercase: {desc:?}"
+        );
+        assert_eq!(
+            lines.get(idx + 2).copied(),
+            Some(""),
+            "expected blank line between description and command at line {}",
+            idx + 3
+        );
+        let cmd = lines.get(idx + 3).expect("expected example command");
+        assert!(
+            cmd.starts_with('`') && cmd.ends_with('`') && cmd.len() > 2,
+            "tldr command must be wrapped in single backticks: {cmd:?}"
+        );
+        examples += 1;
+        idx += 4;
+    }
+
+    assert!(
+        (1..=8).contains(&examples),
+        "tldr-pages allows 1..=8 examples, found {examples}"
+    );
+}

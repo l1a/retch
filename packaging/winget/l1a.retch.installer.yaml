@@ -1,0 +1,15 @@
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.installer.1.10.0.schema.json
+PackageIdentifier: l1a.retch
+PackageVersion: @VERSION@
+InstallerType: portable
+Commands:
+  - retch
+Installers:
+  - Architecture: x64
+    InstallerUrl: https://github.com/l1a/retch/releases/download/v@VERSION@/retch-windows-x86_64.exe
+    InstallerSha256: @SHA256_X86_64@
+  - Architecture: arm64
+    InstallerUrl: https://github.com/l1a/retch/releases/download/v@VERSION@/retch-windows-arm64.exe
+    InstallerSha256: @SHA256_ARM64@
+ManifestType: installer
+ManifestVersion: 1.10.0
