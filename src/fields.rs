@@ -10,12 +10,12 @@
 //! definition, so adding or renaming a field risked silent drift — a field could
 //! be collected but never displayed (or vice versa), or documented inconsistently.
 //!
-//! This module replaces the in-code copies with one [`FIELDS`] table. `main.rs`
+//! This module replaces the in-code copies with one `FIELDS` table. `main.rs`
 //! and `display.rs` derive their per-strata allow-lists from [`fields_for`], and
 //! both config-generation paths derive the commented `fields = [...]` block from
 //! [`config_fields_block`]. The documentation copies (`README.md`,
 //! `docs/retch.1.md`) can't be generated from Rust, so a guardrail test in
-//! `tests/cli_tests.rs` asserts every [`FIELDS`] key appears in both, turning
+//! `tests/cli_tests.rs` asserts every `FIELDS` key appears in both, turning
 //! future drift into a test failure instead of a silent bug.
 
 /// Output verbosity mode, ordered from least to most verbose.
@@ -424,7 +424,7 @@ pub struct FieldSelection {
     pub custom_order: bool,
 }
 
-/// Normalize a user-supplied field name or display alias to its canonical [`FIELDS`] key.
+/// Normalize a user-supplied field name or display alias to its canonical `FIELDS` key.
 ///
 /// Comparison is case-insensitive and ignores spaces, `-`, and `_` (so `"CPU Freq"`,
 /// `"cpu_freq"`, and `"cpu-freq"` all resolve to `"cpu-freq"`), plus documented aliases
@@ -576,7 +576,7 @@ pub fn all_fields_with_mode() -> Vec<(&'static str, Mode)> {
 /// Used by both config-generation paths — `default_config_content()` in
 /// `main.rs` (full write) and `Config::merge_defaults` in `config.rs` (merge
 /// missing) — so the two can no longer drift apart. Emits every field key from
-/// [`FIELDS`], wrapped to a readable width, all commented out.
+/// `FIELDS`, wrapped to a readable width, all commented out.
 pub fn config_fields_block() -> String {
     const PER_LINE: usize = 6;
     let mut out = String::new();
