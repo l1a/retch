@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796277015441,
+  "lastUpdate": 1796277015815,
   "repoUrl": "https://github.com/l1a/retch",
   "entries": {
     "Local - Linux x64 (real hardware)": [
@@ -38571,6 +38571,118 @@ window.BENCHMARK_DATA = {
           {
             "name": "systeminfo__collect",
             "value": 234036385,
+            "unit": "ns"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "634380+l1a@users.noreply.github.com",
+            "name": "Ken Tobias",
+            "username": "l1a"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "4d0a507df0c2888d982436bc08aba1ca49fbac4e",
+          "message": "Wire --mode, exclusions, field order, and --json (#357)\n\n* Wire --mode, exclusions, field order, and --json\n\nBump retch-cli to 0.24.0 and retch-sysinfo to 0.1.113.\n\n- Wire -m/--mode (clap ValueEnum) and config.mode, removing stale template comments\n- Add --exclude-fields and config.exclude_fields\n- Honor custom fields order when --fields or config.fields is set\n- Register user field (Unix USER/LOGNAME, Windows USERNAME)\n- Add --json output with ANSI/control stripping and display parity\n- Add --list-fields and --timing flags\n- Update fastfetch configs, docs, man page, NOTES.md, and tests\n\nAssisted-By: Gemini 4 Neon\n\n* Preserve JSON field order and fix Windows test\n\nSerialize JSON entries via an ordered key-value map wrapper so --fields, config.fields, and canonical display ordering are preserved without adding serde_json features, and set USERNAME alongside USER/LOGNAME in the CLI JSON user test for Windows CI.",
+          "timestamp": "2026-12-02T21:40:16-08:00",
+          "tree_id": "581a523968155f5911be9f600c3071f262751899",
+          "url": "https://github.com/l1a/retch/commit/4d0a507df0c2888d982436bc08aba1ca49fbac4e"
+        },
+        "date": 1796277015749,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "CLI execution - fastfetch (default)",
+            "value": 47562890,
+            "unit": "ns",
+            "extra": "v0.24.0"
+          },
+          {
+            "name": "CLI execution - fastfetch (full)",
+            "value": 2374243300.0000005,
+            "unit": "ns",
+            "extra": "v0.24.0"
+          },
+          {
+            "name": "CLI execution - fastfetch (long)",
+            "value": 1312382630,
+            "unit": "ns",
+            "extra": "v0.24.0"
+          },
+          {
+            "name": "CLI execution - fastfetch (short)",
+            "value": 24361240,
+            "unit": "ns",
+            "extra": "v0.24.0"
+          },
+          {
+            "name": "CLI execution - retch",
+            "value": 28404670,
+            "unit": "ns",
+            "extra": "v0.24.0"
+          },
+          {
+            "name": "CLI execution - retch --full",
+            "value": 324154090,
+            "unit": "ns",
+            "extra": "v0.24.0"
+          },
+          {
+            "name": "CLI execution - retch --long",
+            "value": 219675950,
+            "unit": "ns",
+            "extra": "v0.24.0"
+          },
+          {
+            "name": "CLI execution - retch --short",
+            "value": 26022800.000000004,
+            "unit": "ns",
+            "extra": "v0.24.0"
+          },
+          {
+            "name": "display__parse_monitor_name_from_edid",
+            "value": 251.5169330362888,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_refresh_rate_from_edid",
+            "value": 2.9699605529513575,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_serial_number_from_edid",
+            "value": 167.823518413799,
+            "unit": "ns"
+          },
+          {
+            "name": "fetch__format_cpu_cores",
+            "value": 1299.4323204829766,
+            "unit": "ns"
+          },
+          {
+            "name": "gpu__detect_gpus",
+            "value": 47792.214254677165,
+            "unit": "ns"
+          },
+          {
+            "name": "network__parse_iw_link_output",
+            "value": 561.8880968858739,
+            "unit": "ns"
+          },
+          {
+            "name": "network__parse_netsh_output",
+            "value": 686.1460066286625,
+            "unit": "ns"
+          },
+          {
+            "name": "systeminfo__collect",
+            "value": 284602630,
             "unit": "ns"
           }
         ]
