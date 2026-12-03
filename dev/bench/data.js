@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796280227200,
+  "lastUpdate": 1796311981209,
   "repoUrl": "https://github.com/l1a/retch",
   "entries": {
     "Local - Linux x64 (real hardware)": [
@@ -2808,6 +2808,78 @@ window.BENCHMARK_DATA = {
             "unit": "ns",
             "value": 723969624.1000001,
             "extra": "v0.23.8; AC"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "634380+l1a@users.noreply.github.com",
+            "name": "Ken Tobias",
+            "username": "l1a"
+          },
+          "committer": {
+            "email": "634380+l1a@users.noreply.github.com",
+            "name": "Ken Tobias",
+            "username": "l1a"
+          },
+          "distinct": true,
+          "id": "c58803fc275fb3e5fadaf1292e62032196f00347",
+          "message": "Add themes, colors, bars, logos, and logo layout (#361)\n\nImplement Phase 3 visual, theming, and logo additions for retch-cli\n0.26.0 (keeping retch-sysinfo at 0.1.114):\n\n- Add 7 built-in themes (nord, dracula, gruvbox-dark, gruvbox-light,\n  tokyo-night, rose-pine, everforest) plus theme aliases and tests\n- Add the Mode::Full colors field with two 8-color ANSI swatch rows\n  and 16 COLOR_SLOT_NAMES JSON entries, and sync fastfetch configs\n- Add --bars / show_bars percentage progress bars for memory, swap,\n  disk, battery, and cpu-usage using shared percentage token parsing\n- Add --logo-path / logo_path and --logo-position / logo_position\n  (right, left, top) across text and graphical side-by-side layouts\n- Add 10 distro logos (alma, alpine, bazzite, cachyos, freebsd, gentoo,\n  rocky, silverblue, steamos, void) and FreeBSD/Silverblue detection\n- Update Cargo.toml, Cargo.lock, README.md, NOTES.md, docs/retch.md,\n  docs/retch.1.md, docs/retch.1, and integration tests\n\nAssisted-By: Gemini 4 Neon",
+          "timestamp": "2026-12-03T07:32:02-08:00",
+          "tree_id": "1dcd21f442a295444fa7889fee1bc53291cf7525",
+          "url": "https://github.com/l1a/retch/commit/c58803fc275fb3e5fadaf1292e62032196f00347"
+        },
+        "date": 1796311981209,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "CLI execution - retch",
+            "unit": "ns",
+            "value": 7109948.400000001,
+            "extra": "v0.26.0; battery"
+          },
+          {
+            "name": "CLI execution - fastfetch (default)",
+            "unit": "ns",
+            "value": 27865487.200000003,
+            "extra": "v0.26.0; battery"
+          },
+          {
+            "name": "CLI execution - retch --short",
+            "unit": "ns",
+            "value": 3750538.0000000005,
+            "extra": "v0.26.0; battery"
+          },
+          {
+            "name": "CLI execution - fastfetch (short)",
+            "unit": "ns",
+            "value": 8265143.400000001,
+            "extra": "v0.26.0; battery"
+          },
+          {
+            "name": "CLI execution - retch --long",
+            "unit": "ns",
+            "value": 211817997.2,
+            "extra": "v0.26.0; battery"
+          },
+          {
+            "name": "CLI execution - fastfetch (long)",
+            "unit": "ns",
+            "value": 631271076.9000001,
+            "extra": "v0.26.0; battery"
+          },
+          {
+            "name": "CLI execution - retch --full",
+            "unit": "ns",
+            "value": 468364362.3,
+            "extra": "v0.26.0; battery"
+          },
+          {
+            "name": "CLI execution - fastfetch (full)",
+            "unit": "ns",
+            "value": 937828116.1999998,
+            "extra": "v0.26.0; battery"
           }
         ]
       }
