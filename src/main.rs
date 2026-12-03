@@ -11,7 +11,7 @@ use retch_cli::cli::{Cli, CompletionShell};
 use retch_cli::config::Config;
 use retch_cli::display;
 use retch_cli::fetch::{CollectOptions, SystemInfo};
-use retch_cli::fields;
+use retch_cli::fields::{self, Mode};
 
 fn main() -> anyhow::Result<()> {
     let cli = Cli::parse();
@@ -109,6 +109,14 @@ fn main() -> anyhow::Result<()> {
         return Ok(());
     }
 
+    if cli.list_fields {
+        println!("Available fields (with minimum default mode):");
+        for (key, mode) in fields::all_fields_with_mode() {
+            println!("  {key:<16} {}", mode.as_str());
+        }
+        return Ok(());
+    }
+
     if cli.print_logos {
         use retch_cli::logo;
 
@@ -157,15 +165,15 @@ fn main() -> anyhow::Result<()> {
     let config = Config::load(cli.config.as_deref())?;
     let config = config.merge_with_cli(&cli);
 
-    // Determine which fields are active to collect only necessary data, using the
-    // single field-precedence helper shared with `display.rs`.
-    let allowed_fields = Some(fields::resolve_allowed_fields(&cli, &config));
+    // Determine active mode and fields so collection, terminal display, and JSON stay in sync.
+    let mode = fields::resolve_mode(&cli, &config);
+    let selection = fields::resolve_field_selection(&cli, &config);
 
     // Collect system information
     let info = SystemInfo::collect(CollectOptions {
-        long: cli.long || cli.full,
-        full: cli.full,
-        fields: allowed_fields,
+        long: mode >= Mode::Long,
+        full: mode == Mode::Full,
+        fields: Some(selection.fields.clone()),
         weather_location: config.weather_location.clone(),
         weather_unit: config
             .weather_unit
@@ -173,7 +181,13 @@ fn main() -> anyhow::Result<()> {
             .unwrap_or("fahrenheit")
             .parse()
             .unwrap_or_default(),
+        timing: cli.timing,
     })?;
+
+    if cli.json {
+        println!("{}", retch_cli::json::format_json(&info, &selection, mode)?);
+        return Ok(());
+    }
 
     // Display output
     display::display(&info, &cli, &config)?;
@@ -236,9 +250,12 @@ fn default_config_content() -> String {
 # Force a specific distribution logo by name/ID
 # logo = "arch"
 
-# Output modes (CLI only, but documented here for reference)
-# short = true     # Host, OS, Kernel, CPU, GPU, Memory, Disk
-# long = true      # Show all fields
+# Default output mode: "short", "standard" (default), "long", or "full"
+# Overridden by --mode, --short, --long, or --full on the CLI.
+# mode = "standard"
+
+# Fields to omit from the active mode or fields list (comma-separated on CLI via --exclude-fields)
+# exclude_fields = []
 
 # Location for weather lookup (city name, ZIP code, airport code, or lat/lon coordinates).
 # If unset, your location is auto-detected from your IP address.

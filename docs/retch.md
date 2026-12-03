@@ -19,6 +19,10 @@
 
 `retch --full`
 
+- Output selected or filtered fields as JSON (use `--exclude-fields` to omit fields):
+
+`retch --short --json --fields {{os,cpu,memory}}`
+
 - Display system information with a specific distribution logo:
 
 `retch --logo {{distribution_name}}`

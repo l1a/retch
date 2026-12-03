@@ -587,3 +587,199 @@ fn test_cli_include_optional_and_theme_override() {
         "expected missing path in stderr, got: {stderr}"
     );
 }
+
+#[test]
+fn test_cli_mode_flags_conflicts_and_config_override() {
+    struct TempFile(std::path::PathBuf);
+    impl Drop for TempFile {
+        fn drop(&mut self) {
+            let _ = fs::remove_file(&self.0);
+        }
+    }
+
+    // --mode short matches --short output fields.
+    let (short_out, stderr, ok) = run_retch(&["--short", "--no-logo"]);
+    assert!(ok, "stderr: {stderr}");
+    let (mode_short_out, stderr, ok) = run_retch(&["--mode", "short", "--no-logo"]);
+    assert!(ok, "stderr: {stderr}");
+    assert!(mode_short_out.contains("Host:") && mode_short_out.contains("OS:"));
+    assert!(!mode_short_out.contains("Motherboard:"));
+    assert_eq!(short_out.lines().count(), mode_short_out.lines().count());
+
+    // --mode default behaves like standard mode (includes Motherboard, excludes BIOS).
+    let (mode_default_out, stderr, ok) = run_retch(&["--mode", "default", "--no-logo"]);
+    assert!(ok, "stderr: {stderr}");
+    assert!(mode_default_out.contains("CPU Cache:") || mode_default_out.contains("Uptime:"));
+    assert!(!mode_default_out.contains("BIOS:"));
+
+    // Invalid --mode fails cleanly.
+    let (_, _, ok) = run_retch(&["--mode", "bogus"]);
+    assert!(!ok);
+
+    // --mode conflicts with --short/--long/--full.
+    let (_, _, ok) = run_retch(&["--mode", "short", "--long"]);
+    assert!(!ok);
+
+    // Config `mode = "short"` applies by default and is overridden by CLI `--mode standard`.
+    let cfg =
+        TempFile(std::env::temp_dir().join(format!("retch_cli_mode_{}.toml", std::process::id())));
+    fs::write(&cfg.0, "mode = \"short\"\n").unwrap();
+    let cfg_path = cfg.0.to_str().unwrap();
+
+    let (cfg_short_out, stderr, ok) = run_retch(&["--config", cfg_path, "--no-logo"]);
+    assert!(ok, "stderr: {stderr}");
+    assert!(!cfg_short_out.contains("Uptime:"));
+
+    let (cli_override_out, stderr, ok) =
+        run_retch(&["--config", cfg_path, "--mode", "standard", "--no-logo"]);
+    assert!(ok, "stderr: {stderr}");
+    assert!(cli_override_out.contains("Uptime:"));
+}
+
+#[test]
+fn test_cli_exclude_fields_and_config_exclude_fields() {
+    struct TempFile(std::path::PathBuf);
+    impl Drop for TempFile {
+        fn drop(&mut self) {
+            let _ = fs::remove_file(&self.0);
+        }
+    }
+
+    let (stdout, stderr, ok) =
+        run_retch(&["--short", "--exclude-fields", "net,disk,host", "--no-logo"]);
+    assert!(ok, "stderr: {stderr}");
+    let plain = strip_ansi(&stdout);
+    assert!(plain.contains("OS:"));
+    assert!(!plain.contains("Host:"));
+    assert!(!plain.contains("Disk:"));
+    assert!(!plain.contains("Net:"));
+
+    // Config exclude_fields filters mode output, but explicit CLI --fields ignores config.exclude_fields.
+    let cfg = TempFile(
+        std::env::temp_dir().join(format!("retch_cli_exclude_{}.toml", std::process::id())),
+    );
+    fs::write(
+        &cfg.0,
+        "mode = \"short\"\nexclude_fields = [\"host\", \"disk\"]\n",
+    )
+    .unwrap();
+    let cfg_path = cfg.0.to_str().unwrap();
+
+    let (cfg_out, stderr, ok) = run_retch(&["--config", cfg_path, "--no-logo"]);
+    assert!(ok, "stderr: {stderr}");
+    let plain_cfg = strip_ansi(&cfg_out);
+    assert!(!plain_cfg.contains("Host:"));
+    assert!(!plain_cfg.contains("Disk:"));
+    assert!(plain_cfg.contains("OS:"));
+
+    let (explicit_out, stderr, ok) =
+        run_retch(&["--config", cfg_path, "--fields", "os,host", "--no-logo"]);
+    assert!(ok, "stderr: {stderr}");
+    let plain_explicit = strip_ansi(&explicit_out);
+    assert!(plain_explicit.contains("OS:"));
+    assert!(plain_explicit.contains("Host:"));
+}
+
+#[test]
+fn test_cli_and_config_custom_field_order() {
+    struct TempFile(std::path::PathBuf);
+    impl Drop for TempFile {
+        fn drop(&mut self) {
+            let _ = fs::remove_file(&self.0);
+        }
+    }
+
+    let (stdout, stderr, ok) = run_retch(&["--fields", "os,host", "--no-logo"]);
+    assert!(ok, "stderr: {stderr}");
+    let plain = strip_ansi(&stdout);
+    let os_idx = plain.find("OS:").expect("OS missing");
+    let host_idx = plain.find("Host:").expect("Host missing");
+    assert!(
+        os_idx < host_idx,
+        "expected OS before Host in --fields os,host: {plain:?}"
+    );
+
+    let cfg =
+        TempFile(std::env::temp_dir().join(format!("retch_cli_order_{}.toml", std::process::id())));
+    fs::write(&cfg.0, "fields = [\"os\", \"host\"]\n").unwrap();
+    let (cfg_out, stderr, ok) = run_retch(&["--config", cfg.0.to_str().unwrap(), "--no-logo"]);
+    assert!(ok, "stderr: {stderr}");
+    let plain_cfg = strip_ansi(&cfg_out);
+    let os_idx = plain_cfg.find("OS:").expect("OS missing");
+    let host_idx = plain_cfg.find("Host:").expect("Host missing");
+    assert!(
+        os_idx < host_idx,
+        "expected OS before Host in config fields: {plain_cfg:?}"
+    );
+}
+
+#[test]
+fn test_cli_json_output_and_filtering() {
+    let (stdout, stderr, ok) = run_retch(&[
+        "--short",
+        "--json",
+        "--color=always",
+        "--exclude-fields",
+        "disk",
+    ]);
+    assert!(ok, "stderr: {stderr}");
+    assert!(stderr.is_empty());
+    assert!(
+        !stdout.contains('\x1b'),
+        "ANSI escapes must not appear in --json output: {stdout:?}"
+    );
+
+    let parsed: serde_json::Value = serde_json::from_str(&stdout).expect("valid JSON");
+    let obj = parsed.as_object().expect("top-level JSON object");
+    assert!(obj.contains_key("os"));
+    assert!(obj.contains_key("cpu"));
+    assert!(!obj.contains_key("disk"));
+    assert!(!obj.contains_key("bios"));
+
+    // Custom --fields filtering + user field.
+    let output = Command::new(env!("CARGO_BIN_EXE_retch"))
+        .env("USER", "ci_test_user")
+        .args(["--json", "--fields", "os,user"])
+        .output()
+        .expect("Failed to execute retch binary");
+    assert!(output.status.success());
+    let parsed: serde_json::Value =
+        serde_json::from_slice(&output.stdout).expect("valid JSON with --fields");
+    let obj = parsed.as_object().unwrap();
+    assert_eq!(
+        obj.get("user").and_then(|v| v.as_str()),
+        Some("ci_test_user")
+    );
+    assert!(obj.contains_key("os"));
+    assert_eq!(obj.len(), 2);
+}
+
+#[test]
+fn test_cli_list_fields_covers_registry() {
+    let (stdout, stderr, ok) = run_retch(&["--list-fields"]);
+    assert!(ok, "stderr: {stderr}");
+    assert!(stderr.is_empty());
+    for key in retch_cli::fields::all_keys() {
+        assert!(
+            stdout.contains(key),
+            "--list-fields output missing key {key:?}"
+        );
+    }
+}
+
+#[test]
+fn test_cli_timing_flag_emits_without_env() {
+    let output = Command::new(env!("CARGO_BIN_EXE_retch"))
+        .env_remove("RETCH_TIMING")
+        .args(["--timing", "--fields", "os", "--no-logo"])
+        .output()
+        .expect("Failed to execute retch binary");
+    assert!(output.status.success());
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(stdout.contains("OS:"));
+    assert!(
+        stderr.contains("retch-timing"),
+        "expected retch-timing on stderr, got: {stderr:?}"
+    );
+}

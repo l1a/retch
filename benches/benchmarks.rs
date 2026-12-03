@@ -35,6 +35,7 @@ fn bench_system_info_collect(c: &mut Criterion) {
                 fields: None,
                 weather_location: None,
                 weather_unit: Default::default(),
+                timing: false,
             });
         });
     });

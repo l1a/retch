@@ -6,6 +6,7 @@
 //   domain: no fastfetch module reports the DNS domain
 //   domain-search: no fastfetch module reports DNS search domains
 //   arch: fastfetch folds the architecture into its OS line
+//   user: fastfetch folds username into its Title line
 //   cpu-freq: fastfetch folds the frequency into its CPU line
 {
   "logo": {

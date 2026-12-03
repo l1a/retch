@@ -11,9 +11,9 @@ use clap::{Parser, ValueEnum};
 #[derive(Parser, Debug)]
 #[command(name = "retch", author, version, about, long_about = None)]
 pub struct Cli {
-    /// Output mode: short, long, or custom
-    #[arg(short, long)]
-    pub mode: Option<String>,
+    /// Output mode: short, standard (default), long, or full
+    #[arg(short, long, value_enum, value_name = "MODE", conflicts_with_all = ["short", "long", "full"])]
+    pub mode: Option<crate::fields::Mode>,
 
     /// Use a specific theme
     #[arg(short, long)]
@@ -83,9 +83,25 @@ pub struct Cli {
     #[arg(long)]
     pub merge_config: bool,
 
-    /// Fields to display (comma separated). Filters output mode and overrides config
+    /// Fields to display (comma separated). Overrides mode/config and uses this order
     #[arg(long)]
     pub fields: Option<String>,
+
+    /// Fields to exclude from the active mode or fields list (comma separated)
+    #[arg(long, value_name = "FIELDS")]
+    pub exclude_fields: Option<String>,
+
+    /// Emit machine-readable JSON output for the active fields
+    #[arg(long)]
+    pub json: bool,
+
+    /// List all supported field keys and their minimum output mode
+    #[arg(long)]
+    pub list_fields: bool,
+
+    /// Emit per-probe timing offsets and durations to stderr
+    #[arg(long)]
+    pub timing: bool,
 
     /// Location for weather lookup (city name, ZIP code, airport code, or coordinates). Overrides config
     #[arg(long)]
@@ -109,14 +125,25 @@ impl Cli {
     ///
     /// Returns `None` when `--fields` was omitted or contained only separators/whitespace.
     pub fn parsed_fields(&self) -> Option<Vec<String>> {
-        let fields_str = self.fields.as_deref()?;
-        let parsed: Vec<String> = fields_str
-            .split(',')
-            .map(|s| s.trim().to_string())
-            .filter(|s| !s.is_empty())
-            .collect();
-        (!parsed.is_empty()).then_some(parsed)
+        parse_csv_fields(self.fields.as_deref())
     }
+
+    /// Parses the comma-separated `--exclude-fields` argument into trimmed, non-empty names.
+    ///
+    /// Returns `None` when `--exclude-fields` was omitted or contained only separators/whitespace.
+    pub fn parsed_exclude_fields(&self) -> Option<Vec<String>> {
+        parse_csv_fields(self.exclude_fields.as_deref())
+    }
+}
+
+fn parse_csv_fields(raw: Option<&str>) -> Option<Vec<String>> {
+    let fields_str = raw?;
+    let parsed: Vec<String> = fields_str
+        .split(',')
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty())
+        .collect();
+    (!parsed.is_empty()).then_some(parsed)
 }
 
 /// When to emit ANSI colour, from `--color` or `config.toml`'s `color` key.

@@ -213,12 +213,13 @@ Output modes:
 
 ```sh
 retch --short   # hardware snapshot: host, OS, kernel, CPU, GPU, memory, disk, network
-retch           # standard: daily-use system overview
+retch           # standard: daily-use system overview (or use --mode short|standard|long|full)
 retch --long    # diagnostics: CPU usage, firmware, thermals, shell, network, battery, …
 retch --full    # everything: theme, gamepad, weather, FUSE mounts, all sensors
+retch --short --json  # structured JSON output for the active fields
 ```
 
-Combine any mode with `--fields` to filter output while keeping that mode's detail level (for example `retch --long --fields temp,disk,net`).
+Combine any mode with `--fields` (displaying only those fields, in that order) or `--exclude-fields` while keeping that mode's detail level (for example `retch --long --fields temp,disk,net` or `retch --long --exclude-fields public-ip,dns`). Run `retch --list-fields` to list all supported field keys and their default modes.
 
 Force the ASCII logo (even where graphical logos are supported):
 
@@ -261,7 +262,7 @@ retch --help
 See where a slow run spends its time (one line per probe on stderr: start offset and duration):
 
 ```sh
-RETCH_TIMING=1 retch --long >/dev/null
+retch --timing --long >/dev/null        # or RETCH_TIMING=1 retch --long >/dev/null
 ```
 
 ### Running under `sudo`
@@ -369,6 +370,10 @@ chafa = false
 # the distro logo in Kitty, iTerm2, Sixel and Chafa output (not in ASCII mode).
 logo = "pop"
 
+# Default output mode ("short", "standard"/"default", "long", or "full")
+# Overridden by --mode, --short, --long, or --full on the CLI.
+# mode = "standard"
+
 # Custom theme colors (applied if theme = "custom" or as partial overrides)
 # Colors can be specified using terminal names or standard hex values (#RRGGBB)
 [custom_theme]
@@ -385,7 +390,7 @@ separator_color = "bright_black"
 # Temperature unit for weather: "fahrenheit" (default) or "celsius"
 # weather_unit = "fahrenheit"
 
-# Which system information fields to display (selection only — this list does not reorder output)
+# Which system information fields to display (explicit lists also control display order; omit or leave empty for the active mode's default set)
 # Note: "phys-mem" on Linux reads /run/udev/data/+dmi:id unprivileged (falls back to dmidecode as root). On Windows, reads the SMBIOS table natively (no PowerShell).
 # Note: "btrfs" snapshot counts require root on Linux; the count is omitted (not shown as 0) when it can't be read.
 # Note: "editor", "desktop" and "wm" read environment variables, so they are absent under `sudo` (env_reset).
@@ -413,8 +418,11 @@ fields = [
     "shell", "editor", "terminal", "terminal-font", "terminal-size", "desktop", "wm", "login-manager",
     "player", "media",
     "vulkan", "opengl", "opencl",
-    "wm-theme", "wallpaper", "terminal-theme", "theme", "icons", "cursor", "font", "users", "packages", "weather"
+    "wm-theme", "wallpaper", "terminal-theme", "theme", "icons", "cursor", "font", "users", "user", "packages", "weather"
 ]
+
+# Fields to exclude from the active mode or fields list (CLI: --exclude-fields)
+# exclude_fields = ["public-ip", "dns"]
 ```
 
 ## Logos

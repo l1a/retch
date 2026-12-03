@@ -22,16 +22,42 @@
 ///
 /// Each mode is a strict superset of the one before it (see NOTES.md §4), so a
 /// field can be described by the single least-verbose mode in which it appears.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(
+    Debug,
+    Clone,
+    Copy,
+    PartialEq,
+    Eq,
+    PartialOrd,
+    Ord,
+    clap::ValueEnum,
+    serde::Serialize,
+    serde::Deserialize,
+)]
+#[serde(rename_all = "lowercase")]
 pub enum Mode {
     /// `--short`: fast hardware-only snapshot.
     Short,
     /// Default (no flag): daily-use system overview.
+    #[value(alias = "default")]
+    #[serde(alias = "default")]
     Standard,
     /// `--long`: diagnostics — firmware, network detail, consolidated thermals.
     Long,
     /// `--full`: everything, including slow and cosmetic fields.
     Full,
+}
+
+impl Mode {
+    /// Canonical lowercase name of this mode (`"short"`, `"standard"`, `"long"`, `"full"`).
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Short => "short",
+            Self::Standard => "standard",
+            Self::Long => "long",
+            Self::Full => "full",
+        }
+    }
 }
 
 /// A single displayable field: its canonical config/CLI key and the least-verbose
@@ -337,6 +363,10 @@ const FIELDS: &[FieldDef] = &[
         min_mode: Mode::Long,
     },
     FieldDef {
+        key: "user",
+        min_mode: Mode::Long,
+    },
+    FieldDef {
         key: "packages",
         min_mode: Mode::Long,
     },
@@ -359,39 +389,161 @@ pub fn fields_for(mode: Mode) -> Vec<String> {
         .collect()
 }
 
-/// Resolve the active field allow-list from CLI arguments and loaded configuration.
+/// Result of resolving which fields to collect/display and whether the caller
+/// requested an explicit ordering.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FieldSelection {
+    /// Ordered list of active canonical field keys.
+    pub fields: Vec<String>,
+    /// `true` when `fields` came from an explicit `--fields` or non-empty `config.fields`
+    /// list (so display preserves that order instead of `CANONICAL_DISPLAY_ORDER`).
+    pub custom_order: bool,
+}
+
+/// Normalize a user-supplied field name or display alias to its canonical [`FIELDS`] key.
+///
+/// Comparison is case-insensitive and ignores spaces, `-`, and `_` (so `"CPU Freq"`,
+/// `"cpu_freq"`, and `"cpu-freq"` all resolve to `"cpu-freq"`), plus documented aliases
+/// such as `"memory usage"` → `"memory"`, `"dns server"` → `"dns"`, `"wi-fi link"` → `"wifi"`,
+/// `"init system"` → `"init"`, `"lm"` → `"login-manager"`, and `"boot"` → `"bootmgr"`.
+pub fn canonical_key(input: &str) -> Option<&'static str> {
+    let compact: String = input
+        .trim()
+        .chars()
+        .filter(|c| !c.is_whitespace() && *c != '-' && *c != '_')
+        .flat_map(|c| c.to_lowercase())
+        .collect();
+    if compact.is_empty() {
+        return None;
+    }
+    match compact.as_str() {
+        "memoryusage" => return Some("memory"),
+        "dnsserver" => return Some("dns"),
+        "wifilink" => return Some("wifi"),
+        "initsystem" => return Some("init"),
+        "lm" => return Some("login-manager"),
+        "boot" => return Some("bootmgr"),
+        _ => {}
+    }
+    FIELDS
+        .iter()
+        .map(|f| f.key)
+        .find(|key| key.replace('-', "") == compact)
+}
+
+/// Resolve the active [`Mode`] from CLI flags and configuration.
+///
+/// Precedence: explicit CLI mode flags (`--full`, `--long`, `--short`, `--mode <MODE>`)
+/// override `config.mode`, which otherwise defaults to [`Mode::Standard`].
+pub fn resolve_mode(cli: &crate::cli::Cli, config: &crate::config::Config) -> Mode {
+    if cli.full {
+        Mode::Full
+    } else if cli.long {
+        Mode::Long
+    } else if cli.short {
+        Mode::Short
+    } else if let Some(mode) = cli.mode {
+        mode
+    } else if let Some(mode) = config.mode {
+        mode
+    } else {
+        Mode::Standard
+    }
+}
+
+fn canonicalize_dedup(raw: &[String]) -> Vec<String> {
+    let mut seen = std::collections::HashSet::new();
+    let mut out = Vec::with_capacity(raw.len());
+    for entry in raw {
+        if let Some(key) = canonical_key(entry) {
+            if seen.insert(key) {
+                out.push(key.to_string());
+            }
+        }
+    }
+    out
+}
+
+fn exclude_set(raw: Option<&[String]>) -> std::collections::HashSet<&'static str> {
+    raw.into_iter()
+        .flatten()
+        .filter_map(|s| canonical_key(s))
+        .collect()
+}
+
+/// Resolve the active field list and ordering mode from CLI arguments and configuration.
 ///
 /// Precedence:
-/// 1. Explicit `--fields` on the command line always wins, even when combined with
-///    `--short`, `--long`, or `--full` (which still control detail level for `temp`,
-///    `disk`, and `net`).
-/// 2. Explicit CLI mode flags (`--full`, `--long`, `--short`) select their stratum,
-///    overriding `fields` in `config.toml`.
-/// 3. `fields` in `config.toml` (when present).
-/// 4. [`Mode::Standard`] default stratum.
+/// 1. Explicit `--fields` on the CLI always wins (`custom_order = true`), even when combined
+///    with `--short`/`--long`/`--full`/`--mode`; filtered only by `--exclude-fields` (never
+///    `config.exclude_fields`, so config exclusions never silently block an explicit CLI ask).
+/// 2. Explicit CLI mode (`--full`, `--long`, `--short`, or `--mode`) selects that stratum
+///    (`custom_order = false`), filtered by `config.exclude_fields` + `--exclude-fields`.
+/// 3. Non-empty `fields` in `config.toml` (`custom_order = true`), filtered by both exclusions.
+/// 4. Resolved mode (`config.mode` or [`Mode::Standard`], `custom_order = false`), filtered by
+///    both exclusions.
+pub fn resolve_field_selection(
+    cli: &crate::cli::Cli,
+    config: &crate::config::Config,
+) -> FieldSelection {
+    let cli_excludes = exclude_set(cli.parsed_exclude_fields().as_deref());
+    let cfg_excludes = exclude_set(config.exclude_fields.as_deref());
+
+    if let Some(parsed) = cli.parsed_fields() {
+        let fields = canonicalize_dedup(&parsed)
+            .into_iter()
+            .filter(|k| !cli_excludes.contains(k.as_str()))
+            .collect();
+        return FieldSelection {
+            fields,
+            custom_order: true,
+        };
+    }
+
+    let filter_both = |list: Vec<String>| -> Vec<String> {
+        list.into_iter()
+            .filter(|k| !cli_excludes.contains(k.as_str()) && !cfg_excludes.contains(k.as_str()))
+            .collect()
+    };
+
+    if cli.full || cli.long || cli.short || cli.mode.is_some() {
+        return FieldSelection {
+            fields: filter_both(fields_for(resolve_mode(cli, config))),
+            custom_order: false,
+        };
+    }
+
+    if let Some(cfg_fields) = config.fields.as_deref().filter(|f| !f.is_empty()) {
+        return FieldSelection {
+            fields: filter_both(canonicalize_dedup(cfg_fields)),
+            custom_order: true,
+        };
+    }
+
+    FieldSelection {
+        fields: filter_both(fields_for(resolve_mode(cli, config))),
+        custom_order: false,
+    }
+}
+
+/// Resolve the active field allow-list from CLI arguments and loaded configuration.
+///
+/// Convenience wrapper around [`resolve_field_selection`] returning just the field keys.
 pub fn resolve_allowed_fields(
     cli: &crate::cli::Cli,
     config: &crate::config::Config,
 ) -> Vec<String> {
-    if let Some(parsed) = cli.parsed_fields() {
-        return parsed.into_iter().map(|s| s.to_lowercase()).collect();
-    }
-    if cli.full {
-        fields_for(Mode::Full)
-    } else if cli.long {
-        fields_for(Mode::Long)
-    } else if cli.short {
-        fields_for(Mode::Short)
-    } else if let Some(fields) = &config.fields {
-        fields.iter().map(|s| s.to_lowercase()).collect()
-    } else {
-        fields_for(Mode::Standard)
-    }
+    resolve_field_selection(cli, config).fields
 }
 
 /// Returns every field key, in table order.
 pub fn all_keys() -> Vec<&'static str> {
     FIELDS.iter().map(|f| f.key).collect()
+}
+
+/// Returns every field key paired with its minimum [`Mode`], in table order.
+pub fn all_fields_with_mode() -> Vec<(&'static str, Mode)> {
+    FIELDS.iter().map(|f| (f.key, f.min_mode)).collect()
 }
 
 /// Generates the commented `fields = [...]` block for the default config file.
@@ -465,8 +617,8 @@ mod tests {
         // A change here should be deliberate and accompany a docs/NOTES update.
         assert_eq!(fields_for(Mode::Short).len(), 8, "short field count");
         assert_eq!(fields_for(Mode::Standard).len(), 18, "standard field count");
-        assert_eq!(fields_for(Mode::Long).len(), 56, "long field count");
-        assert_eq!(fields_for(Mode::Full).len(), 68, "full field count");
+        assert_eq!(fields_for(Mode::Long).len(), 57, "long field count");
+        assert_eq!(fields_for(Mode::Full).len(), 69, "full field count");
     }
 
     #[test]
@@ -508,6 +660,8 @@ mod tests {
         assert!(long.contains("tpm"));
         assert!(long.contains("player"));
         assert!(long.contains("media"));
+        assert!(long.contains("user"));
+        assert!(!standard.contains("user"), "user is long+, not standard");
         // The input/TPM/media trio is diagnostic, not part of the daily-use overview.
         assert!(!standard.contains("keyboard"), "keyboard is long+");
         assert!(!standard.contains("mouse"), "mouse is long+");
@@ -617,5 +771,92 @@ mod tests {
             resolve_allowed_fields(&cli, &Config::default()),
             fields_for(Mode::Standard)
         );
+    }
+
+    #[test]
+    fn test_canonical_key_normalizes_separators_and_aliases() {
+        assert_eq!(canonical_key("CPU Freq"), Some("cpu-freq"));
+        assert_eq!(canonical_key("cpu_freq"), Some("cpu-freq"));
+        assert_eq!(canonical_key("Memory Usage"), Some("memory"));
+        assert_eq!(canonical_key("DNS Server"), Some("dns"));
+        assert_eq!(canonical_key("Wi-Fi Link"), Some("wifi"));
+        assert_eq!(canonical_key("Init System"), Some("init"));
+        assert_eq!(canonical_key("LM"), Some("login-manager"));
+        assert_eq!(canonical_key("boot"), Some("bootmgr"));
+        assert_eq!(canonical_key("user"), Some("user"));
+        assert_eq!(canonical_key("users"), Some("users"));
+        assert_eq!(canonical_key("   "), None);
+        assert_eq!(canonical_key("nonexistent"), None);
+    }
+
+    #[test]
+    fn test_resolve_mode_precedence_and_aliases() {
+        use crate::cli::Cli;
+        use crate::config::Config;
+        use clap::Parser;
+
+        let cfg_long = Config {
+            mode: Some(Mode::Long),
+            ..Default::default()
+        };
+        let cli_plain = Cli::try_parse_from(["retch"]).unwrap();
+        assert_eq!(resolve_mode(&cli_plain, &Config::default()), Mode::Standard);
+        assert_eq!(resolve_mode(&cli_plain, &cfg_long), Mode::Long);
+
+        // --mode default resolves to Mode::Standard and overrides config.mode.
+        let cli_mode_default = Cli::try_parse_from(["retch", "--mode", "default"]).unwrap();
+        assert_eq!(resolve_mode(&cli_mode_default, &cfg_long), Mode::Standard);
+
+        // Shorthand flags override config.mode too.
+        let cli_short = Cli::try_parse_from(["retch", "--short"]).unwrap();
+        assert_eq!(resolve_mode(&cli_short, &cfg_long), Mode::Short);
+
+        // --mode conflicts with --short/--long/--full.
+        assert!(Cli::try_parse_from(["retch", "--mode", "short", "--long"]).is_err());
+    }
+
+    #[test]
+    fn test_resolve_field_selection_excludes_and_custom_order() {
+        use crate::cli::Cli;
+        use crate::config::Config;
+        use clap::Parser;
+
+        // Mode run preserves custom_order = false and applies both CLI and config exclusions.
+        let cfg = Config {
+            mode: Some(Mode::Short),
+            exclude_fields: Some(vec!["Net".to_string()]),
+            ..Default::default()
+        };
+        let cli = Cli::try_parse_from(["retch", "--exclude-fields", "disk, CPU"]).unwrap();
+        let sel = resolve_field_selection(&cli, &cfg);
+        assert!(!sel.custom_order);
+        assert!(!sel.fields.contains(&"net".to_string()));
+        assert!(!sel.fields.contains(&"disk".to_string()));
+        assert!(!sel.fields.contains(&"cpu".to_string()));
+        assert!(sel.fields.contains(&"os".to_string()));
+
+        // Explicit --fields enables custom_order, deduplicates while keeping order, and ignores config.exclude_fields.
+        let cli = Cli::try_parse_from([
+            "retch",
+            "--fields",
+            "Net, os, Memory Usage, os, cpu",
+            "--exclude-fields",
+            "cpu",
+        ])
+        .unwrap();
+        let sel = resolve_field_selection(&cli, &cfg);
+        assert!(sel.custom_order);
+        assert_eq!(sel.fields, vec!["net", "os", "memory"]);
+
+        // Empty config.fields falls through to config.mode (custom_order = false).
+        let cfg_empty_fields = Config {
+            mode: Some(Mode::Short),
+            fields: Some(vec![]),
+            ..Default::default()
+        };
+        let sel =
+            resolve_field_selection(&Cli::try_parse_from(["retch"]).unwrap(), &cfg_empty_fields);
+        assert!(!sel.custom_order);
+        assert_eq!(sel.fields, fields_for(Mode::Short));
     }
 }
