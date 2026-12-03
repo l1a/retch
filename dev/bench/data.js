@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796277014683,
+  "lastUpdate": 1796277015062,
   "repoUrl": "https://github.com/l1a/retch",
   "entries": {
     "Local - Linux x64 (real hardware)": [
@@ -26013,6 +26013,128 @@ window.BENCHMARK_DATA = {
           {
             "name": "network__parse_iw_link_output",
             "value": 564.6507203259177,
+            "unit": "ns"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "634380+l1a@users.noreply.github.com",
+            "name": "Ken Tobias",
+            "username": "l1a"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "4d0a507df0c2888d982436bc08aba1ca49fbac4e",
+          "message": "Wire --mode, exclusions, field order, and --json (#357)\n\n* Wire --mode, exclusions, field order, and --json\n\nBump retch-cli to 0.24.0 and retch-sysinfo to 0.1.113.\n\n- Wire -m/--mode (clap ValueEnum) and config.mode, removing stale template comments\n- Add --exclude-fields and config.exclude_fields\n- Honor custom fields order when --fields or config.fields is set\n- Register user field (Unix USER/LOGNAME, Windows USERNAME)\n- Add --json output with ANSI/control stripping and display parity\n- Add --list-fields and --timing flags\n- Update fastfetch configs, docs, man page, NOTES.md, and tests\n\nAssisted-By: Gemini 4 Neon\n\n* Preserve JSON field order and fix Windows test\n\nSerialize JSON entries via an ordered key-value map wrapper so --fields, config.fields, and canonical display ordering are preserved without adding serde_json features, and set USERNAME alongside USER/LOGNAME in the CLI JSON user test for Windows CI.",
+          "timestamp": "2026-12-02T21:40:16-08:00",
+          "tree_id": "581a523968155f5911be9f600c3071f262751899",
+          "url": "https://github.com/l1a/retch/commit/4d0a507df0c2888d982436bc08aba1ca49fbac4e"
+        },
+        "date": 1796277015000,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "CLI execution - fastfetch (default)",
+            "value": 393423129.00000006,
+            "unit": "ns",
+            "extra": "v0.24.0"
+          },
+          {
+            "name": "CLI execution - fastfetch (full)",
+            "value": 1052721679.3000001,
+            "unit": "ns",
+            "extra": "v0.24.0"
+          },
+          {
+            "name": "CLI execution - fastfetch (long)",
+            "value": 1088758628.9,
+            "unit": "ns",
+            "extra": "v0.24.0"
+          },
+          {
+            "name": "CLI execution - fastfetch (short)",
+            "value": 20937379.200000003,
+            "unit": "ns",
+            "extra": "v0.24.0"
+          },
+          {
+            "name": "CLI execution - retch",
+            "value": 373472166.6,
+            "unit": "ns",
+            "extra": "v0.24.0"
+          },
+          {
+            "name": "CLI execution - retch --full",
+            "value": 488047983.3,
+            "unit": "ns",
+            "extra": "v0.24.0"
+          },
+          {
+            "name": "CLI execution - retch --long",
+            "value": 402534420.9000001,
+            "unit": "ns",
+            "extra": "v0.24.0"
+          },
+          {
+            "name": "CLI execution - retch --short",
+            "value": 17098391.700000003,
+            "unit": "ns",
+            "extra": "v0.24.0"
+          },
+          {
+            "name": "SystemInfo__collect",
+            "value": 274140252.05,
+            "unit": "ns"
+          },
+          {
+            "name": "camera__parse_macos_camera",
+            "value": 653.2308085975053,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_monitor_name_from_edid",
+            "value": 202.09897371830343,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_refresh_rate_from_edid",
+            "value": 2.4563110952978553,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_serial_number_from_edid",
+            "value": 154.7583062565785,
+            "unit": "ns"
+          },
+          {
+            "name": "fetch__detect_cpu_cache",
+            "value": 14989.52337825504,
+            "unit": "ns"
+          },
+          {
+            "name": "fetch__format_cpu_cores",
+            "value": 1289.4303773973436,
+            "unit": "ns"
+          },
+          {
+            "name": "gamepad__parse_macos_gamepad",
+            "value": 431.41069915029294,
+            "unit": "ns"
+          },
+          {
+            "name": "gpu__detect_gpus",
+            "value": 128827.09977346142,
+            "unit": "ns"
+          },
+          {
+            "name": "network__parse_iw_link_output",
+            "value": 821.8642935179745,
             "unit": "ns"
           }
         ]
