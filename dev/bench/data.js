@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796312664705,
+  "lastUpdate": 1796312665068,
   "repoUrl": "https://github.com/l1a/retch",
   "entries": {
     "Local - Linux x64 (real hardware)": [
@@ -26857,6 +26857,128 @@ window.BENCHMARK_DATA = {
           {
             "name": "network__parse_iw_link_output",
             "value": 490.77712853101974,
+            "unit": "ns"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "634380+l1a@users.noreply.github.com",
+            "name": "Ken Tobias",
+            "username": "l1a"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "c58803fc275fb3e5fadaf1292e62032196f00347",
+          "message": "Add themes, colors, bars, logos, and logo layout (#361)\n\nImplement Phase 3 visual, theming, and logo additions for retch-cli\n0.26.0 (keeping retch-sysinfo at 0.1.114):\n\n- Add 7 built-in themes (nord, dracula, gruvbox-dark, gruvbox-light,\n  tokyo-night, rose-pine, everforest) plus theme aliases and tests\n- Add the Mode::Full colors field with two 8-color ANSI swatch rows\n  and 16 COLOR_SLOT_NAMES JSON entries, and sync fastfetch configs\n- Add --bars / show_bars percentage progress bars for memory, swap,\n  disk, battery, and cpu-usage using shared percentage token parsing\n- Add --logo-path / logo_path and --logo-position / logo_position\n  (right, left, top) across text and graphical side-by-side layouts\n- Add 10 distro logos (alma, alpine, bazzite, cachyos, freebsd, gentoo,\n  rocky, silverblue, steamos, void) and FreeBSD/Silverblue detection\n- Update Cargo.toml, Cargo.lock, README.md, NOTES.md, docs/retch.md,\n  docs/retch.1.md, docs/retch.1, and integration tests\n\nAssisted-By: Gemini 4 Neon",
+          "timestamp": "2026-12-03T07:32:02-08:00",
+          "tree_id": "1dcd21f442a295444fa7889fee1bc53291cf7525",
+          "url": "https://github.com/l1a/retch/commit/c58803fc275fb3e5fadaf1292e62032196f00347"
+        },
+        "date": 1796312665003,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "CLI execution - fastfetch (default)",
+            "value": 390702400.20000005,
+            "unit": "ns",
+            "extra": "v0.26.0"
+          },
+          {
+            "name": "CLI execution - fastfetch (full)",
+            "value": 1057417712.4999999,
+            "unit": "ns",
+            "extra": "v0.26.0"
+          },
+          {
+            "name": "CLI execution - fastfetch (long)",
+            "value": 1044957787.7,
+            "unit": "ns",
+            "extra": "v0.26.0"
+          },
+          {
+            "name": "CLI execution - fastfetch (short)",
+            "value": 27756016.599999998,
+            "unit": "ns",
+            "extra": "v0.26.0"
+          },
+          {
+            "name": "CLI execution - retch",
+            "value": 400785862.59999996,
+            "unit": "ns",
+            "extra": "v0.26.0"
+          },
+          {
+            "name": "CLI execution - retch --full",
+            "value": 421816153.90000004,
+            "unit": "ns",
+            "extra": "v0.26.0"
+          },
+          {
+            "name": "CLI execution - retch --long",
+            "value": 439410429.1999999,
+            "unit": "ns",
+            "extra": "v0.26.0"
+          },
+          {
+            "name": "CLI execution - retch --short",
+            "value": 15747624.800000003,
+            "unit": "ns",
+            "extra": "v0.26.0"
+          },
+          {
+            "name": "SystemInfo__collect",
+            "value": 271077480.175,
+            "unit": "ns"
+          },
+          {
+            "name": "camera__parse_macos_camera",
+            "value": 644.3193851509207,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_monitor_name_from_edid",
+            "value": 193.19322613571185,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_refresh_rate_from_edid",
+            "value": 2.708140640262163,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_serial_number_from_edid",
+            "value": 136.71942922449426,
+            "unit": "ns"
+          },
+          {
+            "name": "fetch__detect_cpu_cache",
+            "value": 15002.01823432438,
+            "unit": "ns"
+          },
+          {
+            "name": "fetch__format_cpu_cores",
+            "value": 1566.515454965577,
+            "unit": "ns"
+          },
+          {
+            "name": "gamepad__parse_macos_gamepad",
+            "value": 422.1804761543206,
+            "unit": "ns"
+          },
+          {
+            "name": "gpu__detect_gpus",
+            "value": 115489.03480252945,
+            "unit": "ns"
+          },
+          {
+            "name": "network__parse_iw_link_output",
+            "value": 589.4017589626326,
             "unit": "ns"
           }
         ]
