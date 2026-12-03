@@ -43,8 +43,12 @@ pub struct Config {
     pub chafa: Option<bool>,
     /// Force a specific distribution logo by name/ID.
     pub logo: Option<String>,
+    /// Default output mode ("short", "standard"/"default", "long", or "full").
+    pub mode: Option<crate::fields::Mode>,
     /// List of fields to display, in order.
     pub fields: Option<Vec<String>>,
+    /// Fields to exclude from the active mode or `fields` list.
+    pub exclude_fields: Option<Vec<String>>,
     /// Custom theme color overrides.
     pub custom_theme: Option<CustomTheme>,
     /// Location for weather lookup (city name, ZIP code, airport code, or coordinates).
@@ -176,7 +180,9 @@ impl Config {
             ("ascii_only", DEFAULT_ASCII_ONLY_BLOCK),
             ("chafa", DEFAULT_CHAFA_BLOCK),
             ("logo", DEFAULT_LOGO_BLOCK),
+            ("mode", DEFAULT_MODE_BLOCK),
             ("fields", fields_block.as_str()),
+            ("exclude_fields", DEFAULT_EXCLUDE_FIELDS_BLOCK),
             ("weather_location", DEFAULT_WEATHER_LOCATION_BLOCK),
             ("weather_unit", DEFAULT_WEATHER_UNIT_BLOCK),
         ];
@@ -251,6 +257,13 @@ const DEFAULT_CHAFA_BLOCK: &str = r##"# Force Chafa symbols output (even if grap
 
 const DEFAULT_LOGO_BLOCK: &str = r##"# Force a specific distribution logo by name/ID
 # logo = "arch""##;
+
+const DEFAULT_MODE_BLOCK: &str = r##"# Default output mode: "short", "standard" (default), "long", or "full"
+# Overridden by --mode, --short, --long, or --full on the CLI.
+# mode = "standard""##;
+
+const DEFAULT_EXCLUDE_FIELDS_BLOCK: &str = r##"# Fields to omit from the active mode or fields list (comma-separated on CLI via --exclude-fields)
+# exclude_fields = []"##;
 
 const DEFAULT_WEATHER_LOCATION_BLOCK: &str = r##"# Location for weather lookup (city name, ZIP code, airport code, or lat/lon coordinates).
 # If unset, your location is auto-detected from your IP address.
@@ -588,7 +601,7 @@ mod tests {
 
     #[test]
     fn test_merge_defaults_all_present() {
-        let existing = "theme = \"dark\"\ninclude = \"base.toml\"\ninclude_optional = \"themes/noctalia.toml\"\ncolor = \"auto\"\nshow_logo = true\nascii_only = false\nchafa = false\nlogo = \"fedora\"\nfields = [\"os\"]\nweather_location = \"London\"\nweather_unit = \"fahrenheit\"\n[custom_theme]\nlabel_color = \"red\"\n";
+        let existing = "theme = \"dark\"\ninclude = \"base.toml\"\ninclude_optional = \"themes/noctalia.toml\"\ncolor = \"auto\"\nshow_logo = true\nascii_only = false\nchafa = false\nlogo = \"fedora\"\nmode = \"standard\"\nfields = [\"os\"]\nexclude_fields = []\nweather_location = \"London\"\nweather_unit = \"fahrenheit\"\n[custom_theme]\nlabel_color = \"red\"\n";
         let (merged, additions) = Config::merge_defaults(existing);
         assert!(additions.is_empty());
         assert_eq!(merged.trim(), existing.trim());
@@ -596,7 +609,7 @@ mod tests {
 
     #[test]
     fn test_merge_defaults_commented_ignored() {
-        let existing = "# theme = \"auto\"\n# include = \"base.toml\"\n# include_optional = \"themes/noctalia.toml\"\n# color = \"auto\"\n# show_logo = true\n# ascii_only = false\n# chafa = false\n# logo = \"arch\"\n# fields = []\n# weather_location = \"\"\n# weather_unit = \"fahrenheit\"\n# [custom_theme]\n";
+        let existing = "# theme = \"auto\"\n# include = \"base.toml\"\n# include_optional = \"themes/noctalia.toml\"\n# color = \"auto\"\n# show_logo = true\n# ascii_only = false\n# chafa = false\n# logo = \"arch\"\n# mode = \"standard\"\n# fields = []\n# exclude_fields = []\n# weather_location = \"\"\n# weather_unit = \"fahrenheit\"\n# [custom_theme]\n";
         let (merged, additions) = Config::merge_defaults(existing);
         assert!(additions.is_empty());
         assert_eq!(merged.trim(), existing.trim());
@@ -616,7 +629,9 @@ mod tests {
                 "ascii_only",
                 "chafa",
                 "logo",
+                "mode",
                 "fields",
+                "exclude_fields",
                 "weather_location",
                 "weather_unit",
                 "custom_theme"
@@ -630,7 +645,9 @@ mod tests {
         assert!(merged.contains("ascii_only = false"));
         assert!(merged.contains("chafa = false"));
         assert!(merged.contains("logo = \"arch\""));
+        assert!(merged.contains("mode = \"standard\""));
         assert!(merged.contains("fields = ["));
+        assert!(merged.contains("exclude_fields = []"));
         assert!(merged.contains("[custom_theme]"));
     }
 
@@ -648,7 +665,9 @@ mod tests {
             "ascii_only",
             "chafa",
             "logo",
+            "mode",
             "fields",
+            "exclude_fields",
             "weather_location",
             "weather_unit",
         ];
@@ -992,6 +1011,30 @@ mod tests {
             assert_eq!(cfg.color, Some(expected), "failed for {raw:?}");
         }
         assert!(toml::from_str::<Config>("color = \"bogus\"\n").is_err());
+    }
+
+    #[test]
+    fn test_config_mode_and_exclude_fields_parsing() {
+        use crate::fields::Mode;
+        for (raw, expected) in [
+            ("mode = \"short\"\n", Mode::Short),
+            ("mode = \"standard\"\n", Mode::Standard),
+            ("mode = \"default\"\n", Mode::Standard),
+            ("mode = \"long\"\n", Mode::Long),
+            ("mode = \"full\"\n", Mode::Full),
+        ] {
+            let cfg: Config = toml::from_str(raw).unwrap();
+            assert_eq!(cfg.mode, Some(expected), "failed for {raw:?}");
+        }
+        assert!(toml::from_str::<Config>("mode = \"bogus\"\n").is_err());
+
+        let cfg: Config =
+            toml::from_str("mode = \"long\"\nexclude_fields = [\"public-ip\", \"dns\"]\n").unwrap();
+        assert_eq!(cfg.mode, Some(Mode::Long));
+        assert_eq!(
+            cfg.exclude_fields,
+            Some(vec!["public-ip".to_string(), "dns".to_string()])
+        );
     }
 
     #[test]

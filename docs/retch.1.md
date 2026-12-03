@@ -19,7 +19,7 @@ retch - a fast, feature-rich system information fetcher
 :   Print version information.
 
 **-m, --mode** *MODE*
-:   Select output mode (`short`, `long`, or `custom`).
+:   Select output mode (`short`, `standard` / `default`, `long`, or `full`). Conflicts with `--short`, `--long`, and `--full`.
 
 **-c, --config** *FILE*
 :   Path to a custom configuration file instead of the default.
@@ -67,7 +67,19 @@ retch - a fast, feature-rich system information fetcher
 :   Merge default configuration settings (as comments) into an existing config file at the default path (or custom path if `--config` is supplied).
 
 **--fields** *FIELDS*
-:   Comma-separated list of fields to display, overriding *config.toml*'s default list and filtering `--short`, `--long` and `--full` output to the listed fields while preserving their expanded detail formatting.
+:   Comma-separated list of fields to display, overriding *config.toml*'s default list and preserving the given order. Filters `--short`, `--long`, `--full`, and `--mode` output to the listed fields while preserving their expanded detail formatting, and ignores *config.toml*'s `exclude_fields` (only CLI `--exclude-fields` applies).
+
+**--exclude-fields** *FIELDS*
+:   Comma-separated list of fields to omit from the active mode or field list.
+
+**--json**
+:   Emit machine-readable JSON for the active fields (no logo or ANSI escapes).
+
+**--list-fields**
+:   List all supported field keys and their minimum default output mode.
+
+**--timing**
+:   Print per-probe timing offsets and durations to stderr (equivalent to `RETCH_TIMING=1`).
 
 **-s, --short**
 :   Short output mode. Equivalent to `--mode short`. Shows: OS, Kernel, Host, CPU, GPU, Memory, Disk, Net.
@@ -117,7 +129,9 @@ default path with:
   Sixel and Chafa output, but not in ASCII mode.
 - **weather_location**: Location for weather lookup. Accepts a city name (`"London"`, `"Thousand Oaks, CA"`), US ZIP code (`"10001"`), airport code (`"SFO"`), lat/lon coordinates (`"48.8566,2.3522"`) or a landmark (`"~Eiffel Tower"`), and is shown as written. If unset, wttr.in locates you from your outbound IP and the location is shown as city and state (US) or city and country.
 - **weather_unit**: Temperature unit for the `weather` field. Accepts `"fahrenheit"` (default) or `"celsius"`. Can also be set via `--weather-unit` on the CLI.
-- **fields**: Array of strings selecting which fields are shown. This is a membership test only — it does **not** reorder output; display order is fixed. Available fields are:
+- **mode**: Default output mode (`"short"`, `"standard"` / `"default"`, `"long"`, or `"full"`). Overridden by `--mode`, `--short`, `--long`, or `--full`.
+- **exclude_fields**: Array of field names to omit from the active mode or `fields` list (not applied when `--fields` is passed explicitly on the CLI).
+- **fields**: Array of strings selecting which fields are shown and in what order (when non-empty). Omit or leave empty to use the active mode's canonical order. Available fields are:
   - `os`: Operating system name.
   - `kernel`: Kernel version.
   - `host`: System host/product name.
@@ -184,6 +198,7 @@ default path with:
   - `cursor`: UI mouse cursor settings.
   - `font`: UI system font.
   - `users`: Current logged in users.
+  - `user`: Current logged-in username (`$USER`/`$LOGNAME` on Unix, `%USERNAME%` on Windows). Long mode and above.
   - `packages`: Installed package counts (supporting dpkg, rpm, pacman, flatpak, snap, homebrew, scoop, chocolatey, etc.).
   - `weather`: Current weather via wttr.in (location, condition, temperature), one plain-HTTP request, as fastfetch does. Requires network access. Full mode only by default (~4s network timeout).
 
@@ -293,7 +308,7 @@ All other fields are identical either way.
 :   When set to `dumb`, `auto` colour produces no colour and graphical logo protocols (Kitty, iTerm2, Sixel) and terminal queries are disabled. Colour under `TERM=dumb` can still be forced via `color = "always"` or `--color always`. See **COLOR**.
 
 **RETCH_TIMING**
-:   When set to a non-empty value other than `0`, print one line per probe to standard error: the probe's name, when it started (milliseconds from the start of collection) and how long it took. Standard output is unchanged. Meant for finding where a slow run spends its time: fields are collected concurrently, so the start offsets show which probes overlapped and which ran one after another. Example: `RETCH_TIMING=1 retch --long >/dev/null`.
+:   When set to a non-empty value other than `0` (or when `--timing` is passed), print one line per probe to standard error: the probe's name, when it started (milliseconds from the start of collection) and how long it took. Standard output is unchanged. Meant for finding where a slow run spends its time: fields are collected concurrently, so the start offsets show which probes overlapped and which ran one after another. Example: `RETCH_TIMING=1 retch --long >/dev/null` or `retch --timing --long >/dev/null`.
 
 # EXIT STATUS
 

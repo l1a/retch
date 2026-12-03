@@ -34,5 +34,6 @@ pub mod cli;
 pub mod config;
 pub mod display;
 pub mod fields;
+pub mod json;
 pub mod logo;
 pub mod theme;

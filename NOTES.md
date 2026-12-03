@@ -44,13 +44,13 @@ crates/sysinfo/                 ← retch-sysinfo crate (no clap dependency)
 
 ---
 
-## Current State (v0.23.9)
+## Current State (v0.24.0)
 
-`main` carries **`retch-cli` 0.23.9** / **`retch-sysinfo` 0.1.112** (newest released tag `v0.23.8`).
+`main` carries **`retch-cli` 0.24.0** / **`retch-sysinfo` 0.1.113** (newest released tag `v0.23.9`).
 
 Key enduring behaviours and architecture (see `git log` for per-release history):
 - **Cross-platform parity & native fast paths:** Fastfetch feature gap (§6) is closed across Linux, macOS, and Windows (aside from deliberate exclusions in §6a/§6c). Linux reads `/run/udev/data/+dmi:id` (`phys-mem`), `/run/udev/data/+pci:<slot>` (`gpu`), `/sys/bus/hdaudio` (`audio`), `/proc` directly (`proc_tree.rs`), and `EGL_PLATFORM_SURFACELESS_MESA` (`opengl`). macOS reads IOKit/CoreGraphics/CoreAudio/CoreWLAN/ObjC directly without `system_profiler`/`diskutil` on Apple Silicon. Windows reads `GetIfTable2` + `GetUnicastIpAddressTable`, SetupAPI (`keyboard`/`mouse`), `\\.\LCD`, `Tbsi_GetDeviceInfo`, SMBIOS Type 4 (`cpu-freq`), `RelationCache`, and Win32 Job Objects (`own_cpu_time`).
-- **Config, Color & Terminal Graphics:** Supports `include` / `include_optional` (depth <= 8, 1 MiB cap, required < optional < main), `color` (`auto`/`always`/`never`), `TERM=dumb` suppression, `--fields` overriding mode field lists while modes keep detail granularity, `ascii_only` config, semantic ANSI colorization in `display::print_line`, and Zellij 0.46+ Kitty graphics (`a=q` + DA1 `/dev/tty` probe) + KDL font/theme parsing.
+- **Config, Color, JSON & Terminal Graphics:** Supports `include` / `include_optional` (depth <= 8, 1 MiB cap, required < optional < main), `color` (`auto`/`always`/`never`), `TERM=dumb` suppression, `-m/--mode` + `config.mode`, `--exclude-fields` + `exclude_fields`, `--fields` / `config.fields` preserving explicit ordering (while modes keep canonical order and detail granularity), `--json` structured output (`serde::Serialize` on `SystemInfo`/`NetworkInterface`), `--list-fields`, `--timing`, `ascii_only` config, semantic ANSI colorization in `display::print_line`, and Zellij 0.46+ Kitty graphics (`a=q` + DA1 `/dev/tty` probe) + KDL font/theme parsing.
 - **Build & Feature Hygiene:** `image` uses `default-features = false` (`png,jpeg,gif,webp,bmp,ico` — drops `avif`/`exr`/`paste`), `chrono` was replaced with zero-dep `libc::localtime_r` / Win32 `FileTimeToSystemTime` (`boot_time`), and `--no-default-features` is linted cleanly.
 - **CI, Benchmarks & Secrets:** Hardened `Claude Code Review` workflow (`v0.23.6`, see `docs/RELEASE.md` & `~/.agents/docs/ops/rust-ci-packaging.md`) requires `CLAUDE_CODE_OAUTH_TOKEN` synced in both Actions secrets and Dependabot secrets. `benchmark.yml` runs 5 platform legs in parallel with `comment-on-alert: false` (track `retch / fastfetch` ratios on `benches/dashboard/`).
 
@@ -75,7 +75,6 @@ Strict supersets with increasing verbosity:
 Live items only (delete completed items rather than striking through):
 - **Performance leads:**
   - Investigate Linux x64 CI `--full` vs fastfetch gap (seen when `weather` runs cleanly) and intermittent ~35–57 ms real-hardware spikes (`procs`/`audio`/`shell`/`terminal` ~50 ms each — capture with `RETCH_TIMING=1` when observed).
-  - Measure `--short` on discrete NVIDIA + multi-GPU Linux laptops after the `udev` `pci.ids` skip.
 - **CI/Distribution decisions:** Automating crates.io/AUR/Homebrew/Scoop publish on tag (needs 3 secrets, trades away human confirmation); `homebrew-core` submission; macOS code signing & notarization (Apple Developer membership).
 
 ---
@@ -104,7 +103,8 @@ Diffing `sudo retch --full` against plain `retch --full` is apples-to-oranges (`
 - **Differencing baselines hide shared constants:** Windows `--fields os` paid the same ~180–195 ms PDH init cost as `--short` (`retch --version` = 17.9 ms exposed it). Measure absolute elapsed time from process start.
 - **`--fields <one>` doesn't model `--long`:** Probes run concurrently, so removing a critical-path probe (`shell` ~570 ms) hides behind serial post-scope steps. Re-measure `main` vs branch in the same sitting (`RETCH_TIMING=1` captures slow states).
 - **Fastfetch benchmark hygiene:** Never compare against bare `fastfetch` (reads user config or `-c none`); always pin `benches/fastfetch/<mode>.jsonc` and verify `Public IP:` / `Weather:` lines actually ran (7 ms `--full` delta on CI meant fail-fast). Compare `retch / fastfetch` ratios across noisy CI runners rather than absolutes.
-- **Window & stderr side-effects:** Overlapping `cpu-usage` with probes requires subtracting own CPU (`getrusage` / Job Object). `RETCH_TIMING` dupes stderr at `timing::start()` before `gpu_api.rs` redirects fd 2 to `/dev/null` during driver init.
+- **Window & stderr side-effects:** Overlapping `cpu-usage` with probes requires subtracting own CPU (`getrusage` / Job Object). `RETCH_TIMING` dupes stderr at `timing::start_with` before `gpu_api.rs` redirects fd 2 to `/dev/null` during driver init.
+- **Measure across hardware vendors:** A fast path that skips a shared scan on one GPU vendor (e.g., AMD `amdgpu.ids`) can leave another vendor's path paying the full scan cost — verify performance fixes on more than one GPU vendor when vendor-specific paths diverge.
 - **Test traps:**
   - `cargo test -q` prints dots, not `FAILED` — drop `-q` in mutation tests and assert `running 1 test`.
   - Symmetric fixtures (`4P + 4E`) hide swapped orderings — use asymmetric values (`2P + 6E`).

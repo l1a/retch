@@ -62,6 +62,7 @@ MAPPING = {
     "arch": "fastfetch folds the architecture into its OS line",
     "uptime": ["uptime"],
     "users": ["users"],
+    "user": "fastfetch folds username into its Title line",
     "packages": ["packages"],
     "cpu": ["cpu"],
     "cpu-freq": "fastfetch folds the frequency into its CPU line",

@@ -8,7 +8,7 @@
 use crate::cli::{Cli, ColorChoice};
 use crate::config::Config;
 use crate::fetch::SystemInfo;
-use crate::fields;
+use crate::fields::{self, Mode};
 use crate::logo;
 use crate::theme::{colorize_nested, Theme, ACTIVE_IFACE_PREFIX};
 use retch_sysinfo::network::NetworkInterface;
@@ -87,7 +87,7 @@ fn should_use_color(
 /// copied through untouched, since dropping part of one would leave the terminal in a
 /// state nobody asked for. A sequence whose parameters are not digits and `;` is not SGR
 /// and is kept whole.
-fn strip_sgr(s: &str) -> String {
+pub(crate) fn strip_sgr(s: &str) -> String {
     let bytes = s.as_bytes();
     let mut out = String::with_capacity(s.len());
     let mut copied_to = 0;
@@ -123,7 +123,7 @@ fn strip_sgr(s: &str) -> String {
 /// Only well-formed CSI SGR sequences (`ESC [` followed by digits/semicolons and ending in `m`,
 /// such as `retch-sysinfo`'s `\x1b[32mUp\x1b[39m` network status) are retained; all other
 /// CSI, OSC, and escape sequences as well as C0/C1 control characters are stripped.
-fn sanitize_terminal_text(s: &str) -> String {
+pub(crate) fn sanitize_terminal_text(s: &str) -> String {
     let bytes = s.as_bytes();
     let mut out = String::with_capacity(s.len());
     let mut i = 0;
@@ -962,7 +962,7 @@ fn render_graphical_side_by_side(
 /// so both were printed as the active interface; on Linux `eth0` matches an `eth0.100`
 /// VLAN or a `veth0…` pair. Substring-matching a formatted string cannot answer a question
 /// about identity, and it also read the addresses and byte counts, not just the name.
-fn partition_net_lines<'a>(
+pub(crate) fn partition_net_lines<'a>(
     nets: &'a [NetworkInterface],
     active: Option<&str>,
 ) -> (Vec<&'a NetworkInterface>, Vec<&'a NetworkInterface>) {
@@ -977,7 +977,7 @@ fn partition_net_lines<'a>(
 /// `[` + `ESC[32m` + `Up` + `ESC[39m` + `]` and the literal `[Up]` **never appears** —
 /// the branch could not fire, and standard mode printed no `Net` line at all whenever the
 /// active interface could not be resolved. Keyed on the interface's own `is_up` now.
-fn choose_net_line<'a>(
+pub(crate) fn choose_net_line<'a>(
     nets: &'a [NetworkInterface],
     active: Option<&str>,
 ) -> Option<&'a NetworkInterface> {
@@ -1008,6 +1008,468 @@ fn resolve_theme(cli_theme: Option<&str>, config: &Config) -> Theme {
         Theme::with_custom_overrides(base, custom)
     } else {
         base
+    }
+}
+
+/// Canonical display order for mode-based output (`Host` first, `Weather` last).
+///
+/// Kept separate from `src/fields.rs::FIELDS` because `FIELDS` is grouped for the generated
+/// config comment, whereas terminal output leads with `Host` and groups system identity before
+/// hardware, storage, network, and environment. Custom `fields` lists override this order.
+pub(crate) const CANONICAL_DISPLAY_ORDER: &[&str] = &[
+    "host",
+    "os",
+    "kernel",
+    "domain",
+    "domain-search",
+    "chassis",
+    "init",
+    "locale",
+    "arch",
+    "users",
+    "packages",
+    "user",
+    "uptime",
+    "cpu",
+    "cpu-freq",
+    "cpu-cache",
+    "cpu-usage",
+    "motherboard",
+    "bios",
+    "bootmgr",
+    "tpm",
+    "gpu",
+    "display",
+    "vulkan",
+    "opengl",
+    "opencl",
+    "brightness",
+    "audio",
+    "camera",
+    "gamepad",
+    "keyboard",
+    "mouse",
+    "wifi",
+    "bluetooth",
+    "battery",
+    "power-adapter",
+    "memory",
+    "phys-mem",
+    "swap",
+    "procs",
+    "load",
+    "disk",
+    "phys-disk",
+    "disk-io",
+    "btrfs",
+    "zpool",
+    "temp",
+    "net",
+    "net-io",
+    "public-ip",
+    "dns",
+    "shell",
+    "editor",
+    "terminal",
+    "terminal-size",
+    "desktop",
+    "wm",
+    "wm-theme",
+    "wallpaper",
+    "login-manager",
+    "player",
+    "media",
+    "theme",
+    "icons",
+    "cursor",
+    "font",
+    "terminal-font",
+    "terminal-theme",
+    "weather",
+];
+
+pub(crate) fn for_each_selected_key(
+    selection: &fields::FieldSelection,
+    mut visit: impl FnMut(&str),
+) {
+    if selection.custom_order {
+        for key in &selection.fields {
+            visit(key);
+        }
+    } else {
+        let active: std::collections::HashSet<&str> =
+            selection.fields.iter().map(String::as_str).collect();
+        for &key in CANONICAL_DISPLAY_ORDER {
+            if active.contains(key) {
+                visit(key);
+            }
+        }
+    }
+}
+
+pub(crate) fn is_duplicate_wm(info: &SystemInfo, wm: &str) -> bool {
+    info.desktop
+        .as_deref()
+        .is_some_and(|de| de.eq_ignore_ascii_case(wm))
+}
+
+/// Emit formatted `(label, value)` line(s) for a single canonical field key.
+fn emit_field_lines(key: &str, info: &SystemInfo, mode: Mode, emit: &mut impl FnMut(&str, &str)) {
+    match key {
+        "host" => {
+            if let Some(host) = &info.hostname {
+                emit("Host", host);
+            }
+        }
+        "os" => emit("OS", &info.os),
+        "kernel" => {
+            if let Some(kernel) = &info.kernel {
+                emit("Kernel", kernel);
+            }
+        }
+        "domain" => {
+            if let Some(domain) = &info.domain {
+                emit("Domain", domain);
+            }
+        }
+        "domain-search" => {
+            for entry in &info.domain_search {
+                emit("Domain Search", entry);
+            }
+        }
+        "chassis" => {
+            if let Some(chassis) = &info.chassis {
+                emit("Chassis", chassis);
+            }
+        }
+        "init" => {
+            if let Some(init) = &info.init_system {
+                emit("Init", init);
+            }
+        }
+        "locale" => {
+            if let Some(locale) = &info.locale {
+                emit("Locale", locale);
+            }
+        }
+        "arch" => emit("Arch", &info.arch),
+        // Suppress "Users: 0" — a 0 means the count couldn't be determined (e.g. the Unix
+        // uid>=1000 heuristic on a platform that keys users differently), not that nobody is
+        // logged in. Mirrors the `packages` guard below.
+        "users" => {
+            if info.users > 0 {
+                emit("Users", &info.users.to_string());
+            }
+        }
+        "packages" => {
+            if let Some(pkgs) = &info.packages {
+                if !pkgs.is_empty() {
+                    emit("Packages", pkgs);
+                }
+            }
+        }
+        "user" => {
+            if let Some(user) = &info.current_user {
+                emit("User", user);
+            }
+        }
+        // Uptime belongs with system identity, not hardware
+        "uptime" => {
+            let uptime_str = format_uptime(&info.uptime);
+            let boot_display = format!("{} since {}", uptime_str, info.boot_time);
+            emit("Uptime", &boot_display);
+        }
+        "cpu" => emit("CPU", &format!("{} ({})", info.cpu, info.cpu_core_info)),
+        "cpu-freq" => {
+            if let Some(freq) = &info.cpu_freq {
+                emit("CPU Freq", freq);
+            }
+        }
+        "cpu-cache" => {
+            if let Some(cache) = &info.cpu_cache {
+                emit("CPU Cache", cache);
+            }
+        }
+        "cpu-usage" => {
+            if let Some(usage) = &info.cpu_usage {
+                emit("CPU Usage", usage);
+            }
+        }
+        "motherboard" => {
+            if let Some(motherboard) = &info.motherboard {
+                emit("Motherboard", motherboard);
+            }
+        }
+        "bios" => {
+            if let Some(bios) = &info.bios {
+                emit("BIOS", bios);
+            }
+        }
+        "bootmgr" => {
+            if let Some(bootmgr) = &info.bootmgr {
+                emit("Bootmgr", bootmgr);
+            }
+        }
+        "tpm" => {
+            if let Some(tpm) = &info.tpm {
+                emit("TPM", tpm);
+            }
+        }
+        "gpu" => {
+            for gpu in &info.gpu {
+                emit("GPU", gpu);
+            }
+        }
+        "display" => {
+            for display in &info.displays {
+                emit("Display", display);
+            }
+        }
+        "vulkan" => {
+            if let Some(vulkan) = &info.vulkan {
+                emit("Vulkan", vulkan);
+            }
+        }
+        "opengl" => {
+            if let Some(opengl) = &info.opengl {
+                emit("OpenGL", opengl);
+            }
+        }
+        "opencl" => {
+            if let Some(opencl) = &info.opencl {
+                emit("OpenCL", opencl);
+            }
+        }
+        "brightness" => {
+            if let Some(brightness) = &info.brightness {
+                emit("Brightness", brightness);
+            }
+        }
+        "audio" => {
+            if let Some(audio) = &info.audio {
+                emit("Audio", audio);
+            }
+        }
+        "camera" => {
+            for cam in &info.camera {
+                emit("Camera", cam);
+            }
+        }
+        "gamepad" => {
+            for gp in &info.gamepad {
+                emit("Gamepad", gp);
+            }
+        }
+        "keyboard" => {
+            for kb in &info.keyboard {
+                emit("Keyboard", kb);
+            }
+        }
+        "mouse" => {
+            for m in &info.mouse {
+                emit("Mouse", m);
+            }
+        }
+        "wifi" => {
+            if let Some(wifi) = &info.wifi {
+                // Split the (often 150+ char) Wi-Fi string into a hardware line and a connection
+                // line so neither wraps and collides with the logo. See `split_wifi_line`.
+                let (hardware, connection) = split_wifi_line(wifi);
+                emit("Wi-Fi", hardware);
+                if let Some(conn) = connection {
+                    emit("Wi-Fi Link", conn);
+                }
+            }
+        }
+        "bluetooth" => {
+            if let Some(bt) = &info.bluetooth {
+                emit("Bluetooth", bt);
+            }
+        }
+        "battery" => {
+            if let Some(bat) = &info.battery {
+                emit("Battery", bat);
+            }
+        }
+        "power-adapter" => {
+            if let Some(power) = &info.power_adapter {
+                emit("Power Adapter", power);
+            }
+        }
+        "memory" => emit("Memory Usage", &info.memory),
+        "phys-mem" => {
+            if let Some(phys_mem) = &info.physical_memory {
+                emit("Phys Mem", phys_mem);
+            }
+        }
+        "swap" => emit("Swap", &info.swap),
+        "procs" => emit("Procs", &info.processes.to_string()),
+        "load" => {
+            if let Some(load) = &info.load_avg {
+                emit("Load", load);
+            }
+        }
+        "disk" => {
+            for disk in &info.disks {
+                emit("Disk", disk);
+            }
+        }
+        "phys-disk" => {
+            for disk in &info.physical_disks {
+                emit("Phys Disk", disk);
+            }
+        }
+        "disk-io" => {
+            for io in &info.disk_io {
+                emit("Disk IO", io);
+            }
+        }
+        "btrfs" => {
+            for vol in &info.btrfs {
+                emit("Btrfs", vol);
+            }
+        }
+        "zpool" => {
+            for pool in &info.zpool {
+                emit("Zpool", pool);
+            }
+        }
+        "temp" => {
+            if mode == Mode::Full {
+                for temp in &info.temps {
+                    emit("Temp", temp);
+                }
+            } else {
+                for temp in consolidate_temps(&info.temps) {
+                    emit("Temp", &temp);
+                }
+            }
+        }
+        "net" => {
+            let active = info.active_interface.as_deref();
+            if mode >= Mode::Long {
+                let (active_nets, others) = partition_net_lines(&info.networks, active);
+                for net in active_nets {
+                    // Re-assert bright blue after the nested green "Up" /
+                    // red "Down" reset so the whole active line stays blue
+                    // (brackets and RX/TX included), not just up to "[".
+                    emit("Net", &colorize_nested(&net.line, ACTIVE_IFACE_PREFIX));
+                }
+                for net in others {
+                    emit("Net", &net.line);
+                }
+            } else if let Some(net) = choose_net_line(&info.networks, active) {
+                emit("Net", &net.line);
+            }
+        }
+        "net-io" => {
+            for io in &info.net_io {
+                emit("Net IO", io);
+            }
+        }
+        "public-ip" => {
+            if let Some(ip) = &info.public_ip {
+                emit("Public IP", ip);
+            }
+        }
+        "dns" => {
+            if !info.dns.is_empty() {
+                emit("DNS Server", &info.dns.join(", "));
+            }
+        }
+        "shell" => {
+            if let Some(shell) = &info.shell {
+                emit("Shell", shell);
+            }
+        }
+        "editor" => {
+            if let Some(editor) = &info.editor {
+                emit("Editor", editor);
+            }
+        }
+        "terminal" => {
+            if let Some(term) = &info.terminal {
+                emit("Terminal", term);
+            }
+        }
+        "terminal-size" => {
+            if let Some(ts) = &info.terminal_size {
+                emit("Terminal Size", ts);
+            }
+        }
+        "desktop" => {
+            if let Some(de) = &info.desktop {
+                emit("Desktop", de);
+            }
+        }
+        "wm" => {
+            if let Some(wm) = &info.wm {
+                if !is_duplicate_wm(info, wm) {
+                    emit("WM", wm);
+                }
+            }
+        }
+        "wm-theme" => {
+            if let Some(wm_theme) = &info.wm_theme {
+                emit("WM Theme", wm_theme);
+            }
+        }
+        "wallpaper" => {
+            if let Some(wallpaper) = &info.wallpaper {
+                emit("Wallpaper", wallpaper);
+            }
+        }
+        "login-manager" => {
+            if let Some(lm) = &info.login_manager {
+                emit("Login Manager", lm);
+            }
+        }
+        "player" => {
+            if let Some(player) = &info.player {
+                emit("Player", player);
+            }
+        }
+        "media" => {
+            if let Some(media) = &info.media {
+                emit("Media", media);
+            }
+        }
+        "theme" => {
+            if let Some(ui_theme) = &info.ui_theme {
+                emit("Theme", ui_theme);
+            }
+        }
+        "icons" => {
+            if let Some(icons) = &info.icons {
+                emit("Icons", icons);
+            }
+        }
+        "cursor" => {
+            if let Some(cursor) = &info.cursor {
+                emit("Cursor", cursor);
+            }
+        }
+        "font" => {
+            if let Some(font) = &info.font {
+                emit("Font", font);
+            }
+        }
+        "terminal-font" => {
+            if let Some(term_font) = &info.terminal_font {
+                emit("Terminal Font", term_font);
+            }
+        }
+        "terminal-theme" => {
+            if let Some(term_theme) = &info.terminal_theme {
+                emit("Terminal Theme", term_theme);
+            }
+        }
+        "weather" => {
+            if let Some(weather) = &info.weather {
+                emit("Weather", weather);
+            }
+        }
+        _ => {}
     }
 }
 
@@ -1046,319 +1508,29 @@ pub fn display(info: &SystemInfo, cli: &Cli, config: &Config) -> anyhow::Result<
         stdout_is_tty,
     );
 
-    // Determine which fields to show using the shared precedence helper (`src/fields.rs`)
+    // Determine active mode and fields using the shared helpers (`src/fields.rs`)
     // so collection (`main.rs`) and display stay in sync.
-    let allowed_fields: Option<Vec<String>> = Some(fields::resolve_allowed_fields(cli, _config));
-
-    let should_show = |label: &str| -> bool {
-        match &allowed_fields {
-            Some(fields) => {
-                let norm_label = label.to_lowercase().replace(['-', '_'], " ");
-                let norm_label_no_spaces = norm_label.replace(' ', "");
-                fields.iter().any(|f| {
-                    let norm_f = f.to_lowercase().replace(['-', '_'], " ");
-                    norm_f == norm_label
-                        || norm_f.replace(' ', "") == norm_label_no_spaces
-                        // "dns" field key matches "DNS Server" display label
-                        || (norm_label == "dns server" && norm_f == "dns")
-                        // "memory" field key matches "Memory Usage" display label
-                        || (norm_label == "memory usage" && norm_f == "memory")
-                        // "Wi-Fi Link" (the connection line) maps to the "wifi" field key
-                        || (norm_label == "wi fi link" && norm_f == "wifi")
-                })
-            }
-            None => true,
-        }
-    };
+    let mode = fields::resolve_mode(cli, _config);
+    let selection = fields::resolve_field_selection(cli, _config);
 
     // Helper for right-aligned labels
     let label_width = 10;
     let mut info_lines = Vec::new();
     let mut print_line = |label: &str, value: &str| {
-        if should_show(label) {
-            let safe_value = sanitize_terminal_text(value);
-            let colored_value = colorize_field_value(label, &safe_value);
-            info_lines.push(format!(
-                "{:>width$}{} {}",
-                theme.color_label(label),
-                theme.color_separator(":"),
-                theme.color_value(&colored_value),
-                width = label_width
-            ));
-        }
+        let safe_value = sanitize_terminal_text(value);
+        let colored_value = colorize_field_value(label, &safe_value);
+        info_lines.push(format!(
+            "{:>width$}{} {}",
+            theme.color_label(label),
+            theme.color_separator(":"),
+            theme.color_value(&colored_value),
+            width = label_width
+        ));
     };
 
-    // OS / system identity.
-    // Host leads: it names *which machine* this output describes, which is the first thing a
-    // reader needs when comparing runs from several boxes or reading a pasted screenshot.
-    if let Some(host) = &info.hostname {
-        print_line("Host", host);
-    }
-    print_line("OS", &info.os);
-    if let Some(kernel) = &info.kernel {
-        print_line("Kernel", kernel);
-    }
-    if let Some(domain) = &info.domain {
-        print_line("Domain", domain);
-    }
-    if should_show("domain-search") {
-        for entry in &info.domain_search {
-            print_line("Domain Search", entry);
-        }
-    }
-    if let Some(chassis) = &info.chassis {
-        print_line("Chassis", chassis);
-    }
-    if let Some(init) = &info.init_system {
-        print_line("Init", init);
-    }
-    if let Some(locale) = &info.locale {
-        print_line("Locale", locale);
-    }
-    print_line("Arch", &info.arch);
-    // Suppress "Users: 0" — a 0 means the count couldn't be determined (e.g. the Unix
-    // uid>=1000 heuristic on a platform that keys users differently), not that nobody is
-    // logged in. Mirrors the `packages` guard below.
-    if info.users > 0 {
-        print_line("Users", &info.users.to_string());
-    }
-    if let Some(pkgs) = &info.packages {
-        if !pkgs.is_empty() {
-            print_line("Packages", pkgs);
-        }
-    }
-    if let Some(user) = &info.current_user {
-        print_line("User", user);
-    }
-    // Uptime belongs with system identity, not hardware
-    let uptime_str = format_uptime(&info.uptime);
-    let boot_display = format!("{} since {}", uptime_str, info.boot_time);
-    print_line("Uptime", &boot_display);
-
-    // Hardware
-    print_line("CPU", &format!("{} ({})", info.cpu, info.cpu_core_info));
-    if let Some(freq) = &info.cpu_freq {
-        print_line("CPU Freq", freq);
-    }
-    if let Some(cache) = &info.cpu_cache {
-        print_line("CPU Cache", cache);
-    }
-    if let Some(usage) = &info.cpu_usage {
-        print_line("CPU Usage", usage);
-    }
-    if let Some(motherboard) = &info.motherboard {
-        print_line("Motherboard", motherboard);
-    }
-    if let Some(bios) = &info.bios {
-        print_line("BIOS", bios);
-    }
-    if let Some(bootmgr) = &info.bootmgr {
-        print_line("Bootmgr", bootmgr);
-    }
-    if let Some(tpm) = &info.tpm {
-        print_line("TPM", tpm);
-    }
-    if should_show("GPU") {
-        for gpu in &info.gpu {
-            print_line("GPU", gpu);
-        }
-    }
-    if should_show("Display") {
-        for display in &info.displays {
-            print_line("Display", display);
-        }
-    }
-    if let Some(vulkan) = &info.vulkan {
-        print_line("Vulkan", vulkan);
-    }
-    if let Some(opengl) = &info.opengl {
-        print_line("OpenGL", opengl);
-    }
-    if let Some(opencl) = &info.opencl {
-        print_line("OpenCL", opencl);
-    }
-    if let Some(brightness) = &info.brightness {
-        print_line("Brightness", brightness);
-    }
-    if let Some(audio) = &info.audio {
-        print_line("Audio", audio);
-    }
-    if should_show("Camera") {
-        for cam in &info.camera {
-            print_line("Camera", cam);
-        }
-    }
-    if should_show("Gamepad") {
-        for gp in &info.gamepad {
-            print_line("Gamepad", gp);
-        }
-    }
-    if should_show("Keyboard") {
-        for kb in &info.keyboard {
-            print_line("Keyboard", kb);
-        }
-    }
-    if should_show("Mouse") {
-        for m in &info.mouse {
-            print_line("Mouse", m);
-        }
-    }
-    if let Some(wifi) = &info.wifi {
-        // Split the (often 150+ char) Wi-Fi string into a hardware line and a connection line
-        // so neither wraps and collides with the logo. See `split_wifi_line`.
-        let (hardware, connection) = split_wifi_line(wifi);
-        print_line("Wi-Fi", hardware);
-        if let Some(conn) = connection {
-            print_line("Wi-Fi Link", conn);
-        }
-    }
-    if let Some(bt) = &info.bluetooth {
-        print_line("Bluetooth", bt);
-    }
-    if let Some(bat) = &info.battery {
-        print_line("Battery", bat);
-    }
-    if let Some(power) = &info.power_adapter {
-        print_line("Power Adapter", power);
-    }
-    print_line("Memory Usage", &info.memory);
-    if let Some(phys_mem) = &info.physical_memory {
-        print_line("Phys Mem", phys_mem);
-    }
-    print_line("Swap", &info.swap);
-    print_line("Procs", &info.processes.to_string());
-    if let Some(load) = &info.load_avg {
-        print_line("Load", load);
-    }
-    if should_show("Disk") {
-        for disk in &info.disks {
-            print_line("Disk", disk);
-        }
-    }
-    if should_show("Phys Disk") {
-        for disk in &info.physical_disks {
-            print_line("Phys Disk", disk);
-        }
-    }
-    if should_show("Disk IO") {
-        for io in &info.disk_io {
-            print_line("Disk IO", io);
-        }
-    }
-    if should_show("Btrfs") {
-        for vol in &info.btrfs {
-            print_line("Btrfs", vol);
-        }
-    }
-    if should_show("Zpool") {
-        for pool in &info.zpool {
-            print_line("Zpool", pool);
-        }
-    }
-    if should_show("Temp") {
-        if cli.full {
-            for temp in &info.temps {
-                print_line("Temp", temp);
-            }
-        } else {
-            for temp in consolidate_temps(&info.temps) {
-                print_line("Temp", &temp);
-            }
-        }
-    }
-
-    // Network
-    if should_show("Net") {
-        let active = info.active_interface.as_deref();
-        if cli.long || cli.full {
-            let (active_nets, others) = partition_net_lines(&info.networks, active);
-            for net in active_nets {
-                // Re-assert bright blue after the nested green "Up" /
-                // red "Down" reset so the whole active line stays blue
-                // (brackets and RX/TX included), not just up to "[".
-                print_line("Net", &colorize_nested(&net.line, ACTIVE_IFACE_PREFIX));
-            }
-            for net in others {
-                print_line("Net", &net.line);
-            }
-        } else if let Some(net) = choose_net_line(&info.networks, active) {
-            print_line("Net", &net.line);
-        }
-    }
-    if should_show("Net IO") {
-        for io in &info.net_io {
-            print_line("Net IO", io);
-        }
-    }
-    if let Some(ip) = &info.public_ip {
-        print_line("Public IP", ip);
-    }
-    if !info.dns.is_empty() {
-        print_line("DNS Server", &info.dns.join(", "));
-    }
-
-    // Environment
-    if let Some(shell) = &info.shell {
-        print_line("Shell", shell);
-    }
-    if let Some(editor) = &info.editor {
-        print_line("Editor", editor);
-    }
-    if let Some(term) = &info.terminal {
-        print_line("Terminal", term);
-    }
-    if let Some(ts) = &info.terminal_size {
-        print_line("Terminal Size", ts);
-    }
-    if let Some(de) = &info.desktop {
-        print_line("Desktop", de);
-    }
-    if let Some(wm) = &info.wm {
-        let duplicate = info
-            .desktop
-            .as_deref()
-            .map(|de| de.to_lowercase() == wm.to_lowercase())
-            .unwrap_or(false);
-        if !duplicate {
-            print_line("WM", wm);
-        }
-    }
-    if let Some(wm_theme) = &info.wm_theme {
-        print_line("WM Theme", wm_theme);
-    }
-    if let Some(wallpaper) = &info.wallpaper {
-        print_line("Wallpaper", wallpaper);
-    }
-    if let Some(lm) = &info.login_manager {
-        print_line("Login Manager", lm);
-    }
-    if let Some(player) = &info.player {
-        print_line("Player", player);
-    }
-    if let Some(media) = &info.media {
-        print_line("Media", media);
-    }
-    if let Some(ui_theme) = &info.ui_theme {
-        print_line("Theme", ui_theme);
-    }
-    if let Some(icons) = &info.icons {
-        print_line("Icons", icons);
-    }
-    if let Some(cursor) = &info.cursor {
-        print_line("Cursor", cursor);
-    }
-    if let Some(font) = &info.font {
-        print_line("Font", font);
-    }
-    if let Some(term_font) = &info.terminal_font {
-        print_line("Terminal Font", term_font);
-    }
-    if let Some(term_theme) = &info.terminal_theme {
-        print_line("Terminal Theme", term_theme);
-    }
-    if let Some(weather) = &info.weather {
-        print_line("Weather", weather);
-    }
+    for_each_selected_key(&selection, |key| {
+        emit_field_lines(key, info, mode, &mut print_line);
+    });
 
     // Setup logo representation. The three image variants are constructed only with the
     // `graphics` feature; the code that lays them out is shared, so it stays compiled and the
@@ -1647,7 +1819,7 @@ pub fn display(info: &SystemInfo, cli: &Cli, config: &Config) -> anyhow::Result<
 /// Input strings are formatted as `"label: 83°C"`. Output is one entry per
 /// detected category (CPU / GPU / NVMe / WiFi / Battery / System), ordered
 /// from most to least specific. Used by `--long` mode; `--full` shows the raw list.
-fn consolidate_temps(temps: &[String]) -> Vec<String> {
+pub(crate) fn consolidate_temps(temps: &[String]) -> Vec<String> {
     fn categorize(label: &str) -> &'static str {
         let l = label.to_lowercase();
         if l.contains("cpu")
@@ -1708,7 +1880,7 @@ fn consolidate_temps(temps: &[String]) -> Vec<String> {
 /// Formats a raw uptime string (in seconds) into a human-readable duration.
 ///
 /// Example: "45224s" -> "12h 33m 44s"
-fn format_uptime(uptime: &str) -> String {
+pub(crate) fn format_uptime(uptime: &str) -> String {
     // Parse the uptime string (e.g. "45224s")
     let seconds: u64 = uptime.trim_end_matches('s').parse().unwrap_or(0);
 
@@ -2824,5 +2996,22 @@ mod tests {
             assert_eq!(resolved_custom.label_color, Rgb(0x12, 0x34, 0x56));
             assert_eq!(resolved_custom.value_color, Rgb(0xab, 0xcd, 0xef));
         }
+    }
+
+    #[test]
+    fn test_canonical_display_order_matches_registry() {
+        let mut seen = std::collections::HashSet::new();
+        for &key in CANONICAL_DISPLAY_ORDER {
+            assert!(
+                seen.insert(key),
+                "duplicate key in CANONICAL_DISPLAY_ORDER: {key}"
+            );
+        }
+        let registry: std::collections::HashSet<&str> = fields::all_keys().into_iter().collect();
+        assert_eq!(
+            seen, registry,
+            "CANONICAL_DISPLAY_ORDER drifted from src/fields.rs"
+        );
+        assert_eq!(CANONICAL_DISPLAY_ORDER[0], "host");
     }
 }

@@ -1,4 +1,4 @@
-.TH "RETCH" "1" "" "retch 0.23.9" "System Information Fetcher"
+.TH "RETCH" "1" "" "retch 0.24.0" "System Information Fetcher"
 
 .SH "NAME"
 .PP
@@ -23,7 +23,7 @@ Print version information\.
 .RE
 \fB\-m, \-\-mode\fP \fIMODE\fP
 .RS
-Select output mode (`\f[CR]short\fP`, `\f[CR]long\fP`, or `\f[CR]custom\fP`)\.
+Select output mode (`\f[CR]short\fP`, `\f[CR]standard\fP` / `\f[CR]default\fP`, `\f[CR]long\fP`, or `\f[CR]full\fP`)\. Conflicts with `\f[CR]\-\-short\fP`, `\f[CR]\-\-long\fP`, and `\f[CR]\-\-full\fP`\.
 .RE
 \fB\-c, \-\-config\fP \fIFILE\fP
 .RS
@@ -87,7 +87,23 @@ Merge default configuration settings (as comments) into an existing config file 
 .RE
 \fB\-\-fields\fP \fIFIELDS\fP
 .RS
-Comma\-separated list of fields to display, overriding \fIconfig\.toml\fP's default list and filtering `\f[CR]\-\-short\fP`, `\f[CR]\-\-long\fP` and `\f[CR]\-\-full\fP` output to the listed fields while preserving their expanded detail formatting\.
+Comma\-separated list of fields to display, overriding \fIconfig\.toml\fP's default list and preserving the given order\. Filters `\f[CR]\-\-short\fP`, `\f[CR]\-\-long\fP`, `\f[CR]\-\-full\fP`, and `\f[CR]\-\-mode\fP` output to the listed fields while preserving their expanded detail formatting, and ignores \fIconfig\.toml\fP's `\f[CR]exclude_fields\fP` (only CLI `\f[CR]\-\-exclude\-fields\fP` applies)\.
+.RE
+\fB\-\-exclude\-fields\fP \fIFIELDS\fP
+.RS
+Comma\-separated list of fields to omit from the active mode or field list\.
+.RE
+\fB\-\-json\fP
+.RS
+Emit machine\-readable JSON for the active fields (no logo or ANSI escapes)\.
+.RE
+\fB\-\-list\-fields\fP
+.RS
+List all supported field keys and their minimum default output mode\.
+.RE
+\fB\-\-timing\fP
+.RS
+Print per\-probe timing offsets and durations to stderr (equivalent to `\f[CR]RETCH_TIMING=1\fP`)\.
 .RE
 \fB\-s, \-\-short\fP
 .RS
@@ -172,7 +188,11 @@ Sixel and Chafa output, but not in ASCII mode\.
 .IP \(bu 4
 \fBweather_unit\fP: Temperature unit for the `\f[CR]weather\fP` field\. Accepts `\f[CR]"fahrenheit"\fP` (default) or `\f[CR]"celsius"\fP`\. Can also be set via `\f[CR]\-\-weather\-unit\fP` on the CLI\.
 .IP \(bu 4
-\fBfields\fP: Array of strings selecting which fields are shown\. This is a membership test only \-\- it does \fBnot\fP reorder output; display order is fixed\. Available fields are:
+\fBmode\fP: Default output mode (`\f[CR]"short"\fP`, `\f[CR]"standard"\fP` / `\f[CR]"default"\fP`, `\f[CR]"long"\fP`, or `\f[CR]"full"\fP`)\. Overridden by `\f[CR]\-\-mode\fP`, `\f[CR]\-\-short\fP`, `\f[CR]\-\-long\fP`, or `\f[CR]\-\-full\fP`\.
+.IP \(bu 4
+\fBexclude_fields\fP: Array of field names to omit from the active mode or `\f[CR]fields\fP` list (not applied when `\f[CR]\-\-fields\fP` is passed explicitly on the CLI)\.
+.IP \(bu 4
+\fBfields\fP: Array of strings selecting which fields are shown and in what order (when non\-empty)\. Omit or leave empty to use the active mode's canonical order\. Available fields are:
 .RS
 .IP \(bu 4
 `\f[CR]os\fP`: Operating system name\.
@@ -306,6 +326,8 @@ Sixel and Chafa output, but not in ASCII mode\.
 `\f[CR]font\fP`: UI system font\.
 .IP \(bu 4
 `\f[CR]users\fP`: Current logged in users\.
+.IP \(bu 4
+`\f[CR]user\fP`: Current logged\-in username (`\f[CR]$USER\fP`/`\f[CR]$LOGNAME\fP` on Unix, `\f[CR]%USERNAME%\fP` on Windows)\. Long mode and above\.
 .IP \(bu 4
 `\f[CR]packages\fP`: Installed package counts (supporting dpkg, rpm, pacman, flatpak, snap, homebrew, scoop, chocolatey, etc\.)\.
 .IP \(bu 4
@@ -447,7 +469,7 @@ When set to `\f[CR]dumb\fP`, `\f[CR]auto\fP` colour produces no colour and graph
 .RE
 \fBRETCH_TIMING\fP
 .RS
-When set to a non\-empty value other than `\f[CR]0\fP`, print one line per probe to standard error: the probe's name, when it started (milliseconds from the start of collection) and how long it took\. Standard output is unchanged\. Meant for finding where a slow run spends its time: fields are collected concurrently, so the start offsets show which probes overlapped and which ran one after another\. Example: `\f[CR]RETCH_TIMING=1 retch \-\-long >/dev/null\fP`\.
+When set to a non\-empty value other than `\f[CR]0\fP` (or when `\f[CR]\-\-timing\fP` is passed), print one line per probe to standard error: the probe's name, when it started (milliseconds from the start of collection) and how long it took\. Standard output is unchanged\. Meant for finding where a slow run spends its time: fields are collected concurrently, so the start offsets show which probes overlapped and which ran one after another\. Example: `\f[CR]RETCH_TIMING=1 retch \-\-long >/dev/null\fP` or `\f[CR]retch \-\-timing \-\-long >/dev/null\fP`\.
 .RE
 
 .SH "EXIT STATUS"
