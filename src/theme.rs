@@ -51,6 +51,26 @@ pub fn parse_color(input: &str) -> Option<Rgb> {
     }
 }
 
+/// Canonical list of built-in theme names displayed by `--list-themes`.
+pub const BUILTIN_THEME_NAMES: &[&str] = &[
+    "neutral",
+    "dark",
+    "light",
+    "catppuccin-latte",
+    "catppuccin-frappe",
+    "catppuccin-macchiato",
+    "catppuccin-mocha",
+    "solarized-light",
+    "solarized-dark",
+    "nord",
+    "dracula",
+    "gruvbox-dark",
+    "gruvbox-light",
+    "tokyo-night",
+    "rose-pine",
+    "everforest",
+];
+
 /// A collection of colors used for terminal output.
 ///
 /// Themes define how various parts of the system information fetch
@@ -193,6 +213,90 @@ impl Theme {
         }
     }
 
+    /// Returns the Nord theme.
+    pub fn nord() -> Self {
+        Self {
+            name: "nord".to_string(),
+            label_color: Rgb(136, 192, 208),   // nord8
+            value_color: Rgb(236, 239, 244),   // nord6
+            accent_color: Rgb(163, 190, 140),  // nord14
+            title_color: Rgb(235, 203, 139),   // nord13
+            separator_color: Rgb(76, 86, 106), // nord3
+        }
+    }
+
+    /// Returns the Dracula theme.
+    pub fn dracula() -> Self {
+        Self {
+            name: "dracula".to_string(),
+            label_color: Rgb(189, 147, 249),    // Purple
+            value_color: Rgb(248, 248, 242),    // Foreground
+            accent_color: Rgb(80, 250, 123),    // Green
+            title_color: Rgb(255, 121, 198),    // Pink
+            separator_color: Rgb(98, 114, 164), // Comment
+        }
+    }
+
+    /// Returns the Gruvbox Dark theme.
+    pub fn gruvbox_dark() -> Self {
+        Self {
+            name: "gruvbox-dark".to_string(),
+            label_color: Rgb(250, 189, 47),      // bright yellow
+            value_color: Rgb(235, 219, 178),     // fg1
+            accent_color: Rgb(184, 187, 38),     // bright green
+            title_color: Rgb(254, 128, 25),      // bright orange
+            separator_color: Rgb(146, 131, 116), // gray
+        }
+    }
+
+    /// Returns the Gruvbox Light theme.
+    pub fn gruvbox_light() -> Self {
+        Self {
+            name: "gruvbox-light".to_string(),
+            label_color: Rgb(181, 118, 20),      // faded yellow
+            value_color: Rgb(60, 56, 54),        // fg1
+            accent_color: Rgb(121, 116, 14),     // faded green
+            title_color: Rgb(175, 58, 3),        // faded orange
+            separator_color: Rgb(124, 111, 100), // bg4
+        }
+    }
+
+    /// Returns the Tokyo Night theme.
+    pub fn tokyo_night() -> Self {
+        Self {
+            name: "tokyo-night".to_string(),
+            label_color: Rgb(122, 162, 247),   // blue
+            value_color: Rgb(192, 202, 245),   // fg
+            accent_color: Rgb(158, 206, 106),  // green
+            title_color: Rgb(187, 154, 247),   // purple
+            separator_color: Rgb(86, 95, 137), // comment
+        }
+    }
+
+    /// Returns the Rosé Pine theme.
+    pub fn rose_pine() -> Self {
+        Self {
+            name: "rose-pine".to_string(),
+            label_color: Rgb(156, 207, 216),     // foam
+            value_color: Rgb(224, 222, 244),     // text
+            accent_color: Rgb(235, 188, 186),    // rose
+            title_color: Rgb(246, 193, 119),     // gold
+            separator_color: Rgb(110, 106, 134), // muted
+        }
+    }
+
+    /// Returns the Everforest theme.
+    pub fn everforest() -> Self {
+        Self {
+            name: "everforest".to_string(),
+            label_color: Rgb(167, 192, 128),     // green
+            value_color: Rgb(211, 198, 170),     // fg
+            accent_color: Rgb(131, 192, 146),    // aqua
+            title_color: Rgb(219, 188, 127),     // yellow
+            separator_color: Rgb(133, 146, 137), // grey1
+        }
+    }
+
     /// Look up a built-in theme by its name.
     pub fn from_name(name: &str) -> Self {
         match name.to_lowercase().replace('_', "-").as_str() {
@@ -201,14 +305,19 @@ impl Theme {
             "neutral" | "default" => Self::neutral(), // "default" kept for backward compat
             "custom" => Self::default(),
             "auto" => Self::detect_system_theme(),
-            "catppuccin-latte" | "catppuccin_latte" | "latte" => Self::catppuccin_latte(),
-            "catppuccin-frappe" | "catppuccin_frappe" | "frappe" => Self::catppuccin_frappe(),
-            "catppuccin-macchiato" | "catppuccin_macchiato" | "macchiato" => {
-                Self::catppuccin_macchiato()
-            }
-            "catppuccin-mocha" | "catppuccin_mocha" | "mocha" => Self::catppuccin_mocha(),
-            "solarized-light" | "solarized_light" => Self::solarized_light(),
-            "solarized-dark" | "solarized_dark" => Self::solarized_dark(),
+            "catppuccin-latte" | "latte" => Self::catppuccin_latte(),
+            "catppuccin-frappe" | "frappe" => Self::catppuccin_frappe(),
+            "catppuccin-macchiato" | "macchiato" => Self::catppuccin_macchiato(),
+            "catppuccin-mocha" | "mocha" => Self::catppuccin_mocha(),
+            "solarized-light" => Self::solarized_light(),
+            "solarized-dark" => Self::solarized_dark(),
+            "nord" => Self::nord(),
+            "dracula" => Self::dracula(),
+            "gruvbox-dark" | "gruvbox" => Self::gruvbox_dark(),
+            "gruvbox-light" => Self::gruvbox_light(),
+            "tokyo-night" | "tokyonight" => Self::tokyo_night(),
+            "rose-pine" | "rosepine" => Self::rose_pine(),
+            "everforest" => Self::everforest(),
             _ => Self::default(),
         }
     }
@@ -431,7 +540,19 @@ mod tests {
         assert_eq!(Theme::from_name("dark").name, "dark");
         assert_eq!(Theme::from_name("light").name, "light");
         assert_eq!(Theme::from_name("mocha").name, "catppuccin-mocha");
+        assert_eq!(Theme::from_name("gruvbox").name, "gruvbox-dark");
+        assert_eq!(Theme::from_name("gruvbox_light").name, "gruvbox-light");
+        assert_eq!(Theme::from_name("tokyonight").name, "tokyo-night");
+        assert_eq!(Theme::from_name("rosepine").name, "rose-pine");
         assert_eq!(Theme::from_name("unknown").name, "neutral");
+
+        for &name in BUILTIN_THEME_NAMES {
+            assert_eq!(
+                Theme::from_name(name).name,
+                name,
+                "BUILTIN_THEME_NAMES entry {name:?} failed round-trip via Theme::from_name"
+            );
+        }
     }
 
     #[test]

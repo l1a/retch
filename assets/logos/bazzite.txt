@@ -1,0 +1,18 @@
+${1}            .,,,,,,,,,,.
+         .,cccccccccccccc,.
+       .cccccccccccccccccccc.
+     .cccccccccccccccccccccccc.
+    .ccccccccc${2}dMMMMMMb${1}ccccccccc.
+   .ccccccccc${2}dMMd  dMMb${1}ccccccccc.
+  .cccccccccc${2}dMMd  dMMb${1}cccccccccc.
+  .cccccc${2}dMMMMMMd  dMMd${1}cccccccccc.
+  .ccccc${2}dMMd    d  dMMb${1}cccccccccc.
+  .ccccc${2}dMMd  ${1}.cccc${2}dMMb${1}cccccccccc.
+  .ccccc${2}dMMd  ${1}.cc${2}dMMMMb${1}cccccccccc.
+  .cccccc${2}dMMb${1}cccc${2}dMMd${1}cccccccccccc.
+   .cccccc${2}dMMMMMMMMd${1}cccccccccccc.
+    .ccccccc${2}dMMMMd${1}ccccccccccccc.
+     .cccccccccccccccccccccccc.
+       .cccccccccccccccccccc.
+         .,cccccccccccccc,.
+            .,,,,,,,,,,.

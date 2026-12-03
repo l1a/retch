@@ -94,6 +94,7 @@
     {
       "type": "weather",
       "timeout": 4000
-    }
+    },
+    "colors"
   ]
 }

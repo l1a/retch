@@ -64,15 +64,13 @@ fn main() -> anyhow::Result<()> {
 
     if cli.list_themes {
         println!("Built-in themes:");
-        println!("  neutral (formerly default)");
-        println!("  dark");
-        println!("  light");
-        println!("  catppuccin-latte");
-        println!("  catppuccin-frappe");
-        println!("  catppuccin-macchiato");
-        println!("  catppuccin-mocha");
-        println!("  solarized-light");
-        println!("  solarized-dark");
+        for &name in retch_cli::theme::BUILTIN_THEME_NAMES {
+            if name == "neutral" {
+                println!("  neutral (formerly default)");
+            } else {
+                println!("  {name}");
+            }
+        }
         println!();
         println!(
             "You can also use 'custom' + [custom_theme] in config.toml for fully custom colors."
@@ -270,6 +268,15 @@ fn default_config_content() -> String {
 
 # Force a specific distribution logo by name/ID
 # logo = "arch"
+
+# Path to a custom logo file (PNG/image or ASCII .txt). Overrides detected distro and --logo
+# logo_path = ""
+
+# Logo placement relative to system information: "right" (default), "left", or "top" (CLI: --logo-position)
+# logo_position = "right"
+
+# Show inline percentage progress bars on memory, swap, disk, battery, and cpu-usage (CLI: --bars)
+# show_bars = false
 
 # Default output mode: "short", "standard" (default), "long", or "full"
 # Overridden by --mode, --short, --long, or --full on the CLI.

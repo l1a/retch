@@ -1,0 +1,17 @@
+${1}               .,cccccccccc,.
+           .:llllllllllllllllllc:.
+        .:lllllllllllllllllllllllll:.
+      .llllllllllllllllllll${2}cccc${1}llllll.
+     :llllllllllllllllllc${2}lO00000Ol${1}clll:
+    cllllllllllllllllll${2}l0K0l;;:l0K0c${1}lll
+   cllllllllllllllllll${2}lK0c      c0Kl${1}lll
+  .lllllllll${2}cccccccc${1}ll${2}lK0${1}l.    .l${2}0Kl${1}lll.
+  :llllllll${2}c00000000c${1}ll${2}k0O${1}l:..:l${2}O0k${1}lllll:
+  :lllllll${2}cOKxllcccl0Kl${1}ll${2}ckO00Okc${1}llllll:
+   lllllll${2}l00c     .0Kx${1}llll${2}cccccc${1}llllll
+   'llllll${2}l0Kl${1}cc::${2}cd00c${1}lllllllllllllll'
+    'lllllll${2}lk00000kl${1}llllllllllllllll'
+     .llllllllllllllllllllllllllllll.
+       ':llllllllllllllllllllllll:'
+          ':llllllllllllllllll:'
+              '':cccccccc:''

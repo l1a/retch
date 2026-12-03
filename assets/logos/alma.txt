@@ -1,0 +1,18 @@
+${1}         'c:.
+${1}        lkkkl,
+${1}       okkkkkl
+${1}       okkkkkl     ${2}.:cccc:,.
+${3}   .,  ${1}'dkkko'   ${2}.okkkkkkkkkko
+${3}.okkkko:.      ${2}ckkkkkkko'
+${3}okkkkkkkkko  ${2},dkkkkkkc
+${3}'dkkkkkkkkk' ${2}'kkkkkl
+${3}  .:dkkkko.   ${2}..''.     ${4}.cccc:,.
+${4}                      .okkkkkkkko
+${5}      .,:cccc:.      ${4}.dkkkkkkkkkko
+${5}    .dkkkkkkkkl     ${4}okkkkkkkkko'
+${5}   okkkkkkkkk'     ${4}'dkkkkkkko'
+${5}  okkkkkkkk;        ${4}':cc:,.
+${5}  dkkkkkkc   ${2}.okkkdl.
+${5}   'okkl.   ${2}ckkkkkkkl
+${2}            okkkkkkl
+${2}            'okkkko'

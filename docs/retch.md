@@ -35,6 +35,10 @@
 
 `retch --theme {{theme_name}}`
 
+- Display progress bars with a custom logo file positioned on the left:
+
+`retch --bars --logo-path {{path/to/logo.png}} --logo-position {{left}}`
+
 - Display weather for a specific location (use `--weather-unit celsius` for Celsius):
 
 `retch --full --weather-location {{city_name|zip_code|lat,lon}}`

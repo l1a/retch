@@ -52,10 +52,24 @@ fn test_cli_list_themes() {
     let (stdout, stderr, success) = run_retch(&["--list-themes"]);
     assert!(success);
     assert!(stderr.is_empty());
-    assert!(stdout.contains("neutral"));
-    assert!(stdout.contains("dark"));
-    assert!(stdout.contains("light"));
-    assert!(stdout.contains("catppuccin-mocha"));
+    for expected in [
+        "neutral",
+        "dark",
+        "light",
+        "catppuccin-mocha",
+        "nord",
+        "dracula",
+        "gruvbox-dark",
+        "gruvbox-light",
+        "tokyo-night",
+        "rose-pine",
+        "everforest",
+    ] {
+        assert!(
+            stdout.contains(expected),
+            "expected {expected:?} in --list-themes output: {stdout:?}"
+        );
+    }
 }
 
 #[test]
@@ -63,17 +77,34 @@ fn test_cli_print_logos() {
     let (stdout, stderr, success) = run_retch(&["--print-logos"]);
     assert!(success);
     assert!(stderr.is_empty());
-    assert!(stdout.contains("Arch"));
-    assert!(stdout.contains("Debian"));
-    assert!(stdout.contains("Fedora"));
-    assert!(stdout.contains("MX Linux"));
-    assert!(stdout.contains("Linux Mint"));
-    assert!(stdout.contains("Kali Linux"));
-    assert!(stdout.contains("Zorin OS"));
-    assert!(stdout.contains("Garuda Linux"));
-    assert!(stdout.contains("macOS"));
-    assert!(stdout.contains("Windows"));
-    assert!(stdout.contains("Tux"));
+    for expected in [
+        "AlmaLinux",
+        "Alpine Linux",
+        "Arch",
+        "Bazzite",
+        "CachyOS",
+        "Debian",
+        "Fedora",
+        "FreeBSD",
+        "Gentoo",
+        "MX Linux",
+        "Linux Mint",
+        "Kali Linux",
+        "Rocky Linux",
+        "Fedora Silverblue",
+        "SteamOS",
+        "Void Linux",
+        "Zorin OS",
+        "Garuda Linux",
+        "macOS",
+        "Windows",
+        "Tux",
+    ] {
+        assert!(
+            stdout.contains(expected),
+            "expected {expected:?} in --print-logos output"
+        );
+    }
 }
 
 #[test]
@@ -990,4 +1021,201 @@ fn test_cli_watch_rejects_invalid_intervals() {
             "expected interval error for --watch {bad}, got: {stderr:?}"
         );
     }
+}
+
+#[test]
+fn test_cli_colors_field_terminal_and_json() {
+    let (stdout, stderr, ok) = run_retch(&["--fields", "colors", "--color", "always", "--no-logo"]);
+    assert!(ok, "stderr: {stderr}");
+    assert!(stderr.is_empty(), "unexpected stderr: {stderr:?}");
+    assert!(
+        stdout.contains("Colors"),
+        "missing Colors label: {stdout:?}"
+    );
+    assert!(
+        stdout.contains("\x1b[30m███") && stdout.contains("\x1b[97m███"),
+        "missing ANSI swatch sequences: {stdout:?}"
+    );
+
+    let (plain, plain_err, plain_ok) =
+        run_retch(&["--fields", "colors", "--color", "never", "--no-logo"]);
+    assert!(plain_ok, "stderr: {plain_err}");
+    assert!(
+        plain.contains("Colors: ███"),
+        "missing stripped Colors row: {plain:?}"
+    );
+
+    let (json_out, json_err, json_ok) = run_retch(&["--fields", "colors", "--json"]);
+    assert!(json_ok, "stderr: {json_err}");
+    let parsed: serde_json::Value = serde_json::from_str(&json_out).expect("valid colors JSON");
+    let colors = parsed
+        .get("colors")
+        .and_then(|v| v.as_array())
+        .expect("expected colors array in JSON output");
+    assert_eq!(colors.len(), 16);
+}
+
+#[test]
+fn test_cli_bars_flag_and_config() {
+    let (stdout, stderr, ok) = run_retch(&["--fields", "memory,cpu-usage", "--bars", "--no-logo"]);
+    assert!(ok, "stderr: {stderr}");
+    assert!(stderr.is_empty(), "unexpected stderr: {stderr:?}");
+    assert!(
+        stdout.contains('[') && (stdout.contains('█') || stdout.contains('░')),
+        "expected progress bar glyphs with --bars: {stdout:?}"
+    );
+
+    let cfg = TempPhase2Config::write("retch_cli_bars_cfg", "show_bars = true\n");
+    let (cfg_out, cfg_err, cfg_ok) = run_retch(&[
+        "--config",
+        cfg.as_str(),
+        "--fields",
+        "memory,cpu-usage",
+        "--no-logo",
+    ]);
+    assert!(cfg_ok, "stderr: {cfg_err}");
+    assert!(
+        cfg_out.contains('[') && (cfg_out.contains('█') || cfg_out.contains('░')),
+        "expected progress bar glyphs with config show_bars = true: {cfg_out:?}"
+    );
+}
+
+#[test]
+fn test_cli_custom_logo_path_and_errors() {
+    struct TempLogoDir(std::path::PathBuf);
+    impl Drop for TempLogoDir {
+        fn drop(&mut self) {
+            let _ = fs::remove_dir_all(&self.0);
+        }
+    }
+
+    let dir = TempLogoDir(
+        std::env::temp_dir().join(format!("retch_cli_custom_logo_dir_{}", std::process::id())),
+    );
+    let _ = fs::remove_dir_all(&dir.0);
+    fs::create_dir_all(&dir.0).expect("create temp logo dir");
+
+    let logo_path = dir.0.join("custom.txt");
+    fs::write(&logo_path, "CUSTOM_CLI_LINE_1\nCUSTOM_CLI_LINE_2\n").expect("write custom logo");
+    let logo_str = logo_path.to_str().expect("valid UTF-8 logo path");
+
+    // Passing ASCII --logo-path on CLI displays custom ASCII art even without --ascii-logo or TTY.
+    let (stdout, stderr, ok) = run_retch(&["--short", "--fields", "os", "--logo-path", logo_str]);
+    assert!(ok, "stderr: {stderr}");
+    assert!(
+        stdout.contains("CUSTOM_CLI_LINE_1") && stdout.contains("CUSTOM_CLI_LINE_2"),
+        "expected custom ASCII logo output: {stdout:?}"
+    );
+
+    // Relative logo_path in config resolves against the config file's directory, not CWD.
+    let cfg_path = dir.0.join("config.toml");
+    fs::write(&cfg_path, "logo_path = 'custom.txt'\n").expect("write config");
+    let (cfg_out, cfg_err, cfg_ok) = run_retch(&[
+        "--config",
+        cfg_path.to_str().unwrap(),
+        "--short",
+        "--fields",
+        "os",
+        "--ascii-logo",
+    ]);
+    assert!(cfg_ok, "stderr: {cfg_err}");
+    assert!(
+        cfg_out.contains("CUSTOM_CLI_LINE_1"),
+        "expected config-relative custom ASCII logo output: {cfg_out:?}"
+    );
+
+    // Non-existent ASCII --logo-path must fail cleanly rather than falling back silently.
+    let missing = dir.0.join("missing.txt");
+    let (_, missing_err, missing_ok) = run_retch(&[
+        "--short",
+        "--fields",
+        "os",
+        "--logo-path",
+        missing.to_str().unwrap(),
+    ]);
+    assert!(!missing_ok, "missing ASCII --logo-path should fail");
+    assert!(!missing_err.is_empty(), "expected error message on stderr");
+
+    // Piped image --logo-path must stay TTY-gated and never dump Kitty/image escapes.
+    let png_path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("assets/logos/alpine.png");
+    let output = Command::new(env!("CARGO_BIN_EXE_retch"))
+        .env("KITTY_WINDOW_ID", "1")
+        .env("TERM", "xterm-kitty")
+        .args([
+            "--short",
+            "--fields",
+            "os",
+            "--logo-path",
+            png_path.to_str().unwrap(),
+        ])
+        .output()
+        .expect("run piped image logo_path");
+    assert!(
+        output.status.success(),
+        "piped image --logo-path failed: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let piped_stdout = String::from_utf8_lossy(&output.stdout);
+    assert!(
+        !piped_stdout.contains("\x1b_G"),
+        "piped image --logo-path leaked Kitty graphics escape sequences: {piped_stdout:?}"
+    );
+
+    // ASCII mode (--ascii-logo) must ignore a configured custom image logo_path rather than
+    // failing on missing/unreadable image files, falling back to the ASCII distro logo cleanly.
+    let missing_img_cfg = dir.0.join("missing_img_cfg.toml");
+    fs::write(&missing_img_cfg, "logo_path = 'missing.png'\n").expect("write missing image cfg");
+    let (ascii_out, ascii_err, ascii_ok) = run_retch(&[
+        "--config",
+        missing_img_cfg.to_str().unwrap(),
+        "--short",
+        "--fields",
+        "os",
+        "--ascii-logo",
+        "--logo",
+        "alpine",
+    ]);
+    assert!(
+        ascii_ok,
+        "ASCII mode with missing image logo_path failed: {ascii_err}"
+    );
+    assert!(
+        ascii_out.contains("OS:"),
+        "expected ASCII fallback output: {ascii_out:?}"
+    );
+}
+
+#[test]
+fn test_cli_logo_position_flag_and_config() {
+    for pos in ["left", "top"] {
+        let (stdout, stderr, ok) = run_retch(&[
+            "--short",
+            "--ascii-logo",
+            "--logo",
+            "alpine",
+            "--logo-position",
+            pos,
+        ]);
+        assert!(ok, "--logo-position {pos} failed: {stderr}");
+        assert!(
+            stdout.contains("OS:"),
+            "missing system info output for --logo-position {pos}: {stdout:?}"
+        );
+    }
+
+    let cfg = TempPhase2Config::write("retch_cli_logo_pos_cfg", "logo_position = \"top\"\n");
+    let (cfg_out, cfg_err, cfg_ok) = run_retch(&[
+        "--config",
+        cfg.as_str(),
+        "--short",
+        "--ascii-logo",
+        "--logo",
+        "alpine",
+    ]);
+    assert!(cfg_ok, "config logo_position failed: {cfg_err}");
+    assert!(cfg_out.contains("OS:"), "missing output: {cfg_out:?}");
+
+    let (_, bad_err, bad_ok) = run_retch(&["--logo-position", "bottom"]);
+    assert!(!bad_ok, "invalid --logo-position should fail");
+    assert!(!bad_err.is_empty());
 }
