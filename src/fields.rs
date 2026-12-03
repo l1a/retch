@@ -166,6 +166,10 @@ const FIELDS: &[FieldDef] = &[
         min_mode: Mode::Full,
     },
     FieldDef {
+        key: "codec",
+        min_mode: Mode::Full,
+    },
+    FieldDef {
         key: "motherboard",
         min_mode: Mode::Standard,
     },
@@ -231,12 +235,20 @@ const FIELDS: &[FieldDef] = &[
         min_mode: Mode::Standard,
     },
     FieldDef {
+        key: "datetime",
+        min_mode: Mode::Long,
+    },
+    FieldDef {
         key: "procs",
         min_mode: Mode::Long,
     },
     FieldDef {
         key: "load",
         min_mode: Mode::Standard,
+    },
+    FieldDef {
+        key: "top",
+        min_mode: Mode::Long,
     },
     FieldDef {
         key: "disk",
@@ -630,8 +642,8 @@ mod tests {
         // A change here should be deliberate and accompany a docs/NOTES update.
         assert_eq!(fields_for(Mode::Short).len(), 8, "short field count");
         assert_eq!(fields_for(Mode::Standard).len(), 18, "standard field count");
-        assert_eq!(fields_for(Mode::Long).len(), 59, "long field count");
-        assert_eq!(fields_for(Mode::Full).len(), 72, "full field count");
+        assert_eq!(fields_for(Mode::Long).len(), 61, "long field count");
+        assert_eq!(fields_for(Mode::Full).len(), 75, "full field count");
     }
 
     #[test]
@@ -673,6 +685,8 @@ mod tests {
         assert!(long.contains("tpm"));
         assert!(long.contains("virtualization"));
         assert!(long.contains("security"));
+        assert!(long.contains("datetime"));
+        assert!(long.contains("top"));
         assert!(long.contains("player"));
         assert!(long.contains("media"));
         assert!(long.contains("user"));
@@ -686,6 +700,8 @@ mod tests {
             "virtualization is long+"
         );
         assert!(!standard.contains("security"), "security is long+");
+        assert!(!standard.contains("datetime"), "datetime is long+");
+        assert!(!standard.contains("top"), "top is long+");
         assert!(!standard.contains("player"), "player is long+");
         assert!(!standard.contains("media"), "media is long+");
         // New Long fields must not leak into standard.
@@ -702,6 +718,7 @@ mod tests {
             "terminal-theme is full-only"
         );
         assert!(!long.contains("colors"), "colors is full-only");
+        assert!(!long.contains("codec"), "codec is full-only");
 
         let full: HashSet<_> = fields_for(Mode::Full).into_iter().collect();
         assert!(full.contains("weather"));
@@ -710,6 +727,7 @@ mod tests {
         assert!(full.contains("wallpaper"));
         assert!(full.contains("terminal-theme"));
         assert!(full.contains("colors"));
+        assert!(full.contains("codec"));
     }
 
     #[test]
@@ -808,6 +826,9 @@ mod tests {
         assert_eq!(canonical_key("virt"), Some("virtualization"));
         assert_eq!(canonical_key("Virtualization"), Some("virtualization"));
         assert_eq!(canonical_key("Security"), Some("security"));
+        assert_eq!(canonical_key("Date Time"), Some("datetime"));
+        assert_eq!(canonical_key("top"), Some("top"));
+        assert_eq!(canonical_key("codec"), Some("codec"));
         assert_eq!(canonical_key("user"), Some("user"));
         assert_eq!(canonical_key("users"), Some("users"));
         assert_eq!(canonical_key("   "), None);

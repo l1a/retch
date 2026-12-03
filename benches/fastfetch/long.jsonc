@@ -21,6 +21,7 @@
     "initsystem",
     "locale",
     "uptime",
+    "datetime",
     "users",
     "packages",
     {
@@ -56,6 +57,7 @@
     "swap",
     "processes",
     "loadavg",
+    "top",
     "disk",
     {
       "type": "physicaldisk",
