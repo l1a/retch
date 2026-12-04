@@ -281,11 +281,11 @@ completely. `--print-logos` is a logo showcase and always prints in colour.
 
 # LOGOS
 
-retch supports built-in ASCII and graphical logos across 27 distributions/OSes (`alma`, `alpine`,
+retch supports built-in ASCII and graphical logos across 28 distributions/OSes (`alma`, `alpine`,
 `arch`, `bazzite`, `cachyos`, `debian`, `endeavouros`, `fedora`, `freebsd`, `garuda`, `gentoo`,
-`kali`, `linuxmint`, `manjaro`, `mx`, `nixos`, `opensuse`, `pop`, `retch`, `rocky`, `silverblue`,
-`steamos`, `ubuntu`, `void`, `zorin`, `macos`, `windows`, plus fallback `tux`), as well as custom
-user-supplied logo files.
+`kali`, `kinoite`, `linuxmint`, `manjaro`, `mx`, `nixos`, `opensuse`, `pop`, `retch`, `rocky`,
+`silverblue`, `steamos`, `ubuntu`, `void`, `zorin`, `macos`, `windows`, plus fallback `tux`),
+as well as custom user-supplied logo files.
 
 - Built-in ASCII logos are adapted from Fastfetch; graphical assets render via Kitty, iTerm2, Sixel, or Chafa when available.
 - Custom logos can be loaded via `--logo-path` / `logo_path` (PNG, JPEG, GIF, WebP, BMP, ICO, or ANSI/plain ASCII `.txt`/`.asc`/`.ansi`) or placed at *logo.png* next to *config.toml*.
