@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796348556399,
+  "lastUpdate": 1796348556783,
   "repoUrl": "https://github.com/l1a/retch",
   "entries": {
     "Local - Linux x64 (real hardware)": [
@@ -21307,6 +21307,138 @@ window.BENCHMARK_DATA = {
           {
             "name": "network__parse_proc_net_route",
             "value": 177.584268093246,
+            "unit": "ns"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "634380+l1a@users.noreply.github.com",
+            "name": "Ken Tobias",
+            "username": "l1a"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "1c409e7ee003a2f6e0fb0d4f0865c8c96a5d6891",
+          "message": "Fix Silverblue logo and add Fedora Kinoite (#367)\n\n- Replace assets/logos/silverblue.png with the official 256x256 RGBA 3-node faceted leaf mark rendered from Fedora Brand Book fedora_silverblue.svg\n\n- Add Fedora Kinoite (kinoite / fedora-kinoite): lossless 210x210 RGBA mark from Fedora CMS fedora-kinoite-light.png, Fastfetch-adapted ASCII art, ANSI colors, and os-release VARIANT_ID detection\n\n- Add unit and CLI integration tests for Brand Book Silverblue and Kinoite marks, aliases, and --list-distros\n\n- Bump retch-cli to 0.28.3 and update README, NOTES.md, and man page\n\nAssisted-By: Gemini 4 Neon",
+          "timestamp": "2026-12-03T17:34:37-08:00",
+          "tree_id": "88e1b5c6d6937cedd68b35b8ee95c7ad3b1266b4",
+          "url": "https://github.com/l1a/retch/commit/1c409e7ee003a2f6e0fb0d4f0865c8c96a5d6891"
+        },
+        "date": 1796348556713,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "CLI execution - fastfetch (default)",
+            "value": 2349964.8000000003,
+            "unit": "ns",
+            "extra": "v0.28.3"
+          },
+          {
+            "name": "CLI execution - fastfetch (full)",
+            "value": 258041035.50000003,
+            "unit": "ns",
+            "extra": "v0.28.3"
+          },
+          {
+            "name": "CLI execution - fastfetch (long)",
+            "value": 253340107.90000007,
+            "unit": "ns",
+            "extra": "v0.28.3"
+          },
+          {
+            "name": "CLI execution - fastfetch (short)",
+            "value": 1385467.2,
+            "unit": "ns",
+            "extra": "v0.28.3"
+          },
+          {
+            "name": "CLI execution - retch",
+            "value": 3167730.3000000003,
+            "unit": "ns",
+            "extra": "v0.28.3"
+          },
+          {
+            "name": "CLI execution - retch --full",
+            "value": 317885271.6000001,
+            "unit": "ns",
+            "extra": "v0.28.3"
+          },
+          {
+            "name": "CLI execution - retch --long",
+            "value": 386185617.09999996,
+            "unit": "ns",
+            "extra": "v0.28.3"
+          },
+          {
+            "name": "CLI execution - retch --short",
+            "value": 2193314.6999999997,
+            "unit": "ns",
+            "extra": "v0.28.3"
+          },
+          {
+            "name": "SystemInfo__collect",
+            "value": 269191780.15,
+            "unit": "ns"
+          },
+          {
+            "name": "audio__parse_asound_cards",
+            "value": 997.1724334874829,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_monitor_name_from_edid",
+            "value": 124.74537700216231,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_refresh_rate_from_edid",
+            "value": 2.9480260054772693,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_serial_number_from_edid",
+            "value": 68.08245822340163,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_xrandr_displays",
+            "value": 8912.794057614332,
+            "unit": "ns"
+          },
+          {
+            "name": "fetch__detect_cpu_cache",
+            "value": 370648.98357751383,
+            "unit": "ns"
+          },
+          {
+            "name": "fetch__detect_cpu_freq_range",
+            "value": 5754.951945092873,
+            "unit": "ns"
+          },
+          {
+            "name": "fetch__format_cpu_cores",
+            "value": 4105.544378136204,
+            "unit": "ns"
+          },
+          {
+            "name": "gpu__detect_gpus",
+            "value": 56704.91502310101,
+            "unit": "ns"
+          },
+          {
+            "name": "network__parse_iw_link_output",
+            "value": 385.40211345119894,
+            "unit": "ns"
+          },
+          {
+            "name": "network__parse_proc_net_route",
+            "value": 216.40639268370305,
             "unit": "ns"
           }
         ]
