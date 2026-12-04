@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796331735734,
+  "lastUpdate": 1796348118587,
   "repoUrl": "https://github.com/l1a/retch",
   "entries": {
     "Local - Linux x64 (real hardware)": [
@@ -3168,6 +3168,78 @@ window.BENCHMARK_DATA = {
             "unit": "ns",
             "value": 862832857.4000001,
             "extra": "v0.28.2; AC"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "634380+l1a@users.noreply.github.com",
+            "name": "Ken Tobias",
+            "username": "l1a"
+          },
+          "committer": {
+            "email": "634380+l1a@users.noreply.github.com",
+            "name": "Ken Tobias",
+            "username": "l1a"
+          },
+          "distinct": true,
+          "id": "1c409e7ee003a2f6e0fb0d4f0865c8c96a5d6891",
+          "message": "Fix Silverblue logo and add Fedora Kinoite (#367)\n\n- Replace assets/logos/silverblue.png with the official 256x256 RGBA 3-node faceted leaf mark rendered from Fedora Brand Book fedora_silverblue.svg\n\n- Add Fedora Kinoite (kinoite / fedora-kinoite): lossless 210x210 RGBA mark from Fedora CMS fedora-kinoite-light.png, Fastfetch-adapted ASCII art, ANSI colors, and os-release VARIANT_ID detection\n\n- Add unit and CLI integration tests for Brand Book Silverblue and Kinoite marks, aliases, and --list-distros\n\n- Bump retch-cli to 0.28.3 and update README, NOTES.md, and man page\n\nAssisted-By: Gemini 4 Neon",
+          "timestamp": "2026-12-03T17:34:37-08:00",
+          "tree_id": "88e1b5c6d6937cedd68b35b8ee95c7ad3b1266b4",
+          "url": "https://github.com/l1a/retch/commit/1c409e7ee003a2f6e0fb0d4f0865c8c96a5d6891"
+        },
+        "date": 1796348118587,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "CLI execution - retch",
+            "unit": "ns",
+            "value": 2318157.5,
+            "extra": "v0.28.3; AC"
+          },
+          {
+            "name": "CLI execution - fastfetch (default)",
+            "unit": "ns",
+            "value": 8959914.000000002,
+            "extra": "v0.28.3; AC"
+          },
+          {
+            "name": "CLI execution - retch --short",
+            "unit": "ns",
+            "value": 1448680.7000000002,
+            "extra": "v0.28.3; AC"
+          },
+          {
+            "name": "CLI execution - fastfetch (short)",
+            "unit": "ns",
+            "value": 1493891.3,
+            "extra": "v0.28.3; AC"
+          },
+          {
+            "name": "CLI execution - retch --long",
+            "unit": "ns",
+            "value": 233240104.40000004,
+            "extra": "v0.28.3; AC"
+          },
+          {
+            "name": "CLI execution - fastfetch (long)",
+            "unit": "ns",
+            "value": 624347804.9000001,
+            "extra": "v0.28.3; AC"
+          },
+          {
+            "name": "CLI execution - retch --full",
+            "unit": "ns",
+            "value": 352039104.99999994,
+            "extra": "v0.28.3; AC"
+          },
+          {
+            "name": "CLI execution - fastfetch (full)",
+            "unit": "ns",
+            "value": 734823150.3999999,
+            "extra": "v0.28.3; AC"
           }
         ]
       }
