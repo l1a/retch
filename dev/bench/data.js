@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796348556783,
+  "lastUpdate": 1796348557183,
   "repoUrl": "https://github.com/l1a/retch",
   "entries": {
     "Local - Linux x64 (real hardware)": [
@@ -28517,6 +28517,128 @@ window.BENCHMARK_DATA = {
           {
             "name": "network__parse_iw_link_output",
             "value": 697.3796538594186,
+            "unit": "ns"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "634380+l1a@users.noreply.github.com",
+            "name": "Ken Tobias",
+            "username": "l1a"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "1c409e7ee003a2f6e0fb0d4f0865c8c96a5d6891",
+          "message": "Fix Silverblue logo and add Fedora Kinoite (#367)\n\n- Replace assets/logos/silverblue.png with the official 256x256 RGBA 3-node faceted leaf mark rendered from Fedora Brand Book fedora_silverblue.svg\n\n- Add Fedora Kinoite (kinoite / fedora-kinoite): lossless 210x210 RGBA mark from Fedora CMS fedora-kinoite-light.png, Fastfetch-adapted ASCII art, ANSI colors, and os-release VARIANT_ID detection\n\n- Add unit and CLI integration tests for Brand Book Silverblue and Kinoite marks, aliases, and --list-distros\n\n- Bump retch-cli to 0.28.3 and update README, NOTES.md, and man page\n\nAssisted-By: Gemini 4 Neon",
+          "timestamp": "2026-12-03T17:34:37-08:00",
+          "tree_id": "88e1b5c6d6937cedd68b35b8ee95c7ad3b1266b4",
+          "url": "https://github.com/l1a/retch/commit/1c409e7ee003a2f6e0fb0d4f0865c8c96a5d6891"
+        },
+        "date": 1796348557110,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "CLI execution - fastfetch (default)",
+            "value": 355837012.4,
+            "unit": "ns",
+            "extra": "v0.28.3"
+          },
+          {
+            "name": "CLI execution - fastfetch (full)",
+            "value": 991596604.3000001,
+            "unit": "ns",
+            "extra": "v0.28.3"
+          },
+          {
+            "name": "CLI execution - fastfetch (long)",
+            "value": 1130908495.8000002,
+            "unit": "ns",
+            "extra": "v0.28.3"
+          },
+          {
+            "name": "CLI execution - fastfetch (short)",
+            "value": 28243883.300000004,
+            "unit": "ns",
+            "extra": "v0.28.3"
+          },
+          {
+            "name": "CLI execution - retch",
+            "value": 301329937.59999996,
+            "unit": "ns",
+            "extra": "v0.28.3"
+          },
+          {
+            "name": "CLI execution - retch --full",
+            "value": 455881362.60000014,
+            "unit": "ns",
+            "extra": "v0.28.3"
+          },
+          {
+            "name": "CLI execution - retch --long",
+            "value": 417329545.8,
+            "unit": "ns",
+            "extra": "v0.28.3"
+          },
+          {
+            "name": "CLI execution - retch --short",
+            "value": 14343404.200000003,
+            "unit": "ns",
+            "extra": "v0.28.3"
+          },
+          {
+            "name": "SystemInfo__collect",
+            "value": 328204455.175,
+            "unit": "ns"
+          },
+          {
+            "name": "camera__parse_macos_camera",
+            "value": 845.4521114286802,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_monitor_name_from_edid",
+            "value": 214.03532539816848,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_refresh_rate_from_edid",
+            "value": 3.202292258546253,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_serial_number_from_edid",
+            "value": 125.09342444254033,
+            "unit": "ns"
+          },
+          {
+            "name": "fetch__detect_cpu_cache",
+            "value": 15978.865445981766,
+            "unit": "ns"
+          },
+          {
+            "name": "fetch__format_cpu_cores",
+            "value": 1501.0474563334124,
+            "unit": "ns"
+          },
+          {
+            "name": "gamepad__parse_macos_gamepad",
+            "value": 529.1382551190621,
+            "unit": "ns"
+          },
+          {
+            "name": "gpu__detect_gpus",
+            "value": 138169.0065825489,
+            "unit": "ns"
+          },
+          {
+            "name": "network__parse_iw_link_output",
+            "value": 732.8523780126204,
             "unit": "ns"
           }
         ]
