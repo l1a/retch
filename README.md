@@ -79,7 +79,7 @@ Licensed **GPL-3.0-or-later**.
   - **Unicode symbols fallback**: Graphical rendering using Chafa when full image protocols are unavailable.
   - **Auto-suppressed when piped**: Logo is never printed when stdout is not a terminal (e.g. `retch | bat` or `retch > file`), unless an ASCII logo is requested via `--ascii-logo` or an ASCII `--logo-path` (`.txt`/`.asc`/`.ansi`).
   - **Custom logos & placement**: Load your own PNG/image or ASCII `.txt` logo with `--logo-path` (`logo_path`) and place it `right` (default), `left`, or `top` with `--logo-position` (`logo_position`).
-  - **Interactive CLI tools**: Command flags like `--ascii-logo`, `--chafa-logo`, `--no-logo`, `--logo <NAME>` (27 built-in logos, including `retch`), `--logo-path <PATH>`, `--logo-position <POSITION>`, `--bars`, `--print-logos`, and `--list-distros`.
+  - **Interactive CLI tools**: Command flags like `--ascii-logo`, `--chafa-logo`, `--no-logo`, `--logo <NAME>` (28 built-in logos, including `retch`), `--logo-path <PATH>`, `--logo-position <POSITION>`, `--bars`, `--print-logos`, and `--list-distros`.
 - **Flexible Theming**:
   - 16 built-in themes (`neutral`, `dark`, `light`, Catppuccin Latte/Frappé/Macchiato/Mocha, Solarized Light/Dark, Nord, Dracula, Gruvbox Dark/Light, Tokyo Night, Rosé Pine, Everforest) plus automatic dark/light preference detection (`--theme auto`).
   - Full hex code (`#RRGGBB`) color support for custom theme creation.

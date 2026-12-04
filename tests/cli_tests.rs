@@ -90,6 +90,7 @@ fn test_cli_print_logos() {
         "MX Linux",
         "Linux Mint",
         "Kali Linux",
+        "Fedora Kinoite",
         "Rocky Linux",
         "Fedora Silverblue",
         "SteamOS",
@@ -1243,6 +1244,46 @@ fn test_cli_virtualization_security_and_silverblue_logo() {
         sb_out.contains("XXXXX"),
         "expected distinct ostree tree art in silverblue ASCII logo: {sb_out:?}"
     );
+}
+
+#[test]
+fn test_cli_kinoite_logo_and_list_distros() {
+    let (list_out, list_err, list_ok) = run_retch(&["--list-distros"]);
+    assert!(list_ok, "--list-distros failed: {list_err}");
+    assert!(list_err.is_empty());
+    assert!(
+        list_out.contains("kinoite (Fedora Kinoite)"),
+        "missing kinoite in --list-distros: {list_out:?}"
+    );
+    assert!(
+        list_out.contains("silverblue (Fedora Silverblue)"),
+        "missing silverblue in --list-distros: {list_out:?}"
+    );
+
+    let (kn_out, kn_err, kn_ok) = run_retch(&[
+        "--short",
+        "--fields",
+        "os",
+        "--ascii-logo",
+        "--logo",
+        "kinoite",
+    ]);
+    assert!(kn_ok, "kinoite logo failed: {kn_err}");
+    assert!(
+        kn_out.contains("looooool"),
+        "expected Kinoite ASCII art in --logo kinoite output: {kn_out:?}"
+    );
+
+    let (alias_out, alias_err, alias_ok) = run_retch(&[
+        "--short",
+        "--fields",
+        "os",
+        "--ascii-logo",
+        "--logo",
+        "fedora-kinoite",
+    ]);
+    assert!(alias_ok, "fedora-kinoite logo failed: {alias_err}");
+    assert_eq!(alias_out, kn_out, "fedora-kinoite alias output mismatch");
 }
 
 #[test]

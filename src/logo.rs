@@ -32,6 +32,7 @@ pub const KNOWN_LOGOS: &[(&str, &str)] = &[
     ("garuda", "Garuda Linux"),
     ("gentoo", "Gentoo"),
     ("kali", "Kali Linux"),
+    ("kinoite", "Fedora Kinoite"),
     ("linuxmint", "Linux Mint"),
     ("manjaro", "Manjaro"),
     ("mx", "MX Linux"),
@@ -77,6 +78,9 @@ pub fn get_embedded_logo(distro: Option<&str>) -> Option<&'static [u8]> {
         Some("mx") => Some(include_bytes!("../assets/logos/mx.png")),
         Some("linuxmint") => Some(include_bytes!("../assets/logos/linuxmint.png")),
         Some("kali") => Some(include_bytes!("../assets/logos/kali.png")),
+        Some("kinoite") | Some("fedora-kinoite") => {
+            Some(include_bytes!("../assets/logos/kinoite.png"))
+        }
         Some("retch") => Some(include_bytes!("../assets/logos/retch.png")),
         Some("rocky") | Some("rockylinux") => Some(include_bytes!("../assets/logos/rocky.png")),
         Some("silverblue") | Some("fedora-silverblue") => {
@@ -100,8 +104,8 @@ pub fn get_embedded_logo(_distro: Option<&str>) -> Option<&'static [u8]> {
 
 /// Parse `/etc/os-release` content into a normalized distribution logo ID.
 ///
-/// Honors `VARIANT_ID` for atomic Fedora variants such as `silverblue`, and normalizes
-/// `ID=` to lowercase without surrounding quotes.
+/// Honors `VARIANT_ID` for atomic Fedora variants (`silverblue` and `kinoite`), and
+/// normalizes `ID=` to lowercase without surrounding quotes.
 #[cfg(any(
     not(any(target_os = "macos", target_os = "windows", target_os = "freebsd")),
     test
@@ -117,8 +121,10 @@ pub(crate) fn parse_os_release_distro(content: &str) -> Option<String> {
             variant_id = Some(val.trim_matches('"').trim_matches('\'').to_lowercase());
         }
     }
-    if id.as_deref() == Some("fedora") && variant_id.as_deref() == Some("silverblue") {
-        return Some("silverblue".to_string());
+    if id.as_deref() == Some("fedora") {
+        if let Some(variant @ ("silverblue" | "kinoite")) = variant_id.as_deref() {
+            return Some(variant.to_string());
+        }
     }
     id
 }
@@ -172,6 +178,7 @@ pub fn get_ascii_logo(distro: Option<&str>) -> Vec<String> {
         Some("mx") => include_str!("../assets/logos/mx.txt"),
         Some("linuxmint") => include_str!("../assets/logos/linuxmint.txt"),
         Some("kali") => include_str!("../assets/logos/kali.txt"),
+        Some("kinoite") | Some("fedora-kinoite") => include_str!("../assets/logos/kinoite.txt"),
         Some("retch") => include_str!("../assets/logos/retch.txt"),
         Some("rocky") | Some("rockylinux") => include_str!("../assets/logos/rocky.txt"),
         Some("silverblue") | Some("fedora-silverblue") => {
@@ -217,6 +224,7 @@ pub fn get_distro_colors(distro: Option<&str>) -> Vec<&'static str> {
         Some("mx") => vec!["\x1b[34m", "\x1b[37m"],
         Some("linuxmint") => vec!["\x1b[32m", "\x1b[37m"],
         Some("kali") => vec!["\x1b[34m", "\x1b[37m"],
+        Some("kinoite") | Some("fedora-kinoite") => vec!["\x1b[36m", "\x1b[34m"],
         Some("retch") => vec!["\x1b[38;5;208m", "\x1b[36m", "\x1b[33m"],
         Some("rocky") | Some("rockylinux") => vec!["\x1b[32m", "\x1b[37m"],
         Some("silverblue") | Some("fedora-silverblue") => {
@@ -1979,8 +1987,9 @@ mod tests {
         (291, 384), // debian
         (384, 384), // endeavouros, manjaro, opensuse, pop, windows
         (384, 108), // fedora
-        (256, 256), // garuda, linuxmint
+        (256, 256), // garuda, linuxmint, silverblue
         (256, 150), // kali
+        (210, 210), // kinoite
         (313, 384), // macos
         (256, 232), // mx      <- 220.69 px wide: the truncation case
         (384, 121), // nixos
@@ -2096,6 +2105,15 @@ mod tests {
         let sb = "NAME=\"Fedora Linux\"\nID=fedora\nVARIANT_ID=\"silverblue\"\n";
         assert_eq!(parse_os_release_distro(sb).as_deref(), Some("silverblue"));
 
+        let kinoite = "NAME=\"Fedora Linux\"\nID=fedora\nVARIANT_ID=\"kinoite\"\n";
+        assert_eq!(parse_os_release_distro(kinoite).as_deref(), Some("kinoite"));
+
+        let workstation = "NAME=\"Fedora Linux\"\nID=fedora\nVARIANT_ID=workstation\n";
+        assert_eq!(
+            parse_os_release_distro(workstation).as_deref(),
+            Some("fedora")
+        );
+
         let alpine = "ID='alpine'\nVERSION_ID=3.21.0\n";
         assert_eq!(parse_os_release_distro(alpine).as_deref(), Some("alpine"));
 
@@ -2114,6 +2132,21 @@ mod tests {
             get_ascii_logo(Some("silverblue"))
         );
         assert_eq!(
+            get_ascii_logo(Some("fedora-kinoite")),
+            get_ascii_logo(Some("kinoite"))
+        );
+        assert_eq!(
+            get_distro_colors(Some("fedora-kinoite")),
+            get_distro_colors(Some("kinoite"))
+        );
+        let kinoite_lines = get_distro_logo_lines(Some("kinoite"));
+        assert!(
+            kinoite_lines
+                .last()
+                .is_some_and(|line| line.contains("\x1b[34m''''")),
+            "expected Kinoite trailing line to render in blue: {kinoite_lines:?}"
+        );
+        assert_eq!(
             get_ascii_logo(Some("voidlinux")),
             get_ascii_logo(Some("void"))
         );
@@ -2127,6 +2160,116 @@ mod tests {
                 "{id} has no distro colors"
             );
         }
+    }
+
+    #[cfg(feature = "graphics")]
+    #[test]
+    fn test_fedora_atomic_embedded_logos_match_official_marks() {
+        let approx = |px: &[u8; 4], target: [u8; 3], tol: u8| -> bool {
+            px[3] > 200
+                && px[0].abs_diff(target[0]) <= tol
+                && px[1].abs_diff(target[1]) <= tol
+                && px[2].abs_diff(target[2]) <= tol
+        };
+
+        let tux_bytes = get_embedded_logo(None).expect("tux bytes");
+        let fedora_bytes = get_embedded_logo(Some("fedora")).expect("fedora bytes");
+
+        let sb_bytes = get_embedded_logo(Some("silverblue")).expect("silverblue bytes");
+        assert!(sb_bytes.starts_with(b"\x89PNG\r\n\x1a\n"));
+        assert_eq!(
+            sb_bytes,
+            get_embedded_logo(Some("fedora-silverblue")).expect("fedora-silverblue bytes")
+        );
+        assert_ne!(sb_bytes, tux_bytes);
+        assert_ne!(sb_bytes, fedora_bytes);
+
+        let sb_img = image::load_from_memory(sb_bytes).expect("decode silverblue PNG");
+        assert_eq!((sb_img.width(), sb_img.height()), (256, 256));
+        let sb_rgba = sb_img.to_rgba8();
+        let sb_mid_blue = sb_rgba
+            .pixels()
+            .filter(|p| approx(&p.0, [72, 145, 195], 6))
+            .count();
+        let sb_light_blue = sb_rgba
+            .pixels()
+            .filter(|p| approx(&p.0, [102, 171, 218], 6))
+            .count();
+        let sb_fedora_blue = sb_rgba
+            .pixels()
+            .filter(|p| approx(&p.0, [81, 162, 218], 6))
+            .count();
+        let sb_bright_blue = sb_rgba
+            .pixels()
+            .filter(|p| approx(&p.0, [65, 156, 218], 6))
+            .count();
+        let sb_white = sb_rgba
+            .pixels()
+            .filter(|p| approx(&p.0, [255, 255, 255], 6))
+            .count();
+        let sb_old_slate = sb_rgba
+            .pixels()
+            .filter(|p| approx(&p.0, [141, 159, 180], 8))
+            .count();
+        let sb_old_uprongs = sb_rgba
+            .pixels()
+            .filter(|p| approx(&p.0, [45, 92, 165], 8))
+            .count();
+        assert!(
+            sb_mid_blue > 12_000,
+            "unexpected silverblue mid-blue count: {sb_mid_blue}"
+        );
+        assert!(
+            sb_light_blue > 12_000,
+            "unexpected silverblue light-blue count: {sb_light_blue}"
+        );
+        assert!(
+            sb_fedora_blue > 5_000,
+            "unexpected silverblue fedora-blue count: {sb_fedora_blue}"
+        );
+        assert!(
+            sb_bright_blue > 4_000,
+            "unexpected silverblue bright-blue count: {sb_bright_blue}"
+        );
+        assert!(
+            sb_white > 8_000,
+            "unexpected silverblue white count: {sb_white}"
+        );
+        assert_eq!(
+            sb_old_slate, 0,
+            "silverblue PNG still contains old 2018 slate pixels"
+        );
+        assert_eq!(
+            sb_old_uprongs, 0,
+            "silverblue PNG still contains old wrong U-prong pixels"
+        );
+
+        let kn_bytes = get_embedded_logo(Some("kinoite")).expect("kinoite bytes");
+        assert!(kn_bytes.starts_with(b"\x89PNG\r\n\x1a\n"));
+        assert_eq!(
+            kn_bytes,
+            get_embedded_logo(Some("fedora-kinoite")).expect("fedora-kinoite bytes")
+        );
+        assert_ne!(kn_bytes, tux_bytes);
+        assert_ne!(kn_bytes, fedora_bytes);
+        assert_ne!(kn_bytes, sb_bytes);
+
+        let kn_img = image::load_from_memory(kn_bytes).expect("decode kinoite PNG");
+        assert_eq!((kn_img.width(), kn_img.height()), (210, 210));
+        let kn_rgba = kn_img.to_rgba8();
+        let kn_light_blue = kn_rgba
+            .pixels()
+            .filter(|p| approx(&p.0, [75, 161, 203], 10))
+            .count();
+        let kn_blue = kn_rgba
+            .pixels()
+            .filter(|p| approx(&p.0, [60, 109, 179], 10))
+            .count();
+        assert!(
+            kn_light_blue > 8_000,
+            "unexpected kinoite light-blue count: {kn_light_blue}"
+        );
+        assert!(kn_blue > 14_000, "unexpected kinoite blue count: {kn_blue}");
     }
 
     #[test]
