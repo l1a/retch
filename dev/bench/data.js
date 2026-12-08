@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796768355555,
+  "lastUpdate": 1796769667081,
   "repoUrl": "https://github.com/l1a/retch",
   "entries": {
     "Local - Linux x64 (real hardware)": [
@@ -3268,7 +3268,7 @@ window.BENCHMARK_DATA = {
           {
             "name": "CLI execution - retch",
             "unit": "ns",
-            "value": 2488922.0,
+            "value": 2488922,
             "extra": "v0.28.4; AC"
           },
           {
@@ -13265,6 +13265,138 @@ window.BENCHMARK_DATA = {
           {
             "name": "network__parse_proc_net_route",
             "value": 261.1385552552359,
+            "unit": "ns"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "634380+l1a@users.noreply.github.com",
+            "name": "Ken Tobias",
+            "username": "l1a"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "1030f4f7bb4d8f37fa53eaffac8166cf3fe2c042",
+          "message": "Fix cross-platform build and test warnings (#369)\n\nEliminate Cargo manifest and cross-platform #[cfg(test)] / clippy warnings across Linux, macOS, and Windows builds.\n\n- Bump retch-cli to 0.28.5 and retch-sysinfo to 0.1.118; target-gate rusqlite and libc in crates/sysinfo/Cargo.toml\n- Gate Linux-only test helpers/imports in btrfs.rs, media.rs, and packages.rs\n- Fix 11 clippy --all-targets lints in crates/sysinfo tests and add --all-targets to Justfile, ci.yml, and AGENTS.md\n- Regenerate docs/retch.1, Cargo.lock, and NOTES.md Current State header\n\nAssisted-By: Gemini 4 Neon",
+          "timestamp": "2026-12-08T14:18:26-08:00",
+          "tree_id": "0b923e91c2429b995d1c86804b9ce6696b04eb60",
+          "url": "https://github.com/l1a/retch/commit/1030f4f7bb4d8f37fa53eaffac8166cf3fe2c042"
+        },
+        "date": 1796769667025,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "CLI execution - fastfetch (default)",
+            "value": 1567406.6,
+            "unit": "ns",
+            "extra": "v0.28.5"
+          },
+          {
+            "name": "CLI execution - fastfetch (full)",
+            "value": 499918569.8,
+            "unit": "ns",
+            "extra": "v0.28.5"
+          },
+          {
+            "name": "CLI execution - fastfetch (long)",
+            "value": 499993827.6000001,
+            "unit": "ns",
+            "extra": "v0.28.5"
+          },
+          {
+            "name": "CLI execution - fastfetch (short)",
+            "value": 995220.8,
+            "unit": "ns",
+            "extra": "v0.28.5"
+          },
+          {
+            "name": "CLI execution - retch",
+            "value": 1665742.9000000001,
+            "unit": "ns",
+            "extra": "v0.28.5"
+          },
+          {
+            "name": "CLI execution - retch --full",
+            "value": 499958916.20000005,
+            "unit": "ns",
+            "extra": "v0.28.5"
+          },
+          {
+            "name": "CLI execution - retch --long",
+            "value": 499971542.6000001,
+            "unit": "ns",
+            "extra": "v0.28.5"
+          },
+          {
+            "name": "CLI execution - retch --short",
+            "value": 1054305.4,
+            "unit": "ns",
+            "extra": "v0.28.5"
+          },
+          {
+            "name": "SystemInfo__collect",
+            "value": 499995210.6,
+            "unit": "ns"
+          },
+          {
+            "name": "audio__parse_asound_cards",
+            "value": 661.3531187009263,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_monitor_name_from_edid",
+            "value": 98.08686528258112,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_refresh_rate_from_edid",
+            "value": 5.474383096983077,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_serial_number_from_edid",
+            "value": 63.11891955965884,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_xrandr_displays",
+            "value": 5936.73806672919,
+            "unit": "ns"
+          },
+          {
+            "name": "fetch__detect_cpu_cache",
+            "value": 130703.87383444328,
+            "unit": "ns"
+          },
+          {
+            "name": "fetch__detect_cpu_freq_range",
+            "value": 3510.6342323411563,
+            "unit": "ns"
+          },
+          {
+            "name": "fetch__format_cpu_cores",
+            "value": 2541.2566522094994,
+            "unit": "ns"
+          },
+          {
+            "name": "gpu__detect_gpus",
+            "value": 16443.736127262473,
+            "unit": "ns"
+          },
+          {
+            "name": "network__parse_iw_link_output",
+            "value": 327.8343003189265,
+            "unit": "ns"
+          },
+          {
+            "name": "network__parse_proc_net_route",
+            "value": 190.97323174854614,
             "unit": "ns"
           }
         ]
