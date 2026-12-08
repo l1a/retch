@@ -87,6 +87,20 @@ Licensed **GPL-3.0-or-later**.
 
 ## Installation
 
+### Prebuilt `.rpm` and `.deb` packages (GitHub Releases)
+
+Prebuilt `.rpm` packages (built on AlmaLinux 9, glibc 2.34+, `x86_64` and `aarch64`) and `.deb` packages (built on Ubuntu 22.04, glibc 2.35+, `amd64` and `arm64`) are attached to [GitHub Releases](https://github.com/l1a/retch/releases):
+
+```sh
+# Fedora, RHEL 9+, AlmaLinux, Rocky Linux
+sudo dnf install ./retch-<version>-1.<arch>.rpm
+
+# Debian 12+, Ubuntu 22.04+
+sudo apt install ./retch_<version>-1_<arch>.deb
+```
+
+Both packages install `/usr/bin/retch`, the manual page (`retch.1`), shell completions (bash, zsh, fish, nushell), hicolor icons, README, and licence metadata (`LICENSE` + `NOTICE` for RPM; DEP-5 `copyright` for DEB).
+
 ### On Arch Linux (AUR)
 
 You can install `retch` from the AUR using an AUR helper (e.g., `yay` or `paru`):

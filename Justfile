@@ -147,8 +147,12 @@ doc-check:
 render-check:
     @"{{PY}}" scripts/render_packaging.py --self-test
 
+# Verify scripts/build_deb.py offline unit tests
+deb-check:
+    @"{{PY}}" scripts/build_deb.py --self-test
+
 # Umbrella recipe for all offline packaging guards (cross-repo standard name)
-packaging-check: render-check aur-check copr-check brew-check scoop-check winget-check metadata-check
+packaging-check: render-check deb-check aur-check copr-check brew-check scoop-check winget-check metadata-check
 
 # Verify the committed man page matches docs/retch.1.md and Cargo.toml (worktree + HEAD)
 man-check:

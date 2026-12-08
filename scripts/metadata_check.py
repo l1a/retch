@@ -72,6 +72,8 @@ FILES = {
     "cargo_sysinfo": "crates/sysinfo/Cargo.toml",
     "pkgbuild": "packaging/aur/PKGBUILD",
     "spec": "packaging/copr/retch.spec",
+    "deb_control": "packaging/deb/control.in",
+    "deb_copyright": "packaging/deb/copyright",
     "formula": "packaging/homebrew/retch.rb",
     "scoop": "packaging/scoop/retch.json",
     "winget_locale": "packaging/winget/l1a.retch.locale.en-US.yaml",
@@ -241,6 +243,8 @@ def check_channels(meta: dict, texts: dict[str, str]) -> list[str]:
         ("PKGBUILD license", "pkgbuild", r"^license=\('([^']*)'\)", licence),
         ("spec Summary", "spec", r"^Summary:\s*(.+)$", summary),
         ("spec License", "spec", r"^License:\s*(.+)$", licence),
+        ("Debian control Description", "deb_control", r"^Description:\s*(.+)$", brew_desc),
+        ("Debian copyright License", "deb_copyright", r"^License:\s*(.+)$", licence),
         ("formula desc", "formula", r'^\s*desc\s+"([^"]*)"', brew_desc),
         ("formula license", "formula", r'^\s*license\s+"([^"]*)"', licence),
         ("winget ShortDescription", "winget_locale", r"^ShortDescription:\s*(.+)$", summary),
@@ -408,6 +412,8 @@ _TEXTS = {
     "cargo_sysinfo": '[package]\nname = "retch-sysinfo"\ndescription = "A library"\nlicense = "GPL-3.0-or-later"\n',
     "pkgbuild": "pkgname=retch\npkgdesc=\"A fast thing written in Rust\"\nlicense=('GPL-3.0-or-later')\n",
     "spec": "Name:           retch\nSummary:        A fast thing written in Rust\nLicense:        GPL-3.0-or-later\n",
+    "deb_control": "Package: retch\nDescription: Fast thing\n Long desc.\n",
+    "deb_copyright": "Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/\nFiles: *\nLicense: GPL-3.0-or-later\n",
     "formula": 'class Retch < Formula\n  desc "Fast thing"\n  license "GPL-3.0-or-later"\nend\n',
     "scoop": '{\n  "description": "A fast thing written in Rust",\n  "license": "GPL-3.0-or-later"\n}\n',
     "winget_locale": "ShortDescription: A fast thing written in Rust\nLicense: GPL-3.0-or-later\n",
@@ -462,6 +468,8 @@ def _self_test() -> int:
     expect_problem("pkgdesc drift detected", "pkgbuild", "A fast thing written", "A slow thing written", "PKGBUILD pkgdesc")
     expect_problem("spec Summary drift detected", "spec", "Summary:        A fast", "Summary:        A slow", "spec Summary")
     expect_problem("spec License drift detected", "spec", "License:        GPL-3.0-or-later", "License:        MIT", "spec License")
+    expect_problem("deb control Description drift detected", "deb_control", "Description: Fast thing", "Description: Slow thing", "Debian control Description")
+    expect_problem("deb copyright License drift detected", "deb_copyright", "License: GPL-3.0-or-later", "License: MIT", "Debian copyright License")
     expect_problem("formula desc drift detected", "formula", 'desc "Fast thing"', 'desc "Slow thing"', "formula desc")
     expect_problem("scoop description drift detected", "scoop", '"A fast thing written in Rust"', '"A slow thing"', "scoop description")
     expect_problem("scoop license drift detected", "scoop", '"GPL-3.0-or-later"', '"MIT"', "scoop license")

@@ -61,6 +61,7 @@ srpm:
 	dnf -y install rpm-build python3 git
 	rm -rf $(BUILD)
 	mkdir -p $(BUILD) $(outdir)
+	set -e; \
 	V=$$(python3 $(RENDER) --print-version); \
 	echo "version from Cargo.toml: $$V"; \
 	python3 $(RENDER) --target copr --version "$$V" --out $(BUILD)/retch.spec; \
@@ -83,7 +84,7 @@ srpm:
 	    grep -E "^retch-[^/]+/(WIP[.]md|memory/|target/|[.]git/|[.]antigravitycli/|([.]claude/)?settings[.]local[.]json)" $(BUILD)/listing.txt >&2; \
 	    exit 1; \
 	fi; \
-	for f in Cargo.toml Cargo.lock LICENSE NOTICE docs/retch.1; do \
+	for f in Cargo.toml Cargo.lock LICENSE NOTICE docs/retch.1 assets/logos/retch.png assets/logos/retch.svg; do \
 	    grep -qx "retch-$$V/$$f" $(BUILD)/listing.txt \
 	        || { echo "error: the source archive is missing $$f" >&2; exit 1; }; \
 	done; \

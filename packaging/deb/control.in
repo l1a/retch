@@ -1,0 +1,17 @@
+Package: retch
+Version: @VERSION@-1
+Section: utils
+Priority: optional
+Architecture: @ARCH@
+Maintainer: Ken Tobias <634380+l1a@users.noreply.github.com>
+Homepage: https://github.com/l1a/retch
+Installed-Size: @INSTALLED_SIZE@
+Depends: @SHLIBS_DEPENDS@
+Recommends: chafa, curl, iproute2, dmidecode
+Suggests: network-manager, bluez, iw, btrfs-progs, fontconfig, libglib2.0-bin, wmctrl, x11-xserver-utils
+Description: Fast, feature-rich system information fetcher
+ retch is a system information fetcher in the style of fastfetch and
+ neofetch. It runs hardware and system probes concurrently (GPU, display,
+ network, audio, Bluetooth, media and more) and renders themed output,
+ including graphical distribution logos via the Kitty, iTerm2 and Sixel
+ protocols.
