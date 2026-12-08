@@ -1,0 +1,3 @@
+# retch counts installed Debian/Ubuntu packages by listing /var/lib/dpkg/info/*.list
+# read-only to avoid spawning dpkg-query on every invocation.
+retch: uses-dpkg-database-directly *usr/bin/retch*
