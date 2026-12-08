@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796348557953,
+  "lastUpdate": 1796762728676,
   "repoUrl": "https://github.com/l1a/retch",
   "entries": {
     "Local - Linux x64 (real hardware)": [
@@ -3240,6 +3240,78 @@ window.BENCHMARK_DATA = {
             "unit": "ns",
             "value": 734823150.3999999,
             "extra": "v0.28.3; AC"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "634380+l1a@users.noreply.github.com",
+            "name": "Ken Tobias",
+            "username": "l1a"
+          },
+          "committer": {
+            "email": "634380+l1a@users.noreply.github.com",
+            "name": "Ken Tobias",
+            "username": "l1a"
+          },
+          "distinct": true,
+          "id": "1cc6de803ac6fe40c7f4e15c3285b744e14cd20c",
+          "message": "Add RPM and DEB GitHub Release packages (#368)\n\n* Add RPM and DEB GitHub Release packages\n\nBump retch-cli to 0.28.4 and build distro-agnostic .rpm (AlmaLinux 9) and .deb (Ubuntu 22.04) GitHub Release artifacts via packaging.yml and release.yml.\n\n- Stage retch binary, docs/retch.1, bash/zsh/fish/nushell completions, hicolor icons, README.md, licenses/DEP-5 copyright, and Lintian override\n- Document intentional read-only /var/lib/dpkg/info counting via /usr/share/lintian/overrides/retch\n- Verify RPM with rpmlint and Fedora SELinux matchpathcon, and DEB with lintian and apt-get install\n- Update packaging specs, metadata checks, Justfile gates, NOTES.md, and docs\n\nAssisted-By: Gemini 4 Neon\n\n* Update serde_json to 1.0.157 for audit\n\nPatch RUSTSEC-2026-0649, RUSTSEC-2026-0650, and RUSTSEC-2026-0659 by updating serde_json from 1.0.154 to 1.0.157 in Cargo.lock.\n\nAssisted-By: Gemini 4 Neon",
+          "timestamp": "2026-12-08T12:44:47-08:00",
+          "tree_id": "77d38013f9e93005ef743c2aa500731f04a9f73b",
+          "url": "https://github.com/l1a/retch/commit/1cc6de803ac6fe40c7f4e15c3285b744e14cd20c"
+        },
+        "date": 1796762728676,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "CLI execution - retch",
+            "unit": "ns",
+            "value": 2488922.0,
+            "extra": "v0.28.4; AC"
+          },
+          {
+            "name": "CLI execution - fastfetch (default)",
+            "unit": "ns",
+            "value": 12047364.3,
+            "extra": "v0.28.4; AC"
+          },
+          {
+            "name": "CLI execution - retch --short",
+            "unit": "ns",
+            "value": 1439096.9999999998,
+            "extra": "v0.28.4; AC"
+          },
+          {
+            "name": "CLI execution - fastfetch (short)",
+            "unit": "ns",
+            "value": 1513208.8,
+            "extra": "v0.28.4; AC"
+          },
+          {
+            "name": "CLI execution - retch --long",
+            "unit": "ns",
+            "value": 237072570.6,
+            "extra": "v0.28.4; AC"
+          },
+          {
+            "name": "CLI execution - fastfetch (long)",
+            "unit": "ns",
+            "value": 626025117.0000001,
+            "extra": "v0.28.4; AC"
+          },
+          {
+            "name": "CLI execution - retch --full",
+            "unit": "ns",
+            "value": 390732344.1,
+            "extra": "v0.28.4; AC"
+          },
+          {
+            "name": "CLI execution - fastfetch (full)",
+            "unit": "ns",
+            "value": 736642744.0999999,
+            "extra": "v0.28.4; AC"
           }
         ]
       }
