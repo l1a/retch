@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796762728676,
+  "lastUpdate": 1796768355555,
   "repoUrl": "https://github.com/l1a/retch",
   "entries": {
     "Local - Linux x64 (real hardware)": [
@@ -3312,6 +3312,78 @@ window.BENCHMARK_DATA = {
             "unit": "ns",
             "value": 736642744.0999999,
             "extra": "v0.28.4; AC"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "634380+l1a@users.noreply.github.com",
+            "name": "Ken Tobias",
+            "username": "l1a"
+          },
+          "committer": {
+            "email": "634380+l1a@users.noreply.github.com",
+            "name": "Ken Tobias",
+            "username": "l1a"
+          },
+          "distinct": true,
+          "id": "1030f4f7bb4d8f37fa53eaffac8166cf3fe2c042",
+          "message": "Fix cross-platform build and test warnings (#369)\n\nEliminate Cargo manifest and cross-platform #[cfg(test)] / clippy warnings across Linux, macOS, and Windows builds.\n\n- Bump retch-cli to 0.28.5 and retch-sysinfo to 0.1.118; target-gate rusqlite and libc in crates/sysinfo/Cargo.toml\n- Gate Linux-only test helpers/imports in btrfs.rs, media.rs, and packages.rs\n- Fix 11 clippy --all-targets lints in crates/sysinfo tests and add --all-targets to Justfile, ci.yml, and AGENTS.md\n- Regenerate docs/retch.1, Cargo.lock, and NOTES.md Current State header\n\nAssisted-By: Gemini 4 Neon",
+          "timestamp": "2026-12-08T14:18:26-08:00",
+          "tree_id": "0b923e91c2429b995d1c86804b9ce6696b04eb60",
+          "url": "https://github.com/l1a/retch/commit/1030f4f7bb4d8f37fa53eaffac8166cf3fe2c042"
+        },
+        "date": 1796768355555,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "CLI execution - retch",
+            "unit": "ns",
+            "value": 2003250.2,
+            "extra": "v0.28.5; AC"
+          },
+          {
+            "name": "CLI execution - fastfetch (default)",
+            "unit": "ns",
+            "value": 6673735.2,
+            "extra": "v0.28.5; AC"
+          },
+          {
+            "name": "CLI execution - retch --short",
+            "unit": "ns",
+            "value": 1224268.5,
+            "extra": "v0.28.5; AC"
+          },
+          {
+            "name": "CLI execution - fastfetch (short)",
+            "unit": "ns",
+            "value": 1547852.9000000004,
+            "extra": "v0.28.5; AC"
+          },
+          {
+            "name": "CLI execution - retch --long",
+            "unit": "ns",
+            "value": 237190223.90000004,
+            "extra": "v0.28.5; AC"
+          },
+          {
+            "name": "CLI execution - fastfetch (long)",
+            "unit": "ns",
+            "value": 624911306.8000001,
+            "extra": "v0.28.5; AC"
+          },
+          {
+            "name": "CLI execution - retch --full",
+            "unit": "ns",
+            "value": 681011226.4000001,
+            "extra": "v0.28.5; AC"
+          },
+          {
+            "name": "CLI execution - fastfetch (full)",
+            "unit": "ns",
+            "value": 1394643999.1000004,
+            "extra": "v0.28.5; AC"
           }
         ]
       }
