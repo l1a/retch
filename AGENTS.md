@@ -42,7 +42,7 @@ Welcome! This file governs all AI assistants (`Claude`, `Gemini`, etc.) contribu
 | `~/.agents/docs/ops/rust-ci-packaging.md` | Debugging CI gates, AUR/COPR/Homebrew/Scoop publishing, or Claude Code Review internals |
 
 ## 2. Core Developer Guidelines
-- **Safety & Style:** Avoid `unsafe` unless required for OS FFI/syscalls (document every `unsafe` block with `// SAFETY:`); keep `rustfmt` and `clippy --workspace -- -D warnings` clean (`just check` also lints `-p retch-cli --no-default-features`).
+- **Safety & Style:** Avoid `unsafe` unless required for OS FFI/syscalls (document every `unsafe` block with `// SAFETY:`); keep `rustfmt` and `clippy --workspace --all-targets -- -D warnings` clean (`just check` also lints `-p retch-cli --no-default-features --all-targets`).
 - **Architecture:** Split every detector into a **pure parsing/formatting helper** (unit-tested with captured real fixtures) + thin I/O wrapper (`crates/sysinfo`).
 - **Docs & Tests:** Document `pub` items with `///` (and explain *why* in non-obvious code); add unit/regression tests for every new function/fix and integration tests for new CLI flags/config keys.
 - **Command efficiency:** Prefer `cargo test --workspace` during iteration and `just check` once before staging (both build).

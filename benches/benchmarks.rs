@@ -16,9 +16,11 @@ use retch_sysinfo::audio;
 #[cfg(target_os = "macos")]
 use retch_sysinfo::camera;
 use retch_sysinfo::display;
+#[cfg(not(target_os = "windows"))]
+use retch_sysinfo::fetch::detect_cpu_cache;
 #[cfg(target_os = "linux")]
 use retch_sysinfo::fetch::detect_cpu_freq_range;
-use retch_sysinfo::fetch::{detect_cpu_cache, format_cpu_cores};
+use retch_sysinfo::fetch::format_cpu_cores;
 #[cfg(target_os = "macos")]
 use retch_sysinfo::gamepad;
 use retch_sysinfo::network;
