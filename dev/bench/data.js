@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796769667842,
+  "lastUpdate": 1796769668168,
   "repoUrl": "https://github.com/l1a/retch",
   "entries": {
     "Local - Linux x64 (real hardware)": [
@@ -36003,6 +36003,118 @@ window.BENCHMARK_DATA = {
           {
             "name": "systeminfo__collect",
             "value": 267405170,
+            "unit": "ns"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "634380+l1a@users.noreply.github.com",
+            "name": "Ken Tobias",
+            "username": "l1a"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "1030f4f7bb4d8f37fa53eaffac8166cf3fe2c042",
+          "message": "Fix cross-platform build and test warnings (#369)\n\nEliminate Cargo manifest and cross-platform #[cfg(test)] / clippy warnings across Linux, macOS, and Windows builds.\n\n- Bump retch-cli to 0.28.5 and retch-sysinfo to 0.1.118; target-gate rusqlite and libc in crates/sysinfo/Cargo.toml\n- Gate Linux-only test helpers/imports in btrfs.rs, media.rs, and packages.rs\n- Fix 11 clippy --all-targets lints in crates/sysinfo tests and add --all-targets to Justfile, ci.yml, and AGENTS.md\n- Regenerate docs/retch.1, Cargo.lock, and NOTES.md Current State header\n\nAssisted-By: Gemini 4 Neon",
+          "timestamp": "2026-12-08T14:18:26-08:00",
+          "tree_id": "0b923e91c2429b995d1c86804b9ce6696b04eb60",
+          "url": "https://github.com/l1a/retch/commit/1030f4f7bb4d8f37fa53eaffac8166cf3fe2c042"
+        },
+        "date": 1796769668109,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "CLI execution - fastfetch (default)",
+            "value": 31272000.000000007,
+            "unit": "ns",
+            "extra": "v0.28.5"
+          },
+          {
+            "name": "CLI execution - fastfetch (full)",
+            "value": 2382780950.0000005,
+            "unit": "ns",
+            "extra": "v0.28.5"
+          },
+          {
+            "name": "CLI execution - fastfetch (long)",
+            "value": 1331299530.0000002,
+            "unit": "ns",
+            "extra": "v0.28.5"
+          },
+          {
+            "name": "CLI execution - fastfetch (short)",
+            "value": 16161220,
+            "unit": "ns",
+            "extra": "v0.28.5"
+          },
+          {
+            "name": "CLI execution - retch",
+            "value": 18659250.000000004,
+            "unit": "ns",
+            "extra": "v0.28.5"
+          },
+          {
+            "name": "CLI execution - retch --full",
+            "value": 342000130,
+            "unit": "ns",
+            "extra": "v0.28.5"
+          },
+          {
+            "name": "CLI execution - retch --long",
+            "value": 264446990.00000006,
+            "unit": "ns",
+            "extra": "v0.28.5"
+          },
+          {
+            "name": "CLI execution - retch --short",
+            "value": 16840160,
+            "unit": "ns",
+            "extra": "v0.28.5"
+          },
+          {
+            "name": "display__parse_monitor_name_from_edid",
+            "value": 232.08550619367423,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_refresh_rate_from_edid",
+            "value": 3.894996508403871,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_serial_number_from_edid",
+            "value": 151.81326933462012,
+            "unit": "ns"
+          },
+          {
+            "name": "fetch__format_cpu_cores",
+            "value": 976.7416360926552,
+            "unit": "ns"
+          },
+          {
+            "name": "gpu__detect_gpus",
+            "value": 31673.007935623733,
+            "unit": "ns"
+          },
+          {
+            "name": "network__parse_iw_link_output",
+            "value": 567.0380140483587,
+            "unit": "ns"
+          },
+          {
+            "name": "network__parse_netsh_output",
+            "value": 625.0081072086289,
+            "unit": "ns"
+          },
+          {
+            "name": "systeminfo__collect",
+            "value": 297880070,
             "unit": "ns"
           }
         ]
