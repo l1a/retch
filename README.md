@@ -89,7 +89,7 @@ Licensed **GPL-3.0-or-later**.
 
 ### Prebuilt `.rpm` and `.deb` packages (GitHub Releases)
 
-Prebuilt `.rpm` packages (built on AlmaLinux 9, glibc 2.34+, `x86_64` and `aarch64`) and `.deb` packages (built on Ubuntu 22.04, glibc 2.35+, `amd64` and `arm64`) are attached to [GitHub Releases](https://github.com/l1a/retch/releases):
+Prebuilt `.rpm` packages (built on AlmaLinux 9, glibc 2.34+, `x86_64` and `aarch64`) and `.deb` packages (built on Ubuntu 22.04, glibc 2.35+, `amd64` and `arm64`) are attached to [GitHub Releases](https://github.com/l1a/retch/releases), accompanied by `SHA256SUMS`:
 
 ```sh
 # Fedora, RHEL 9+, AlmaLinux, Rocky Linux
