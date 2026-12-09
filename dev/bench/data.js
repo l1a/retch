@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796769668658,
+  "lastUpdate": 1796780798159,
   "repoUrl": "https://github.com/l1a/retch",
   "entries": {
     "Local - Linux x64 (real hardware)": [
@@ -3384,6 +3384,78 @@ window.BENCHMARK_DATA = {
             "unit": "ns",
             "value": 1394643999.1000004,
             "extra": "v0.28.5; AC"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "634380+l1a@users.noreply.github.com",
+            "name": "Ken Tobias",
+            "username": "l1a"
+          },
+          "committer": {
+            "email": "634380+l1a@users.noreply.github.com",
+            "name": "Ken Tobias",
+            "username": "l1a"
+          },
+          "distinct": true,
+          "id": "6aa44d0b874d236657e98fb4e9142c03406382b1",
+          "message": "Update serde, sysinfo, and actions (0.28.6) (#372)\n\nUpdate yanked serde/serde_core/serde_derive 1.0.229 -> 1.0.230 in\nCargo.lock, fold Dependabot #370 (sysinfo 0.40.4 -> 0.40.5) and #371\n(anthropics/claude-code-action and softprops/action-gh-release pins),\nbump retch-cli to 0.28.6, update NOTES.md state, and regenerate\ndocs/retch.1.\n\nAssisted-By: Gemini 4 Neon",
+          "timestamp": "2026-12-08T17:46:01-08:00",
+          "tree_id": "9ea656a948cd765ab470994fd880862f46de37ab",
+          "url": "https://github.com/l1a/retch/commit/6aa44d0b874d236657e98fb4e9142c03406382b1"
+        },
+        "date": 1796780798159,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "CLI execution - retch",
+            "unit": "ns",
+            "value": 2153990.5000000005,
+            "extra": "v0.28.6; AC"
+          },
+          {
+            "name": "CLI execution - fastfetch (default)",
+            "unit": "ns",
+            "value": 7744179.9,
+            "extra": "v0.28.6; AC"
+          },
+          {
+            "name": "CLI execution - retch --short",
+            "unit": "ns",
+            "value": 1530066.7000000004,
+            "extra": "v0.28.6; AC"
+          },
+          {
+            "name": "CLI execution - fastfetch (short)",
+            "unit": "ns",
+            "value": 1469592.7,
+            "extra": "v0.28.6; AC"
+          },
+          {
+            "name": "CLI execution - retch --long",
+            "unit": "ns",
+            "value": 231637574.49999997,
+            "extra": "v0.28.6; AC"
+          },
+          {
+            "name": "CLI execution - fastfetch (long)",
+            "unit": "ns",
+            "value": 622924740.9000001,
+            "extra": "v0.28.6; AC"
+          },
+          {
+            "name": "CLI execution - retch --full",
+            "unit": "ns",
+            "value": 360690921.7,
+            "extra": "v0.28.6; AC"
+          },
+          {
+            "name": "CLI execution - fastfetch (full)",
+            "unit": "ns",
+            "value": 734969626.9,
+            "extra": "v0.28.6; AC"
           }
         ]
       }
