@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796780798159,
+  "lastUpdate": 1796790721802,
   "repoUrl": "https://github.com/l1a/retch",
   "entries": {
     "Local - Linux x64 (real hardware)": [
@@ -3456,6 +3456,78 @@ window.BENCHMARK_DATA = {
             "unit": "ns",
             "value": 734969626.9,
             "extra": "v0.28.6; AC"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "634380+l1a@users.noreply.github.com",
+            "name": "Ken Tobias",
+            "username": "l1a"
+          },
+          "committer": {
+            "email": "634380+l1a@users.noreply.github.com",
+            "name": "Ken Tobias",
+            "username": "l1a"
+          },
+          "distinct": true,
+          "id": "19fb5deeb601122a23753781948819351c4b542b",
+          "message": "Add SHA256SUMS to GitHub Releases (0.28.7) (#374)\n\nGenerate and upload SHA256SUMS alongside all GitHub Release assets\nin release.yml, document it in README.md and docs/RELEASE.md, bump\nretch-cli to 0.28.7, update NOTES.md state, and regenerate docs/retch.1.\n\nAssisted-By: Gemini 4 Neon",
+          "timestamp": "2026-12-08T20:31:26-08:00",
+          "tree_id": "37392e9dc5fabd2e9f6ebdc1c5a7f65d956c7f21",
+          "url": "https://github.com/l1a/retch/commit/19fb5deeb601122a23753781948819351c4b542b"
+        },
+        "date": 1796790721802,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "CLI execution - retch",
+            "unit": "ns",
+            "value": 2973796.7000000007,
+            "extra": "v0.28.7; battery"
+          },
+          {
+            "name": "CLI execution - fastfetch (default)",
+            "unit": "ns",
+            "value": 10792543.200000001,
+            "extra": "v0.28.7; battery"
+          },
+          {
+            "name": "CLI execution - retch --short",
+            "unit": "ns",
+            "value": 2223084.0,
+            "extra": "v0.28.7; battery"
+          },
+          {
+            "name": "CLI execution - fastfetch (short)",
+            "unit": "ns",
+            "value": 2641276.9000000004,
+            "extra": "v0.28.7; battery"
+          },
+          {
+            "name": "CLI execution - retch --long",
+            "unit": "ns",
+            "value": 254846480.3,
+            "extra": "v0.28.7; battery"
+          },
+          {
+            "name": "CLI execution - fastfetch (long)",
+            "unit": "ns",
+            "value": 632952212.7,
+            "extra": "v0.28.7; battery"
+          },
+          {
+            "name": "CLI execution - retch --full",
+            "unit": "ns",
+            "value": 370878826.00000006,
+            "extra": "v0.28.7; battery"
+          },
+          {
+            "name": "CLI execution - fastfetch (full)",
+            "unit": "ns",
+            "value": 755998793.2,
+            "extra": "v0.28.7; battery"
           }
         ]
       }
