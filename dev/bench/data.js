@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796790721802,
+  "lastUpdate": 1796882432458,
   "repoUrl": "https://github.com/l1a/retch",
   "entries": {
     "Local - Linux x64 (real hardware)": [
@@ -3528,6 +3528,78 @@ window.BENCHMARK_DATA = {
             "unit": "ns",
             "value": 755998793.2,
             "extra": "v0.28.7; battery"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "634380+l1a@users.noreply.github.com",
+            "name": "Ken Tobias",
+            "username": "l1a"
+          },
+          "committer": {
+            "email": "634380+l1a@users.noreply.github.com",
+            "name": "Ken Tobias",
+            "username": "l1a"
+          },
+          "distinct": true,
+          "id": "8f13f877982625fd2b9bc3823b5037da0491b65c",
+          "message": "Fix crates.io README banner logo URLs (0.28.8) (#375)\n\ncrates.io rewrites relative <img src> paths in README.md to GitHub\nraw/HEAD URLs, but leaves <source srcset> inside <picture> relative,\ncausing browsers to request /crates/assets/... and hit 404s.\n\n- Replace relative <picture> source/img URLs in README.md with\n  raw.githubusercontent.com main URLs\n- Guard README.md HTML srcset attributes in scripts/metadata_check.py\n- Bump retch-cli to 0.28.8, refresh Cargo.lock, regenerate docs/retch.1,\n  and update NOTES.md\n\nAssisted-By: Gemini 4 Neon",
+          "timestamp": "2026-12-09T21:59:57-08:00",
+          "tree_id": "1a95ba7eb40eff8ee501d978d0ed6307e894ce8f",
+          "url": "https://github.com/l1a/retch/commit/8f13f877982625fd2b9bc3823b5037da0491b65c"
+        },
+        "date": 1796882432458,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "CLI execution - retch",
+            "unit": "ns",
+            "value": 2518267.9999999995,
+            "extra": "v0.28.8; AC"
+          },
+          {
+            "name": "CLI execution - fastfetch (default)",
+            "unit": "ns",
+            "value": 7170345.4,
+            "extra": "v0.28.8; AC"
+          },
+          {
+            "name": "CLI execution - retch --short",
+            "unit": "ns",
+            "value": 1350291.4000000001,
+            "extra": "v0.28.8; AC"
+          },
+          {
+            "name": "CLI execution - fastfetch (short)",
+            "unit": "ns",
+            "value": 1445266.8,
+            "extra": "v0.28.8; AC"
+          },
+          {
+            "name": "CLI execution - retch --long",
+            "unit": "ns",
+            "value": 232883707.89999998,
+            "extra": "v0.28.8; AC"
+          },
+          {
+            "name": "CLI execution - fastfetch (long)",
+            "unit": "ns",
+            "value": 623235227.1000001,
+            "extra": "v0.28.8; AC"
+          },
+          {
+            "name": "CLI execution - retch --full",
+            "unit": "ns",
+            "value": 388744803.3,
+            "extra": "v0.28.8; AC"
+          },
+          {
+            "name": "CLI execution - fastfetch (full)",
+            "unit": "ns",
+            "value": 733365381.6,
+            "extra": "v0.28.8; AC"
           }
         ]
       }
