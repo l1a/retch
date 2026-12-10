@@ -44,9 +44,9 @@ crates/sysinfo/                 ← retch-sysinfo crate (no clap dependency)
 
 ---
 
-## Current State (v0.28.7)
+## Current State (v0.28.8)
 
-`main` carries **`retch-cli` 0.28.7** / **`retch-sysinfo` 0.1.118** (newest released tag `v0.28.6`).
+`main` carries **`retch-cli` 0.28.8** / **`retch-sysinfo` 0.1.118** (newest released tag `v0.28.6`).
 
 Key enduring behaviours and architecture (see `git log` for per-release history):
 - **Cross-platform parity & native fast paths:** Fastfetch feature gap (§6) is closed across Linux, macOS, and Windows (aside from deliberate exclusions in §6a/§6c). Linux reads `/run/udev/data/+dmi:id` (`phys-mem`), `/run/udev/data/+pci:<slot>` (`gpu`), `/sys/bus/hdaudio` (`audio`), `/proc` directly (`proc_tree.rs`), and `EGL_PLATFORM_SURFACELESS_MESA` (`opengl`). macOS reads IOKit/CoreGraphics/CoreAudio/CoreWLAN/ObjC directly without `system_profiler`/`diskutil` on Apple Silicon. Windows reads `GetIfTable2` + `GetUnicastIpAddressTable`, SetupAPI (`keyboard`/`mouse`), `\\.\LCD`, `Tbsi_GetDeviceInfo`, SMBIOS Type 4 (`cpu-freq`), `RelationCache`, and Win32 Job Objects (`own_cpu_time`).
@@ -159,6 +159,7 @@ Diffing `sudo retch --full` against plain `retch --full` is apples-to-oranges (`
   - `post-merge` hook runs hyperfine and pushes to `gh-pages` on `git pull` (`GIT_NO_BENCH=1 git pull` skips it).
   - Never test `cargo` / `target/` on tmpfs scratchpads (OOM risk); use real disk.
   - Pre-v0.19.0 benchmark series are frozen at `gh-pages:dev/bench/archive/` (mode redefinition boundary).
+- **crates.io README `<picture>` banners:** `crates_io_markdown`'s `ammonia` rewriter rewrites relative `<img src>` URLs but leaves `<source srcset>` relative, so `README.md` `<picture>` banners must use absolute `https://` URLs (enforced by `scripts/metadata_check.py`).
 - **COPR token (`~/.config/copr`):** Expires **2027-02-27** — renew CLI token and GitHub repo secrets together.
 - **See `docs/RELEASE.md` & `~/.agents/docs/ops/rust-ci-packaging.md`** for full packaging, AUR, COPR, Homebrew, Scoop, and Claude Code Review details.
 
