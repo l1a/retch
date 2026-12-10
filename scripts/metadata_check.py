@@ -41,6 +41,9 @@ All offline, deterministic and free:
        repo-relative file links in the rest of `README.md` to `blob/HEAD/...`).
      - `crates/sysinfo/src/lib.rs` includes `../README.md` via `#![doc = include_str!(...)]`
        so `docs.rs` and `crates/sysinfo/README.md` are one text.
+  7. HTML `srcset` attributes in `README.md` (outside fenced code blocks and inline code spans)
+     must use absolute `https://` URLs (`crates_io_markdown` / `ammonia` rewrites `<img src>`
+     but leaves `<source srcset>` relative, breaking `<picture>` banners on crates.io).
 
 Files are read as BYTES and decoded, not with `read_text()`: universal-newline decoding turns
 CRLF into LF on the way in, which would make the CR check in (5) a check that cannot fail.
@@ -61,6 +64,7 @@ import shutil
 import subprocess
 import sys
 import tomllib
+from html.parser import HTMLParser
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
@@ -190,6 +194,114 @@ def check_copr_markdown(
     return problems
 
 
+INLINE_CODE_RE = re.compile(r"(`+)(?!`)[^\n]*?(?<!`)\1(?!`)")
+FENCE_OPEN_RE = re.compile(r"^[ \t]*(`{3,}|~{3,})(.*)$")
+
+
+def _strip_markdown_code(text: str) -> str:
+    """Blank out fenced code blocks and inline code spans while preserving line numbers."""
+    out_lines: list[str] = []
+    fence_char: str | None = None
+    fence_len = 0
+
+    for line in text.split("\n"):
+        stripped_cr = line.rstrip("\r")
+        if fence_char is not None:
+            out_lines.append("")
+            if re.match(rf"^[ \t]*{re.escape(fence_char)}{{{fence_len},}}[ \t]*$", stripped_cr):
+                fence_char = None
+                fence_len = 0
+            continue
+
+        fence_match = FENCE_OPEN_RE.match(stripped_cr)
+        if fence_match:
+            marker, info = fence_match.group(1), fence_match.group(2)
+            # In CommonMark, backtick fence info strings cannot contain backticks;
+            # lines like ```inline``` are inline code spans on a paragraph line.
+            if marker[0] == "~" or "`" not in info:
+                fence_char = marker[0]
+                fence_len = len(marker)
+                out_lines.append("")
+                continue
+
+        out_lines.append(INLINE_CODE_RE.sub(lambda m: " " * len(m.group(0)), line))
+
+    return "\n".join(out_lines)
+
+
+def _iter_srcset_urls(value: str) -> list[str]:
+    """Parse candidate URLs from an HTML srcset attribute per WHATWG srcset rules."""
+    urls: list[str] = []
+    n = len(value)
+    pos = 0
+
+    while pos < n:
+        while pos < n and (value[pos].isspace() or value[pos] == ","):
+            pos += 1
+        if pos >= n:
+            break
+
+        start = pos
+        while pos < n and not value[pos].isspace():
+            pos += 1
+        token = value[start:pos]
+
+        if token.endswith(","):
+            urls.append(token.rstrip(","))
+            continue
+
+        urls.append(token)
+        while pos < n and value[pos].isspace():
+            pos += 1
+
+        paren_depth = 0
+        while pos < n:
+            ch = value[pos]
+            if ch == "(":
+                paren_depth += 1
+            elif ch == ")" and paren_depth > 0:
+                paren_depth -= 1
+            elif ch == "," and paren_depth == 0:
+                pos += 1
+                break
+            pos += 1
+
+    return urls
+
+
+class _SrcsetParser(HTMLParser):
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.findings: list[tuple[int, str, str]] = []
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        lineno = self.getpos()[0]
+        for name, value in attrs:
+            if name.lower() == "srcset":
+                self.findings.append((lineno, tag, "" if value is None else value))
+
+
+def check_readme_srcset(text: str, label: str = "README.md") -> list[str]:
+    """Verify HTML srcset attributes outside Markdown code use absolute https:// URLs."""
+    problems: list[str] = []
+    parser = _SrcsetParser()
+    parser.feed(_strip_markdown_code(text))
+    parser.close()
+
+    for lineno, tag, value in parser.findings:
+        urls = _iter_srcset_urls(value)
+        if not urls:
+            problems.append(f"{label} line {lineno} <{tag}> has an empty srcset attribute")
+            continue
+        for url in urls:
+            if not url.startswith("https://"):
+                problems.append(
+                    f"{label} line {lineno} <{tag}> srcset uses {url!r}, not an absolute "
+                    f"https:// URL (crates.io does not rewrite relative srcset URLs)"
+                )
+    return problems
+
+
 def check_channels(meta: dict, texts: dict[str, str]) -> list[str]:
     """Return a list of problems; empty means every channel agrees with metadata.toml."""
     problems: list[str] = []
@@ -314,6 +426,7 @@ def check_channels(meta: dict, texts: dict[str, str]) -> list[str]:
             f"crates/sysinfo/src/lib.rs is missing `{SYSINFO_README_DOC}` "
             f"(keeps docs.rs and crates/sysinfo/README.md as one text)"
         )
+    problems.extend(check_readme_srcset(texts["readme"], "README.md"))
     return problems
 
 
@@ -418,11 +531,22 @@ _TEXTS = {
     "scoop": '{\n  "description": "A fast thing written in Rust",\n  "license": "GPL-3.0-or-later"\n}\n',
     "winget_locale": "ShortDescription: A fast thing written in Rust\nLicense: GPL-3.0-or-later\n",
     "readme": (
+        '<p align="center">\n'
+        "  <picture>\n"
+        '    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/l1a/retch/main/assets/brand/retch-banner-dark.svg" />\n'
+        '    <source media="(prefers-color-scheme: light)" srcset="https://example.com/w_500,c_fill/banner.svg 2x" />\n'
+        '    <img alt="retch" src="https://raw.githubusercontent.com/l1a/retch/main/assets/brand/retch-banner-dark.svg" width="520" />\n'
+        "  </picture>\n"
+        "</p>\n\n"
         "# retch\n\n"
         "<!-- BEGIN copr-description -->\n"
         + _COPR_DESC_FIXTURE
         + "<!-- END copr-description -->\n\n"
         "See [docs](docs/retch.md) outside the COPR block.\n"
+        'Inline example `<source srcset="assets/inline.svg" />`.\n\n'
+        "```html\n"
+        '<source srcset="assets/example.svg" />\n'
+        "```\n"
     ),
     "sysinfo_lib": '#![doc = include_str!("../README.md")]\npub mod fetch;\n',
     "copr_description": _COPR_DESC_FIXTURE,
@@ -524,6 +648,33 @@ def _self_test() -> int:
         '#![doc = include_str!("../README.md")]',
         "//! manual crate docs",
         "crates/sysinfo/src/lib.rs is missing",
+    )
+
+    for bad_srcset_label, bad_srcset, needle in [
+        ("relative srcset detected", "assets/brand/retch-banner-dark.svg", "srcset uses 'assets/brand/retch-banner-dark.svg'"),
+        ("root-relative srcset detected", "/assets/brand/retch-banner-dark.svg", "srcset uses '/assets/brand/retch-banner-dark.svg'"),
+        ("plain http srcset detected", "http://example.com/banner.svg", "srcset uses 'http://example.com/banner.svg'"),
+        ("multi-candidate relative srcset detected", "https://example.com/a.svg 1x, assets/b.svg 2x", "srcset uses 'assets/b.svg'"),
+        ("comma-delimited relative srcset detected", "https://example.com/a.svg, assets/b.svg", "srcset uses 'assets/b.svg'"),
+        ("paren descriptor relative srcset detected", "https://example.com/a.svg (min-width: 1px, max-width: 2px), assets/b.svg", "srcset uses 'assets/b.svg'"),
+        ("empty srcset detected", "", "empty srcset attribute"),
+    ]:
+        expect_problem(
+            bad_srcset_label,
+            "readme",
+            'srcset="https://raw.githubusercontent.com/l1a/retch/main/assets/brand/retch-banner-dark.svg"',
+            f'srcset="{bad_srcset}"',
+            needle,
+        )
+
+    line_probs = check_readme_srcset(
+        "```html\n<source srcset=\"assets/fenced.svg\" />\n```\n<source srcset=\"assets/after.svg\" />\n",
+        "README.md",
+    )
+    check(
+        "srcset check preserves line numbers across fenced code",
+        len(line_probs) == 1 and "README.md line 4 <source>" in line_probs[0],
+        f"got {line_probs}",
     )
 
     # A missing field is reported, not treated as agreement.
