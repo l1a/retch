@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796882432458,
+  "lastUpdate": 1797012371423,
   "repoUrl": "https://github.com/l1a/retch",
   "entries": {
     "Local - Linux x64 (real hardware)": [
@@ -3600,6 +3600,78 @@ window.BENCHMARK_DATA = {
             "unit": "ns",
             "value": 733365381.6,
             "extra": "v0.28.8; AC"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "634380+l1a@users.noreply.github.com",
+            "name": "Ken Tobias",
+            "username": "l1a"
+          },
+          "committer": {
+            "email": "634380+l1a@users.noreply.github.com",
+            "name": "Ken Tobias",
+            "username": "l1a"
+          },
+          "distinct": true,
+          "id": "7675e609447c7c468b8dd4a1f8b627322938856d",
+          "message": "Bump claude-code-action to 1.0.296 (0.28.9) (#376)\n\nFold Dependabot #373 by updating anthropics/claude-code-action from\n1.0.295 (55f40d5a) to 1.0.296 (d305b0f2) in\n.github/workflows/claude-code-review.yml and\n.github/workflows/claude.yml, bumping retch-cli to 0.28.9, updating\nNOTES.md state, and regenerating docs/retch.1.\n\nAssisted-By: Gemini 4 Neon",
+          "timestamp": "2026-12-11T10:05:34-08:00",
+          "tree_id": "b9d7ccc85bba25972a2b5d5ef7b8af70f0e6d49e",
+          "url": "https://github.com/l1a/retch/commit/7675e609447c7c468b8dd4a1f8b627322938856d"
+        },
+        "date": 1797012371423,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "CLI execution - retch",
+            "unit": "ns",
+            "value": 2303493.2,
+            "extra": "v0.28.9; AC"
+          },
+          {
+            "name": "CLI execution - fastfetch (default)",
+            "unit": "ns",
+            "value": 8279478.900000001,
+            "extra": "v0.28.9; AC"
+          },
+          {
+            "name": "CLI execution - retch --short",
+            "unit": "ns",
+            "value": 1673989.5999999996,
+            "extra": "v0.28.9; AC"
+          },
+          {
+            "name": "CLI execution - fastfetch (short)",
+            "unit": "ns",
+            "value": 1494683.3000000003,
+            "extra": "v0.28.9; AC"
+          },
+          {
+            "name": "CLI execution - retch --long",
+            "unit": "ns",
+            "value": 235279803.79999998,
+            "extra": "v0.28.9; AC"
+          },
+          {
+            "name": "CLI execution - fastfetch (long)",
+            "unit": "ns",
+            "value": 623851164.2,
+            "extra": "v0.28.9; AC"
+          },
+          {
+            "name": "CLI execution - retch --full",
+            "unit": "ns",
+            "value": 369308772.3,
+            "extra": "v0.28.9; AC"
+          },
+          {
+            "name": "CLI execution - fastfetch (full)",
+            "unit": "ns",
+            "value": 948803921.5999999,
+            "extra": "v0.28.9; AC"
           }
         ]
       }
