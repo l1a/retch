@@ -1874,7 +1874,16 @@ pub fn render_frame(
     let mut active_logo = ActiveLogo::None;
 
     if show_logo {
-        let distro_hint = _config.logo.clone().or_else(logo::detect_distro);
+        let distro_candidates: Vec<String> = if let Some(forced) = _config
+            .logo
+            .as_deref()
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+        {
+            vec![forced.to_string()]
+        } else {
+            logo::detect_distro_candidates()
+        };
         let custom_logo_path = _config
             .logo_path
             .as_deref()
@@ -1889,13 +1898,38 @@ pub fn render_frame(
         {
             active_logo = ActiveLogo::Lines(logo::load_custom_ascii_logo(path)?);
         } else if want_ascii {
-            active_logo = ActiveLogo::Lines(logo::get_distro_logo_lines(distro_hint.as_deref()));
-        } else {
-            let candidate_image_bytes: Option<Vec<u8>> = if let Some(path) =
-                custom_logo_path.as_deref()
+            if let logo::ResolvedLogo::Ascii(lines) =
+                logo::resolve_distro_logo(&distro_candidates, true, false)
             {
-                Some(logo::load_custom_image_logo(path)?)
+                active_logo = ActiveLogo::Lines(lines);
+            }
+        } else {
+            let want_chafa = _config.chafa.unwrap_or(false) || cli.chafa_logo;
+
+            #[cfg(feature = "graphics")]
+            let (can_kitty, can_iterm2, can_sixel) = if want_chafa {
+                (false, false, false)
             } else {
+                let kitty = logo::supports_kitty();
+                let iterm2 = !kitty && logo::supports_iterm2();
+                let sixel = !kitty && !iterm2 && logo::supports_sixel();
+                (kitty, iterm2, sixel)
+            };
+            #[cfg(feature = "graphics")]
+            let has_native_image = can_kitty || can_iterm2 || can_sixel;
+            #[cfg(not(feature = "graphics"))]
+            let has_native_image = false;
+
+            let can_chafa = if want_chafa || !has_native_image {
+                use_color && logo::chafa_available()
+            } else {
+                false
+            };
+            let can_render_image = has_native_image || can_chafa;
+
+            let resolved = if let Some(path) = custom_logo_path.as_deref() {
+                logo::ResolvedLogo::Image(logo::load_custom_image_logo(path)?)
+            } else if can_render_image {
                 let user_logo_bytes = dirs::config_dir()
                     .map(|dir| dir.join("retch").join("logo.png"))
                     .filter(|p| p.is_file())
@@ -1903,59 +1937,51 @@ pub fn render_frame(
                         logo::read_bounded_bytes(&p, logo::MAX_USER_IMAGE_LOGO_BYTES, "user logo")
                             .ok()
                     });
-                user_logo_bytes.or_else(|| {
-                    distro_hint
-                        .as_deref()
-                        .and_then(|d| logo::get_embedded_logo(Some(d)))
-                        .map(|b| b.to_vec())
-                })
-            };
-
-            if _config.chafa.unwrap_or(false) || cli.chafa_logo {
-                // Chafa art is drawn *with* colour; stripped, it is noise. Without colour an
-                // explicit chafa request gets the plain ASCII logo instead.
-                if use_color && logo::chafa_available() {
-                    if let Some(lines) = candidate_image_bytes
-                        .as_deref()
-                        .and_then(logo::get_chafa_logo_lines_from_bytes)
-                    {
-                        active_logo = ActiveLogo::Lines(lines);
-                    }
-                }
-                if matches!(active_logo, ActiveLogo::None) {
-                    active_logo =
-                        ActiveLogo::Lines(logo::get_distro_logo_lines(distro_hint.as_deref()));
+                match user_logo_bytes {
+                    Some(bytes) => logo::ResolvedLogo::Image(bytes),
+                    None => logo::resolve_distro_logo(&distro_candidates, false, true),
                 }
             } else {
-                #[cfg(feature = "graphics")]
-                if let Some(bytes) = candidate_image_bytes.as_deref() {
-                    if logo::supports_kitty() {
-                        let (cols, rows) = graphical_logo_cells(bytes);
-                        active_logo = ActiveLogo::Kitty(bytes.to_vec(), cols, rows);
-                    } else if logo::supports_iterm2() {
-                        let (cols, rows) = graphical_logo_cells(bytes);
-                        active_logo = ActiveLogo::Iterm2(bytes.to_vec(), cols, rows);
-                    } else if logo::supports_sixel() {
-                        let (cols, rows) = graphical_logo_cells(bytes);
-                        active_logo = ActiveLogo::Sixel(bytes.to_vec(), cols, rows);
-                    }
-                }
+                logo::resolve_distro_logo(&distro_candidates, false, false)
+            };
 
-                // Chafa — skipped without colour, for the reason given at the explicit branch.
-                // The image protocols above are not: a picture is not text colour.
-                if matches!(active_logo, ActiveLogo::None) && use_color && logo::chafa_available() {
-                    if let Some(lines) = candidate_image_bytes
-                        .as_deref()
-                        .and_then(logo::get_chafa_logo_lines_from_bytes)
-                    {
-                        active_logo = ActiveLogo::Lines(lines);
-                    }
+            match resolved {
+                logo::ResolvedLogo::Ascii(lines) => {
+                    active_logo = ActiveLogo::Lines(lines);
                 }
+                logo::ResolvedLogo::Image(bytes) => {
+                    if can_render_image && !bytes.is_empty() {
+                        #[cfg(feature = "graphics")]
+                        if !want_chafa && can_kitty {
+                            let (cols, rows) = graphical_logo_cells(&bytes);
+                            active_logo = ActiveLogo::Kitty(bytes, cols, rows);
+                        } else if !want_chafa && can_iterm2 {
+                            let (cols, rows) = graphical_logo_cells(&bytes);
+                            active_logo = ActiveLogo::Iterm2(bytes, cols, rows);
+                        } else if !want_chafa && can_sixel {
+                            let (cols, rows) = graphical_logo_cells(&bytes);
+                            active_logo = ActiveLogo::Sixel(bytes, cols, rows);
+                        } else if can_chafa {
+                            if let Some(lines) = logo::get_chafa_logo_lines_from_bytes(&bytes) {
+                                active_logo = ActiveLogo::Lines(lines);
+                            }
+                        }
 
-                // Fallback to ASCII lines
-                if matches!(active_logo, ActiveLogo::None) {
-                    active_logo =
-                        ActiveLogo::Lines(logo::get_distro_logo_lines(distro_hint.as_deref()));
+                        #[cfg(not(feature = "graphics"))]
+                        if can_chafa {
+                            if let Some(lines) = logo::get_chafa_logo_lines_from_bytes(&bytes) {
+                                active_logo = ActiveLogo::Lines(lines);
+                            }
+                        }
+                    }
+
+                    if matches!(active_logo, ActiveLogo::None) {
+                        if let logo::ResolvedLogo::Ascii(lines) =
+                            logo::resolve_distro_logo(&distro_candidates, true, false)
+                        {
+                            active_logo = ActiveLogo::Lines(lines);
+                        }
+                    }
                 }
             }
         }

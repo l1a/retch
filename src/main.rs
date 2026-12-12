@@ -100,11 +100,37 @@ fn main() -> anyhow::Result<()> {
     }
 
     if cli.list_distros {
+        let external = retch_cli::logo::discover_external_logos();
         println!("Known distros:");
         for (id, name) in retch_cli::logo::KNOWN_LOGOS {
-            println!("  {id} ({name})");
+            if let Some(ext) = external.get(*id) {
+                println!(
+                    "  {id} ({name}) [override: {}]",
+                    format_external_logo_paths(ext)
+                );
+            } else {
+                println!("  {id} ({name})");
+            }
         }
-        println!("  (others fall back to Tux)");
+        let custom: Vec<_> = external
+            .iter()
+            .filter(|(id, _)| !is_known_or_tux(id))
+            .collect();
+        if !custom.is_empty() {
+            println!();
+            println!("Custom logos (from data directories):");
+            for (id, ext) in custom {
+                println!("  {id} ({})", format_external_logo_paths(ext));
+            }
+        }
+        if let Some(tux_ext) = external.get("tux") {
+            println!(
+                "  (others fall back to Tux [override: {}])",
+                format_external_logo_paths(tux_ext)
+            );
+        } else {
+            println!("  (others fall back to Tux)");
+        }
         return Ok(());
     }
 
@@ -119,12 +145,21 @@ fn main() -> anyhow::Result<()> {
     if cli.print_logos {
         use retch_cli::logo;
 
+        let external = logo::discover_external_logos();
         println!("Available logos:\n");
 
         for &(id, name) in logo::KNOWN_LOGOS {
             println!("{}:", name);
             logo::print_distro_logo_with_ascii(Some(id), cli.ascii_logo, cli.chafa_logo);
             println!();
+        }
+
+        for id in external.keys() {
+            if !is_known_or_tux(id) {
+                println!("{id} (custom):");
+                logo::print_distro_logo_with_ascii(Some(id), cli.ascii_logo, cli.chafa_logo);
+                println!();
+            }
         }
 
         println!("(default fallback for unknown distros: Tux)");
@@ -229,6 +264,24 @@ fn main() -> anyhow::Result<()> {
     stdout.write_all(&bytes)?;
     stdout.flush()?;
     Ok(())
+}
+
+fn is_known_or_tux(id: &str) -> bool {
+    id == "tux"
+        || retch_cli::logo::KNOWN_LOGOS
+            .iter()
+            .any(|(known_id, _)| *known_id == id)
+}
+
+fn format_external_logo_paths(entry: &retch_cli::logo::ExternalLogoEntry) -> String {
+    let mut parts = Vec::new();
+    if let Some(img) = &entry.image {
+        parts.push(img.display().to_string());
+    }
+    if let Some(ascii) = &entry.ascii {
+        parts.push(ascii.display().to_string());
+    }
+    parts.join(", ")
 }
 
 fn collect_system_info(

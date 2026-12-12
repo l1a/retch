@@ -179,12 +179,12 @@ logos:
     echo "Converting SVGs to PNGs..."
     CONVERT_CMD="convert"
     if command -v magick >/dev/null 2>&1; then
-        CONVERT_CMD="magick convert"
+        CONVERT_CMD="magick"
     fi
     cd assets/logos
     for svg in *.svg; do
         png="${svg%.svg}.png"
-        $CONVERT_CMD -background none -resize 384x384 "$svg" "$png" 2>/dev/null || true
+        $CONVERT_CMD -background none -resize 384x384 "$svg" -strip -depth 8 -define png:compression-level=9 -define png:compression-filter=5 "$png" 2>/dev/null || true
         echo "  $svg -> $png"
     done
     echo "Logo conversion complete."

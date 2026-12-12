@@ -78,13 +78,13 @@ Licensed **GPL-3.0-or-later**.
   - **Graphical images**: Inline image rendering support via Kitty protocol, iTerm2, and Sixel.
   - **Unicode symbols fallback**: Graphical rendering using Chafa when full image protocols are unavailable.
   - **Auto-suppressed when piped**: Logo is never printed when stdout is not a terminal (e.g. `retch | bat` or `retch > file`), unless an ASCII logo is requested via `--ascii-logo` or an ASCII `--logo-path` (`.txt`/`.asc`/`.ansi`).
-  - **Custom logos & placement**: Load your own PNG/image or ASCII `.txt` logo with `--logo-path` (`logo_path`) and place it `right` (default), `left`, or `top` with `--logo-position` (`logo_position`).
+  - **Custom logos & placement**: Load your own PNG/image or ASCII `.txt` logo with `--logo-path` (`logo_path`), drop per-distro overrides or new distro logos (`<id>.png`/`.txt`) in `$XDG_DATA_HOME/retch/logos/` (or system XDG / platform data dirs) for automatic detection and `--logo <NAME>`, and place it `right` (default), `left`, or `top` with `--logo-position` (`logo_position`).
   - **Interactive CLI tools**: Command flags like `--ascii-logo`, `--chafa-logo`, `--no-logo`, `--logo <NAME>` (28 built-in logos, including `retch`), `--logo-path <PATH>`, `--logo-position <POSITION>`, `--bars`, `--print-logos`, and `--list-distros`.
 - **Flexible Theming**:
   - 16 built-in themes (`neutral`, `dark`, `light`, Catppuccin Latte/Frappé/Macchiato/Mocha, Solarized Light/Dark, Nord, Dracula, Gruvbox Dark/Light, Tokyo Night, Rosé Pine, Everforest) plus automatic dark/light preference detection (`--theme auto`).
   - Full hex code (`#RRGGBB`) color support for custom theme creation.
   - **Alternate output & streaming**: `--json` (pretty JSON), `--format jsonl` (compact single-line JSON / NDJSON), `--markdown` / `--format markdown` (sanitized GFM bug-report tables), and `--sections` (group fields under themed section headers). Unknown CLI field flags and `config.toml` keys emit non-fatal stderr *"did you mean …?"* suggestions instead of failing silently.
-  - **Synchronized `--watch` updates**: Caches static hardware and network fields (`weather`, `public-ip`) across ticks, buffers full frames before drawing with DEC Mode 2026 synchronized updates (flicker-free in text, Markdown, and Kitty/iTerm2/Sixel terminals), and streams compact NDJSON lines when paired with `--json` or `--format jsonl`.
+  - **Synchronized `--watch` updates**: Defaults bare `--watch` to a curated 17-field live telemetry set (`host`, `os`, `uptime`, `datetime`, `cpu-usage`, `cpu-freq`, `gpu-usage`, `battery`, `power-profile`, `memory`, `swap`, `procs`, `load`, `top`, `disk-io`, `temp`, `net-io`), caches static hardware and network fields (`weather`, `public-ip`) across ticks, buffers full frames before drawing with DEC Mode 2026 synchronized updates (flicker-free in text, Markdown, and Kitty/iTerm2/Sixel terminals), quits cleanly on `q`/`Q` or `Ctrl+C`, and streams compact NDJSON lines when paired with `--json` or `--format jsonl`.
 - **Configuration Engine**: Merge logic integrates CLI parameters and TOML configuration files seamlessly.
 
 ## Installation
@@ -250,7 +250,8 @@ retch --markdown          # sanitized GitHub-Flavored Markdown table (bug report
 retch --sections          # group fields under themed section headings
 retch --long --offline    # skip network probes (public-ip, weather)
 retch --long --private    # redact/omit host, user, IPs, SSID, domains, and weather location
-retch --watch 2 --short   # refresh live every 2s (minimum 0.5s; Ctrl+C restores screen)
+retch --watch             # live telemetry view every 2s (minimum 0.5s; q or Ctrl+C quits)
+retch --watch 2 --short   # live refresh with explicit --short fields (q or Ctrl+C quits)
 ```
 
 Combine any mode or `--sections` with `--fields` (displaying only those fields, in that order) or `--exclude-fields` while keeping that mode's detail level (for example `retch --long --fields temp,disk,net` or `retch --long --exclude-fields public-ip,dns`), pass `--markdown --private --sections` when pasting redacted system diagnostics into issue trackers, pass `--bars` for percentage progress bars on `memory`, `swap`, `disk`, `battery`, `cpu-usage`, and `gpu-usage`, and pass `--temp-unit fahrenheit` (or `celsius`) for hardware sensor readings. Typos in `--fields`, `--exclude-fields`, or `config.toml` keys emit helpful *"did you mean …?"* suggestions on stderr without aborting. Run `retch --list-fields` to list all supported field keys and their default modes.
@@ -401,9 +402,9 @@ ascii_only = false
 # Force Chafa (Unicode block art) logo output, like --chafa-logo
 chafa = false
 
-# Override the detected distribution logo (e.g. "ubuntu", "fedora", "pop", "alpine", "freebsd", "macos", "windows")
-# To use your own picture instead, set logo_path below or put a logo.png in the same folder as
-# this file: logo.png replaces the distro logo in Kitty, iTerm2, Sixel and Chafa output.
+# Override the detected distribution logo (built-in IDs, or any custom <id>.png/.txt in your
+# XDG/platform retch/logos data directory). To use a single custom picture instead, set
+# logo_path below or put a logo.png in the same folder as this file.
 logo = "pop"
 
 # Path to a custom logo file (PNG/image or ASCII .txt/.asc/.ansi). Overrides detected distro and --logo

@@ -421,6 +421,39 @@ pub fn fields_for(mode: Mode) -> Vec<String> {
         .collect()
 }
 
+/// Curated live-telemetry field set used when `--watch` is invoked without an explicit mode or
+/// field list.
+///
+/// Keeps minimal static context (`host`, `os`) cached after tick 1 alongside live-refreshing
+/// telemetry that shares the collection window (~200 ms) with zero extra network calls.
+pub const WATCH_DEFAULT_FIELDS: &[&str] = &[
+    "host",
+    "os",
+    "uptime",
+    "datetime",
+    "cpu-usage",
+    "cpu-freq",
+    "gpu-usage",
+    "battery",
+    "power-profile",
+    "memory",
+    "swap",
+    "procs",
+    "load",
+    "top",
+    "disk-io",
+    "temp",
+    "net-io",
+];
+
+/// Returns the ordered list of field keys for bare `--watch` mode.
+pub fn watch_default_fields() -> Vec<String> {
+    WATCH_DEFAULT_FIELDS
+        .iter()
+        .map(|k| (*k).to_string())
+        .collect()
+}
+
 /// Result of resolving which fields to collect/display and whether the caller
 /// requested an explicit ordering.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -515,8 +548,10 @@ fn exclude_set(raw: Option<&[String]>) -> std::collections::HashSet<&'static str
 /// 2. Explicit CLI mode (`--full`, `--long`, `--short`, or `--mode`) selects that stratum
 ///    (`custom_order = false`), filtered by `config.exclude_fields` + `--exclude-fields`.
 /// 3. Non-empty `fields` in `config.toml` (`custom_order = true`), filtered by both exclusions.
-/// 4. Resolved mode (`config.mode` or [`Mode::Standard`], `custom_order = false`), filtered by
-///    both exclusions.
+/// 4. Explicit `mode` in `config.toml` (`custom_order = false`), filtered by both exclusions.
+/// 5. Bare `--watch` uses [`watch_default_fields`] (`custom_order = false`), filtered by both
+///    exclusions, so live watch sessions display live telemetry instead of mostly static hardware.
+/// 6. Otherwise [`Mode::Standard`] (`custom_order = false`), filtered by both exclusions.
 pub fn resolve_field_selection(
     cli: &crate::cli::Cli,
     config: &crate::config::Config,
@@ -555,8 +590,22 @@ pub fn resolve_field_selection(
         };
     }
 
+    if let Some(mode) = config.mode {
+        return FieldSelection {
+            fields: filter_both(fields_for(mode)),
+            custom_order: false,
+        };
+    }
+
+    if cli.watch.is_some() {
+        return FieldSelection {
+            fields: filter_both(watch_default_fields()),
+            custom_order: false,
+        };
+    }
+
     FieldSelection {
-        fields: filter_both(fields_for(resolve_mode(cli, config))),
+        fields: filter_both(fields_for(Mode::Standard)),
         custom_order: false,
     }
 }
@@ -694,7 +743,10 @@ pub fn merge_dynamic_fields(
                 base.local_ip = fresh.local_ip.clone();
                 base.active_interface = fresh.active_interface.clone();
             }
-            "net-io" => base.net_io = fresh.net_io.clone(),
+            "net-io" => {
+                base.net_io = fresh.net_io.clone();
+                base.active_interface = fresh.active_interface.clone();
+            }
             "dns" => base.dns = fresh.dns.clone(),
             "domain" => base.domain = fresh.domain.clone(),
             "domain-search" => base.domain_search = fresh.domain_search.clone(),
@@ -1276,5 +1328,101 @@ mod tests {
                     .to_string(),
             ]
         );
+    }
+
+    #[test]
+    fn test_watch_default_fields_are_valid_unique_and_mostly_dynamic() {
+        let valid: HashSet<&str> = all_keys().into_iter().collect();
+        let mut seen = HashSet::new();
+        assert_eq!(WATCH_DEFAULT_FIELDS.len(), 17);
+        for &key in WATCH_DEFAULT_FIELDS {
+            assert!(valid.contains(key), "unknown watch default field: {key}");
+            assert!(seen.insert(key), "duplicate watch default field: {key}");
+            if matches!(key, "host" | "os") {
+                assert!(!is_dynamic_field(key), "{key} should stay cached");
+            } else {
+                assert!(is_dynamic_field(key), "{key} should refresh on watch ticks");
+            }
+        }
+    }
+
+    #[test]
+    fn test_resolve_field_selection_watch_default_and_precedence() {
+        use crate::cli::Cli;
+        use crate::config::Config;
+        use clap::Parser;
+
+        // Bare `--watch` uses the curated watch default set with canonical display ordering.
+        let cli_watch = Cli::try_parse_from(["retch", "--watch"]).unwrap();
+        let sel = resolve_field_selection(&cli_watch, &Config::default());
+        assert!(!sel.custom_order);
+        assert_eq!(sel.fields, watch_default_fields());
+
+        // `--exclude-fields` and `config.exclude_fields` still filter the watch default set.
+        let cli_excl =
+            Cli::try_parse_from(["retch", "--watch", "--exclude-fields", "swap,top"]).unwrap();
+        let cfg_excl = Config {
+            exclude_fields: Some(vec!["datetime".to_string()]),
+            ..Default::default()
+        };
+        let sel = resolve_field_selection(&cli_excl, &cfg_excl);
+        assert!(!sel.custom_order);
+        assert!(!sel.fields.contains(&"swap".to_string()));
+        assert!(!sel.fields.contains(&"top".to_string()));
+        assert!(!sel.fields.contains(&"datetime".to_string()));
+        assert!(sel.fields.contains(&"cpu-usage".to_string()));
+
+        // Explicit CLI modes override the watch default.
+        let cli_short = Cli::try_parse_from(["retch", "--watch", "--short"]).unwrap();
+        let sel = resolve_field_selection(&cli_short, &Config::default());
+        assert!(!sel.custom_order);
+        assert_eq!(sel.fields, fields_for(Mode::Short));
+
+        let cli_standard = Cli::try_parse_from(["retch", "--watch", "--mode", "standard"]).unwrap();
+        let sel = resolve_field_selection(&cli_standard, &Config::default());
+        assert!(!sel.custom_order);
+        assert_eq!(sel.fields, fields_for(Mode::Standard));
+
+        // Explicit `--fields` overrides the watch default with custom_order = true.
+        let cli_fields =
+            Cli::try_parse_from(["retch", "--watch", "--fields", "os,cpu-usage"]).unwrap();
+        let sel = resolve_field_selection(&cli_fields, &Config::default());
+        assert!(sel.custom_order);
+        assert_eq!(sel.fields, vec!["os".to_string(), "cpu-usage".to_string()]);
+
+        // Explicit `config.fields` and `config.mode` override the watch default.
+        let cfg_fields = Config {
+            fields: Some(vec!["os".to_string(), "memory".to_string()]),
+            ..Default::default()
+        };
+        let sel = resolve_field_selection(&cli_watch, &cfg_fields);
+        assert!(sel.custom_order);
+        assert_eq!(sel.fields, vec!["os".to_string(), "memory".to_string()]);
+
+        let cfg_mode = Config {
+            mode: Some(Mode::Long),
+            ..Default::default()
+        };
+        let sel = resolve_field_selection(&cli_watch, &cfg_mode);
+        assert!(!sel.custom_order);
+        assert_eq!(sel.fields, fields_for(Mode::Long));
+    }
+
+    #[test]
+    fn test_merge_dynamic_fields_updates_net_io_and_active_interface() {
+        let mut base = crate::json::tests::sample_system_info();
+        base.net_io = vec!["eth0 RX: 0 B/s TX: 0 B/s".to_string()];
+        base.active_interface = Some("eth0".to_string());
+
+        let mut fresh = crate::json::tests::sample_system_info();
+        fresh.net_io = vec!["wlan0 RX: 1.5 MB/s TX: 320.0 KB/s".to_string()];
+        fresh.active_interface = Some("wlan0".to_string());
+
+        merge_dynamic_fields(&mut base, fresh, &["net-io".to_string()]);
+        assert_eq!(
+            base.net_io,
+            vec!["wlan0 RX: 1.5 MB/s TX: 320.0 KB/s".to_string()]
+        );
+        assert_eq!(base.active_interface.as_deref(), Some("wlan0"));
     }
 }
