@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797059681121,
+  "lastUpdate": 1797059681529,
   "repoUrl": "https://github.com/l1a/retch",
   "entries": {
     "Local - Linux x64 (real hardware)": [
@@ -22747,6 +22747,138 @@ window.BENCHMARK_DATA = {
           {
             "name": "network__parse_proc_net_route",
             "value": 233.69272652380428,
+            "unit": "ns"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "634380+l1a@users.noreply.github.com",
+            "name": "Ken Tobias",
+            "username": "l1a"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "77915bb8aa963468adca15f5d73fbf9e8a09d744",
+          "message": "Add markdown, sections, watch polish, warnings (#379)\n\n- Derive `Clone` on `SystemInfo` (`retch-sysinfo` 0.1.120) so `--watch` caches\n  static hardware and network fields (`weather`, `public-ip`) across ticks while\n  refreshing live metrics cleanly and redacting per tick under `--private`.\n- Buffer full terminal frames in `display::render_frame` (`RenderedFrame`) and\n  wrap TTY `--watch` updates with DEC Mode 2026 (`\\x1b[?2026h`/`l`), line-tail\n  clears instead of whole-screen flash in text mode, and Kitty placement deletes.\n- Add `--format <text|json|jsonl|markdown>` + `config.format`, `--markdown`\n  (sanitized GFM tables skipping `colors`), NDJSON streaming in `--watch --json` /\n  `--format jsonl`, and `--sections` + `config.sections` (moving `wifi` and\n  `bluetooth` after `dns` for contiguous section groups).\n- Emit non-fatal Levenshtein \"did you mean ...?\" stderr warnings for unknown\n  CLI `--fields`/`--exclude-fields` and unknown `config.toml` / `[custom_theme]`\n  keys (guarded by serde reflection and registry tests).\n- Bump `retch-cli` to `0.30.0`, regenerate `docs/retch.1`, update docs, and add\n  unit and integration tests.\n\nAssisted-By: Gemini 4 Neon",
+          "timestamp": "2026-12-11T23:06:43-08:00",
+          "tree_id": "8c721bf715659e4218e7e15eca7b9a9105cb021f",
+          "url": "https://github.com/l1a/retch/commit/77915bb8aa963468adca15f5d73fbf9e8a09d744"
+        },
+        "date": 1797059681455,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "CLI execution - fastfetch (default)",
+            "value": 2091820.4,
+            "unit": "ns",
+            "extra": "v0.30.0"
+          },
+          {
+            "name": "CLI execution - fastfetch (full)",
+            "value": 254308767.40000004,
+            "unit": "ns",
+            "extra": "v0.30.0"
+          },
+          {
+            "name": "CLI execution - fastfetch (long)",
+            "value": 253110709.20000002,
+            "unit": "ns",
+            "extra": "v0.30.0"
+          },
+          {
+            "name": "CLI execution - fastfetch (short)",
+            "value": 1263615.3,
+            "unit": "ns",
+            "extra": "v0.30.0"
+          },
+          {
+            "name": "CLI execution - retch",
+            "value": 2896137.6999999997,
+            "unit": "ns",
+            "extra": "v0.30.0"
+          },
+          {
+            "name": "CLI execution - retch --full",
+            "value": 343134150.3000001,
+            "unit": "ns",
+            "extra": "v0.30.0"
+          },
+          {
+            "name": "CLI execution - retch --long",
+            "value": 211477226.60000002,
+            "unit": "ns",
+            "extra": "v0.30.0"
+          },
+          {
+            "name": "CLI execution - retch --short",
+            "value": 1931045.1999999997,
+            "unit": "ns",
+            "extra": "v0.30.0"
+          },
+          {
+            "name": "SystemInfo__collect",
+            "value": 348773320.75,
+            "unit": "ns"
+          },
+          {
+            "name": "audio__parse_asound_cards",
+            "value": 1139.2758059825142,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_monitor_name_from_edid",
+            "value": 124.70015522627901,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_refresh_rate_from_edid",
+            "value": 2.9472786469931624,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_serial_number_from_edid",
+            "value": 66.71870891107787,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_xrandr_displays",
+            "value": 8926.44038255795,
+            "unit": "ns"
+          },
+          {
+            "name": "fetch__detect_cpu_cache",
+            "value": 367919.38201603066,
+            "unit": "ns"
+          },
+          {
+            "name": "fetch__detect_cpu_freq_range",
+            "value": 5678.985308264852,
+            "unit": "ns"
+          },
+          {
+            "name": "fetch__format_cpu_cores",
+            "value": 4051.6912331882404,
+            "unit": "ns"
+          },
+          {
+            "name": "gpu__detect_gpus",
+            "value": 57105.93389662693,
+            "unit": "ns"
+          },
+          {
+            "name": "network__parse_iw_link_output",
+            "value": 396.58538376175704,
+            "unit": "ns"
+          },
+          {
+            "name": "network__parse_proc_net_route",
+            "value": 239.34541009012258,
             "unit": "ns"
           }
         ]
