@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797103362803,
+  "lastUpdate": 1797103363211,
   "repoUrl": "https://github.com/l1a/retch",
   "entries": {
     "Local - Linux x64 (real hardware)": [
@@ -31239,6 +31239,128 @@ window.BENCHMARK_DATA = {
           {
             "name": "network__parse_iw_link_output",
             "value": 679.2300463073477,
+            "unit": "ns"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "634380+l1a@users.noreply.github.com",
+            "name": "Ken Tobias",
+            "username": "l1a"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "3b0a2a459b83e7b8489f34dba0fdc8be94f2be7f",
+          "message": "Self-host Chart.js on benchmark dashboard (#381)\n\n- Serve Chart.js 4.4.4 (`chart.umd.js`) and 2.9.2 (`Chart.min.js`) locally from `gh-pages` via SHA-256-verified npm tarball extraction in `scripts/publish_bench_page.py` so `dev/bench/` and `dev/bench/archive/` no longer break when `cdn.jsdelivr.net` fails or is blocked\n- Track `benches/dashboard/archive-index.html` (with null-safe `Chart`/`BENCHMARK_DATA` guard and `noopener,noreferrer` on `window.open`) and `benches/dashboard/root-index.html` (`/retch/` -> `dev/bench/` redirect)\n- Add offline `--self-test` and CDN-regression guard to `scripts/publish_bench_page.py` and wire into `Justfile` `bench-check` and CI `Offline Repository Guards`\n- Bump `retch-cli` to `0.31.1`, regenerate `docs/retch.1`, and update `NOTES.md`\n\nAssisted-By: Gemini 4 Neon",
+          "timestamp": "2026-12-12T11:14:08-08:00",
+          "tree_id": "b15db1129e494dce8e8c4b58f640827ac89504b4",
+          "url": "https://github.com/l1a/retch/commit/3b0a2a459b83e7b8489f34dba0fdc8be94f2be7f"
+        },
+        "date": 1797103363143,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "CLI execution - fastfetch (default)",
+            "value": 287957808.20000005,
+            "unit": "ns",
+            "extra": "v0.31.1"
+          },
+          {
+            "name": "CLI execution - fastfetch (full)",
+            "value": 712174329.4,
+            "unit": "ns",
+            "extra": "v0.31.1"
+          },
+          {
+            "name": "CLI execution - fastfetch (long)",
+            "value": 745991699.8000001,
+            "unit": "ns",
+            "extra": "v0.31.1"
+          },
+          {
+            "name": "CLI execution - fastfetch (short)",
+            "value": 10276879.3,
+            "unit": "ns",
+            "extra": "v0.31.1"
+          },
+          {
+            "name": "CLI execution - retch",
+            "value": 222392587.40000004,
+            "unit": "ns",
+            "extra": "v0.31.1"
+          },
+          {
+            "name": "CLI execution - retch --full",
+            "value": 277437524.79999995,
+            "unit": "ns",
+            "extra": "v0.31.1"
+          },
+          {
+            "name": "CLI execution - retch --long",
+            "value": 288684166.6,
+            "unit": "ns",
+            "extra": "v0.31.1"
+          },
+          {
+            "name": "CLI execution - retch --short",
+            "value": 7251733.200000001,
+            "unit": "ns",
+            "extra": "v0.31.1"
+          },
+          {
+            "name": "SystemInfo__collect",
+            "value": 240498202.0666667,
+            "unit": "ns"
+          },
+          {
+            "name": "camera__parse_macos_camera",
+            "value": 422.6162752353075,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_monitor_name_from_edid",
+            "value": 116.63281031895701,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_refresh_rate_from_edid",
+            "value": 1.5400941932095038,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_serial_number_from_edid",
+            "value": 75.62625633522018,
+            "unit": "ns"
+          },
+          {
+            "name": "fetch__detect_cpu_cache",
+            "value": 9292.628574339415,
+            "unit": "ns"
+          },
+          {
+            "name": "fetch__format_cpu_cores",
+            "value": 845.1912690999928,
+            "unit": "ns"
+          },
+          {
+            "name": "gamepad__parse_macos_gamepad",
+            "value": 291.63714195064676,
+            "unit": "ns"
+          },
+          {
+            "name": "gpu__detect_gpus",
+            "value": 73073.27520987864,
+            "unit": "ns"
+          },
+          {
+            "name": "network__parse_iw_link_output",
+            "value": 367.58728955132085,
             "unit": "ns"
           }
         ]
