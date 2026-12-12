@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797117702534,
+  "lastUpdate": 1797118148726,
   "repoUrl": "https://github.com/l1a/retch",
   "entries": {
     "Local - Linux x64 (real hardware)": [
@@ -5774,7 +5774,7 @@ window.BENCHMARK_DATA = {
           {
             "name": "CLI execution - fastfetch (default)",
             "unit": "ns",
-            "value": 221117600.0,
+            "value": 221117600,
             "extra": "v0.31.1; AC"
           },
           {
@@ -5792,7 +5792,7 @@ window.BENCHMARK_DATA = {
           {
             "name": "CLI execution - retch --long",
             "unit": "ns",
-            "value": 289547550.0,
+            "value": 289547550,
             "extra": "v0.31.1; AC"
           },
           {
@@ -5804,13 +5804,13 @@ window.BENCHMARK_DATA = {
           {
             "name": "CLI execution - retch --full",
             "unit": "ns",
-            "value": 554779390.0,
+            "value": 554779390,
             "extra": "v0.31.1; AC"
           },
           {
             "name": "CLI execution - fastfetch (full)",
             "unit": "ns",
-            "value": 843131720.0,
+            "value": 843131720,
             "extra": "v0.31.1; AC"
           }
         ]
@@ -14789,6 +14789,138 @@ window.BENCHMARK_DATA = {
           {
             "name": "network__parse_proc_net_route",
             "value": 203.87250884519023,
+            "unit": "ns"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "634380+l1a@users.noreply.github.com",
+            "name": "Ken Tobias",
+            "username": "l1a"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "1b4714fe9d0b20ba541773be7a7d6658b666d429",
+          "message": "Use native macOS libproc for procs, wm, and top (#382)\n\nEliminate sysinfo's macOS process-table walks (KERN_PROCARGS2 + proc_pidpath per PID) across procs, shell/terminal ancestors, wm plugin enrichment, and top sampling by reading libproc directly in macos_ffi:\n\n- Add native list_pids(), process_count(), proc_ancestors(), find_macos_wm_plugin(), sample_top_baseline(), and finish_top_sample() in crates/sysinfo/src/macos_ffi.rs using proc_listallpids, PROC_PIDTBSDINFO, PROC_PIDTASKALLINFO, proc_pidpath (ancestors & top N only), and mach_timebase_info\n- Route macOS proc_tree::ancestors and wm::enrich_macos_wm_native through libproc and drop macOS from fetch::needs_process_list() (also running macOS wm enrichment concurrently in wm_handle)\n- Switch macOS procs and top in crates/sysinfo/src/fetch.rs to native libproc two-snapshot sampling with zero extra wait in --long/--full\n- Bump retch-cli to 0.31.2 and retch-sysinfo to 0.1.122, regenerate docs/retch.1, refresh Cargo.lock, and update NOTES.md\n\nAssisted-By: Gemini 4 Neon",
+          "timestamp": "2026-12-12T15:20:21-08:00",
+          "tree_id": "b9d6864308a8262083d6c637b1fc83ded53cf629",
+          "url": "https://github.com/l1a/retch/commit/1b4714fe9d0b20ba541773be7a7d6658b666d429"
+        },
+        "date": 1797118148661,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "CLI execution - fastfetch (default)",
+            "value": 1568546.9,
+            "unit": "ns",
+            "extra": "v0.31.2"
+          },
+          {
+            "name": "CLI execution - fastfetch (full)",
+            "value": 499967603.30000013,
+            "unit": "ns",
+            "extra": "v0.31.2"
+          },
+          {
+            "name": "CLI execution - fastfetch (long)",
+            "value": 500342003.79999995,
+            "unit": "ns",
+            "extra": "v0.31.2"
+          },
+          {
+            "name": "CLI execution - fastfetch (short)",
+            "value": 1013901.5000000001,
+            "unit": "ns",
+            "extra": "v0.31.2"
+          },
+          {
+            "name": "CLI execution - retch",
+            "value": 1684897.2,
+            "unit": "ns",
+            "extra": "v0.31.2"
+          },
+          {
+            "name": "CLI execution - retch --full",
+            "value": 499961226.20000005,
+            "unit": "ns",
+            "extra": "v0.31.2"
+          },
+          {
+            "name": "CLI execution - retch --long",
+            "value": 499914761.2,
+            "unit": "ns",
+            "extra": "v0.31.2"
+          },
+          {
+            "name": "CLI execution - retch --short",
+            "value": 1074191.8,
+            "unit": "ns",
+            "extra": "v0.31.2"
+          },
+          {
+            "name": "SystemInfo__collect",
+            "value": 499990687.55,
+            "unit": "ns"
+          },
+          {
+            "name": "audio__parse_asound_cards",
+            "value": 634.2773146803758,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_monitor_name_from_edid",
+            "value": 85.53231899092386,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_refresh_rate_from_edid",
+            "value": 5.480398931131058,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_serial_number_from_edid",
+            "value": 49.657222228909504,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_xrandr_displays",
+            "value": 5905.770508866503,
+            "unit": "ns"
+          },
+          {
+            "name": "fetch__detect_cpu_cache",
+            "value": 128509.26717195354,
+            "unit": "ns"
+          },
+          {
+            "name": "fetch__detect_cpu_freq_range",
+            "value": 3517.6369399191694,
+            "unit": "ns"
+          },
+          {
+            "name": "fetch__format_cpu_cores",
+            "value": 2509.316145287694,
+            "unit": "ns"
+          },
+          {
+            "name": "gpu__detect_gpus",
+            "value": 16318.730045545384,
+            "unit": "ns"
+          },
+          {
+            "name": "network__parse_iw_link_output",
+            "value": 303.0684700309845,
+            "unit": "ns"
+          },
+          {
+            "name": "network__parse_proc_net_route",
+            "value": 179.24794569476677,
             "unit": "ns"
           }
         ]
