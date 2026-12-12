@@ -1076,29 +1076,32 @@ fn format_graphical_left_row(info_line: &str, info_column: usize) -> String {
 }
 
 /// Shared scroll-safe driver for right- and left-aligned graphical side-by-side rendering.
-fn render_graphical_side_by_side_with(
+fn render_graphical_side_by_side_with<W: std::io::Write>(
+    out: &mut W,
     prelude: String,
     info_lines: &[String],
     logo_rows: usize,
     info_column: Option<usize>,
-    draw: impl FnOnce(),
+    draw: impl FnOnce(&mut W),
 ) {
-    use std::io::Write;
-    print!("{prelude}");
-    draw(); // emits the image escape (and may move the cursor / print a newline)
-    print!("\x1b8\r");
+    let _ = write!(out, "{prelude}");
+    draw(out); // emits the image escape (and may move the cursor / print a newline)
+    let _ = write!(out, "\x1b8\r");
     for line in info_lines {
         match info_column {
-            Some(col) => println!("{}", format_graphical_left_row(line, col)),
-            None => println!("{line}"),
+            Some(col) => {
+                let _ = writeln!(out, "{}", format_graphical_left_row(line, col));
+            }
+            None => {
+                let _ = writeln!(out, "{line}");
+            }
         }
     }
     // If the image is taller than the text block, advance past its bottom edge so a following
     // shell prompt doesn't overlap it.
     for _ in info_lines.len()..logo_rows {
-        println!();
+        let _ = writeln!(out);
     }
-    let _ = std::io::stdout().flush();
 }
 
 /// Render an image-protocol logo (Kitty/iTerm2/Sixel) beside the info text on the right,
@@ -1117,13 +1120,14 @@ fn render_graphical_side_by_side_with(
 /// the prompt near the bottom the draw scrolled the screen and the restore landed *below* the
 /// image). Residual risk: the draw can still scroll only if the image's real row count
 /// exceeds `logo_rows` — the same cell-height estimate the layout already trusts.
-fn render_graphical_side_by_side(
+fn render_graphical_side_by_side<W: std::io::Write>(
+    out: &mut W,
     position: LogoPosition,
     logo_column: usize,
     info_column: usize,
     info_lines: &[String],
     logo_rows: usize,
-    draw: impl FnOnce(),
+    draw: impl FnOnce(&mut W),
 ) {
     let (prelude, left_col) = if position == LogoPosition::Left {
         (
@@ -1133,7 +1137,7 @@ fn render_graphical_side_by_side(
     } else {
         (graphical_side_by_side_prelude(logo_column, logo_rows), None)
     };
-    render_graphical_side_by_side_with(prelude, info_lines, logo_rows, left_col, draw);
+    render_graphical_side_by_side_with(out, prelude, info_lines, logo_rows, left_col, draw);
 }
 
 /// Renders the collected system information to the terminal.
@@ -1242,8 +1246,6 @@ pub(crate) const CANONICAL_DISPLAY_ORDER: &[&str] = &[
     "gamepad",
     "keyboard",
     "mouse",
-    "wifi",
-    "bluetooth",
     "battery",
     "power-adapter",
     "power-profile",
@@ -1263,6 +1265,8 @@ pub(crate) const CANONICAL_DISPLAY_ORDER: &[&str] = &[
     "net-io",
     "public-ip",
     "dns",
+    "wifi",
+    "bluetooth",
     "shell",
     "editor",
     "terminal",
@@ -1336,7 +1340,12 @@ pub(crate) fn is_duplicate_wm(info: &SystemInfo, wm: &str) -> bool {
 }
 
 /// Emit formatted `(label, value)` line(s) for a single canonical field key.
-fn emit_field_lines(key: &str, info: &SystemInfo, mode: Mode, emit: &mut impl FnMut(&str, &str)) {
+pub(crate) fn emit_field_lines(
+    key: &str,
+    info: &SystemInfo,
+    mode: Mode,
+    emit: &mut impl FnMut(&str, &str),
+) {
     match key {
         "host" => {
             if let Some(host) = &info.hostname {
@@ -1730,7 +1739,34 @@ fn emit_field_lines(key: &str, info: &SystemInfo, mode: Mode, emit: &mut impl Fn
     }
 }
 
-pub fn display(info: &SystemInfo, cli: &Cli, config: &Config) -> anyhow::Result<()> {
+/// Complete rendered terminal frame produced by [`render_frame`].
+#[derive(Debug, Clone)]
+pub struct RenderedFrame {
+    /// Complete byte sequence ready to write to stdout.
+    pub bytes: Vec<u8>,
+    /// Whether the frame embeds a graphical-protocol logo (Kitty, iTerm2, or Sixel).
+    pub is_graphical: bool,
+    /// Whether the frame embeds a Kitty graphics protocol logo specifically.
+    pub is_kitty: bool,
+}
+
+fn format_section_header(section: &str, theme: &Theme) -> String {
+    format!(
+        "{} {} {}",
+        theme.color_separator("──"),
+        theme.color_accent(section),
+        theme.color_separator("──")
+    )
+}
+
+/// Renders the collected system information into a complete byte buffer without writing to stdout.
+pub fn render_frame(
+    info: &SystemInfo,
+    cli: &Cli,
+    config: &Config,
+) -> anyhow::Result<RenderedFrame> {
+    use std::io::Write;
+
     let _config = config;
 
     // Determine terminal width.
@@ -1778,6 +1814,7 @@ pub fn display(info: &SystemInfo, cli: &Cli, config: &Config) -> anyhow::Result<
     let mode = fields::resolve_mode(cli, _config);
     let selection = fields::resolve_field_selection(cli, _config);
     let show_bars = _config.show_bars.unwrap_or(false);
+    let show_sections = _config.sections.unwrap_or(false);
 
     // Helper for right-aligned labels
     let label_width = 10;
@@ -1799,14 +1836,27 @@ pub fn display(info: &SystemInfo, cli: &Cli, config: &Config) -> anyhow::Result<
         )
     };
 
+    let mut last_section: Option<&'static str> = None;
     for_each_selected_key(&selection, |key| {
+        let mut key_lines = Vec::new();
         if key == "colors" {
-            emit_colors_lines(&mut info_lines, &theme);
+            emit_colors_lines(&mut key_lines, &theme);
         } else {
             emit_field_lines(key, info, mode, &mut |label, value| {
-                info_lines.push(format_line(label, value));
+                key_lines.push(format_line(label, value));
             });
         }
+        if key_lines.is_empty() {
+            return;
+        }
+        if show_sections {
+            let section = fields::field_section(key);
+            if last_section != Some(section) {
+                info_lines.push(format_section_header(section, &theme));
+                last_section = Some(section);
+            }
+        }
+        info_lines.extend(key_lines);
     });
 
     // Setup logo representation. The three image variants are constructed only with the
@@ -1965,7 +2015,14 @@ pub fn display(info: &SystemInfo, cli: &Cli, config: &Config) -> anyhow::Result<
         logo_position,
     );
 
-    println!(); // leading newline
+    let is_graphical = matches!(
+        active_logo,
+        ActiveLogo::Kitty(..) | ActiveLogo::Iterm2(..) | ActiveLogo::Sixel(..)
+    );
+    let is_kitty = matches!(active_logo, ActiveLogo::Kitty(..));
+
+    let mut out = Vec::with_capacity(4096);
+    writeln!(out)?; // leading newline
 
     let formatted_info_lines: Vec<String> = if side_by_side && text_column_width > 15 {
         let mut result = Vec::new();
@@ -2002,73 +2059,91 @@ pub fn display(info: &SystemInfo, cli: &Cli, config: &Config) -> anyhow::Result<
                     } else {
                         compose_side_by_side_row(&info_line, &logo_line, logo_column)
                     };
-                    println!("{row}");
+                    writeln!(out, "{row}")?;
                 }
             }
             ActiveLogo::Kitty(bytes, _, logo_rows) => {
                 render_graphical_side_by_side(
+                    &mut out,
                     logo_position,
                     logo_column,
                     info_column,
                     &formatted_info_lines,
                     logo_rows,
-                    || logo::print_graphical_logo_at_cursor(&bytes),
+                    |buf| logo::write_graphical_logo_at_cursor(buf, &bytes),
                 );
             }
             ActiveLogo::Iterm2(bytes, _, logo_rows) => {
                 render_graphical_side_by_side(
+                    &mut out,
                     logo_position,
                     logo_column,
                     info_column,
                     &formatted_info_lines,
                     logo_rows,
-                    || logo::print_iterm2_logo(&bytes),
+                    |buf| logo::write_iterm2_logo(buf, &bytes),
                 );
             }
             ActiveLogo::Sixel(bytes, _, logo_rows) => {
                 render_graphical_side_by_side(
+                    &mut out,
                     logo_position,
                     logo_column,
                     info_column,
                     &formatted_info_lines,
                     logo_rows,
-                    || logo::print_sixel_logo(&bytes),
+                    |buf| logo::write_sixel_logo(buf, &bytes),
                 );
             }
             ActiveLogo::None => {
                 for line in &formatted_info_lines {
-                    println!("{}", line);
+                    writeln!(out, "{line}")?;
                 }
             }
         }
     } else {
-        // Narrow or no-logo fallback: print logo, then print data
+        // Narrow or no-logo fallback: render logo, then data
         match active_logo {
             ActiveLogo::Lines(logo_lines) => {
                 for line in logo_lines {
-                    println!("{}", line);
+                    writeln!(out, "{line}")?;
                 }
-                println!();
+                writeln!(out)?;
             }
             ActiveLogo::Kitty(bytes, _, _) => {
-                logo::print_graphical_logo(&bytes);
-                println!();
+                logo::write_graphical_logo(&mut out, &bytes);
+                writeln!(out)?;
             }
             ActiveLogo::Iterm2(bytes, _, _) => {
-                logo::print_iterm2_logo(&bytes);
-                println!();
+                logo::write_iterm2_logo(&mut out, &bytes);
+                writeln!(out)?;
             }
             ActiveLogo::Sixel(bytes, _, _) => {
-                logo::print_sixel_logo(&bytes);
-                println!();
+                logo::write_sixel_logo(&mut out, &bytes);
+                writeln!(out)?;
             }
             ActiveLogo::None => {}
         }
         for line in &info_lines {
-            println!("{}", line);
+            writeln!(out, "{line}")?;
         }
     }
 
+    Ok(RenderedFrame {
+        bytes: out,
+        is_graphical,
+        is_kitty,
+    })
+}
+
+/// Renders collected system information to stdout in a single buffered write.
+pub fn display(info: &SystemInfo, cli: &Cli, config: &Config) -> anyhow::Result<()> {
+    use std::io::Write;
+
+    let frame = render_frame(info, cli, config)?;
+    let mut stdout = std::io::stdout().lock();
+    stdout.write_all(&frame.bytes)?;
+    stdout.flush()?;
     Ok(())
 }
 
@@ -3475,5 +3550,71 @@ mod tests {
         );
         assert_eq!(format_graphical_left_row("", 31), "");
         assert_eq!(format_graphical_left_row("OS: Fedora", 0), "OS: Fedora");
+    }
+
+    #[test]
+    fn test_canonical_display_order_sections_are_contiguous() {
+        let mut seen_sections = std::collections::HashSet::new();
+        let mut last_section: Option<&'static str> = None;
+
+        for &key in CANONICAL_DISPLAY_ORDER {
+            let section = fields::field_section(key);
+            if last_section != Some(section) {
+                assert!(
+                    seen_sections.insert(section),
+                    "section {section:?} appeared non-contiguously at key {key:?}"
+                );
+                last_section = Some(section);
+            }
+        }
+    }
+
+    #[test]
+    fn test_render_frame_sections_headers_and_empty_omission() {
+        use clap::Parser;
+
+        let mut info = crate::json::tests::sample_system_info();
+        info.battery = None;
+        info.power_adapter = None;
+        info.power_profile = None;
+
+        let cli = Cli::try_parse_from([
+            "retch",
+            "--no-logo",
+            "--full",
+            "--sections",
+            "--color=never",
+        ])
+        .unwrap();
+        let cfg = Config::default().merge_with_cli(&cli);
+        let frame = render_frame(&info, &cli, &cfg).unwrap();
+        let plain = String::from_utf8(frame.bytes).unwrap();
+        assert!(!frame.is_graphical);
+        assert!(!frame.is_kitty);
+        assert!(!plain.contains('\x1b'));
+        assert!(plain.contains("── System ──"));
+        assert!(plain.contains("── Hardware ──"));
+        assert!(plain.contains("── Network ──"));
+        assert!(
+            !plain.contains("── Power ──"),
+            "empty Power section header should be omitted:\n{plain}"
+        );
+
+        let cli_color = Cli::try_parse_from([
+            "retch",
+            "--no-logo",
+            "--short",
+            "--sections",
+            "--color=always",
+        ])
+        .unwrap();
+        let cfg_color = Config::default().merge_with_cli(&cli_color);
+        let colored_frame = render_frame(&info, &cli_color, &cfg_color).unwrap();
+        let colored_raw = String::from_utf8(colored_frame.bytes).unwrap();
+        assert!(colored_raw.contains('\x1b'));
+        let stripped = strip_sgr(&colored_raw);
+        assert!(stripped.contains("── System ──"));
+        assert!(stripped.contains("── Memory ──"));
+        assert!(!stripped.contains("── Environment ──"));
     }
 }

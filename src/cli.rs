@@ -104,8 +104,20 @@ pub struct Cli {
     pub exclude_fields: Option<String>,
 
     /// Emit machine-readable JSON output for the active fields
-    #[arg(long)]
+    #[arg(long, conflicts_with_all = ["markdown", "format"])]
     pub json: bool,
+
+    /// Emit GitHub-Flavored Markdown table output for bug reports and notes
+    #[arg(long, conflicts_with_all = ["json", "format"])]
+    pub markdown: bool,
+
+    /// Output format: "text" (default), "json", "jsonl" (compact single-line JSON), or "markdown". Overrides config
+    #[arg(long, value_enum, value_name = "FORMAT", conflicts_with_all = ["json", "markdown"])]
+    pub format: Option<OutputFormat>,
+
+    /// Group output fields under themed section headers
+    #[arg(long)]
+    pub sections: bool,
 
     /// List all supported field keys and their minimum output mode
     #[arg(long)]
@@ -235,4 +247,82 @@ pub enum CompletionShell {
     PowerShell,
     Zsh,
     Nushell,
+}
+
+/// Output format selected via `--format`, `--json`, `--markdown`, or `config.toml`'s `format`.
+#[derive(
+    ValueEnum, Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize,
+)]
+#[serde(rename_all = "lowercase")]
+pub enum OutputFormat {
+    /// Terminal text output with optional logo (default).
+    #[default]
+    Text,
+    /// Pretty-printed JSON object.
+    Json,
+    /// Compact single-line JSON (suitable for logs and NDJSON streaming).
+    Jsonl,
+    /// GitHub-Flavored Markdown table for bug reports and notes.
+    Markdown,
+}
+
+/// Resolves the effective output format from CLI flags and config.
+///
+/// CLI flags (`--json`, `--markdown`, `--format`) override `config.format`, falling back to
+/// [`OutputFormat::Text`] when neither specifies a format.
+pub fn resolve_output_format(cli: &Cli, config: &crate::config::Config) -> OutputFormat {
+    if cli.json {
+        OutputFormat::Json
+    } else if cli.markdown {
+        OutputFormat::Markdown
+    } else if let Some(format) = cli.format {
+        format
+    } else {
+        config.format.unwrap_or(OutputFormat::Text)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::config::Config;
+
+    #[test]
+    fn test_format_flag_parsing_and_conflicts() {
+        let cli = Cli::try_parse_from(["retch", "--format", "jsonl", "--sections"]).unwrap();
+        assert_eq!(cli.format, Some(OutputFormat::Jsonl));
+        assert!(cli.sections);
+
+        let md = Cli::try_parse_from(["retch", "--markdown"]).unwrap();
+        assert!(md.markdown);
+        assert_eq!(md.format, None);
+
+        assert!(Cli::try_parse_from(["retch", "--json", "--markdown"]).is_err());
+        assert!(Cli::try_parse_from(["retch", "--json", "--format", "jsonl"]).is_err());
+        assert!(Cli::try_parse_from(["retch", "--markdown", "--format", "text"]).is_err());
+    }
+
+    #[test]
+    fn test_resolve_output_format_precedence() {
+        let default_cli = Cli::try_parse_from(["retch"]).unwrap();
+        assert_eq!(
+            resolve_output_format(&default_cli, &Config::default()),
+            OutputFormat::Text
+        );
+
+        let cfg = Config {
+            format: Some(OutputFormat::Markdown),
+            ..Default::default()
+        };
+        assert_eq!(
+            resolve_output_format(&default_cli, &cfg),
+            OutputFormat::Markdown
+        );
+
+        let jsonl_cli = Cli::try_parse_from(["retch", "--format", "jsonl"]).unwrap();
+        assert_eq!(resolve_output_format(&jsonl_cli, &cfg), OutputFormat::Jsonl);
+
+        let json_cli = Cli::try_parse_from(["retch", "--json"]).unwrap();
+        assert_eq!(resolve_output_format(&json_cli, &cfg), OutputFormat::Json);
+    }
 }

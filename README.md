@@ -83,6 +83,8 @@ Licensed **GPL-3.0-or-later**.
 - **Flexible Theming**:
   - 16 built-in themes (`neutral`, `dark`, `light`, Catppuccin Latte/Frappé/Macchiato/Mocha, Solarized Light/Dark, Nord, Dracula, Gruvbox Dark/Light, Tokyo Night, Rosé Pine, Everforest) plus automatic dark/light preference detection (`--theme auto`).
   - Full hex code (`#RRGGBB`) color support for custom theme creation.
+  - **Alternate output & streaming**: `--json` (pretty JSON), `--format jsonl` (compact single-line JSON / NDJSON), `--markdown` / `--format markdown` (sanitized GFM bug-report tables), and `--sections` (group fields under themed section headers). Unknown CLI field flags and `config.toml` keys emit non-fatal stderr *"did you mean …?"* suggestions instead of failing silently.
+  - **Synchronized `--watch` updates**: Caches static hardware and network fields (`weather`, `public-ip`) across ticks, buffers full frames before drawing with DEC Mode 2026 synchronized updates (flicker-free in text, Markdown, and Kitty/iTerm2/Sixel terminals), and streams compact NDJSON lines when paired with `--json` or `--format jsonl`.
 - **Configuration Engine**: Merge logic integrates CLI parameters and TOML configuration files seamlessly.
 
 ## Installation
@@ -243,12 +245,15 @@ retch           # standard: daily-use system overview (or use --mode short|stand
 retch --long    # diagnostics: CPU usage, firmware, thermals, shell, network, battery, …
 retch --full    # everything: theme, gamepad, weather, FUSE mounts, all sensors
 retch --short --json      # structured JSON output for the active fields
+retch --format jsonl      # compact single-line JSON / NDJSON output
+retch --markdown          # sanitized GitHub-Flavored Markdown table (bug reports & notes)
+retch --sections          # group fields under themed section headings
 retch --long --offline    # skip network probes (public-ip, weather)
 retch --long --private    # redact/omit host, user, IPs, SSID, domains, and weather location
 retch --watch 2 --short   # refresh live every 2s (minimum 0.5s; Ctrl+C restores screen)
 ```
 
-Combine any mode with `--fields` (displaying only those fields, in that order) or `--exclude-fields` while keeping that mode's detail level (for example `retch --long --fields temp,disk,net` or `retch --long --exclude-fields public-ip,dns`), pass `--bars` for percentage progress bars on `memory`, `swap`, `disk`, `battery`, `cpu-usage`, and `gpu-usage`, and pass `--temp-unit fahrenheit` (or `celsius`) for hardware sensor readings. Run `retch --list-fields` to list all supported field keys and their default modes.
+Combine any mode or `--sections` with `--fields` (displaying only those fields, in that order) or `--exclude-fields` while keeping that mode's detail level (for example `retch --long --fields temp,disk,net` or `retch --long --exclude-fields public-ip,dns`), pass `--markdown --private --sections` when pasting redacted system diagnostics into issue trackers, pass `--bars` for percentage progress bars on `memory`, `swap`, `disk`, `battery`, `cpu-usage`, and `gpu-usage`, and pass `--temp-unit fahrenheit` (or `celsius`) for hardware sensor readings. Typos in `--fields`, `--exclude-fields`, or `config.toml` keys emit helpful *"did you mean …?"* suggestions on stderr without aborting. Run `retch --list-fields` to list all supported field keys and their default modes.
 
 Force the ASCII logo (even where graphical logos are supported):
 
@@ -413,6 +418,13 @@ logo = "pop"
 # Default output mode ("short", "standard"/"default", "long", or "full")
 # Overridden by --mode, --short, --long, or --full on the CLI.
 # mode = "standard"
+
+# Default output format: "text" (default), "json", "jsonl", or "markdown"
+# Overridden by --format, --json, or --markdown on the CLI.
+# format = "text"
+
+# Group output fields under themed section headers (CLI: --sections)
+# sections = false
 
 # Custom theme colors (applied if theme = "custom" or as partial overrides)
 # Colors can be specified using terminal names or standard hex values (#RRGGBB)

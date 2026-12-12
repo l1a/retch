@@ -1,4 +1,4 @@
-.TH "RETCH" "1" "" "retch 0.29.0" "System Information Fetcher"
+.TH "RETCH" "1" "" "retch 0.30.0" "System Information Fetcher"
 
 .SH "NAME"
 .PP
@@ -107,7 +107,19 @@ Comma\-separated list of fields to omit from the active mode or field list\.
 .RE
 \fB\-\-json\fP
 .RS
-Emit machine\-readable JSON for the active fields (no logo or ANSI escapes)\.
+Emit machine\-readable pretty\-printed JSON for the active fields (no logo or ANSI escapes)\. Conflicts with `\f[CR]\-\-markdown\fP` and `\f[CR]\-\-format\fP`\.
+.RE
+\fB\-\-markdown\fP
+.RS
+Emit a GitHub\-Flavored Markdown table (`\f[CR]| Field | Value |\fP`) suitable for bug reports and notes\. Strips ANSI escapes and control characters, escapes literal pipe characters (`\f[CR]|\fP`), omits color swatches (`\f[CR]colors\fP`), and honors `\f[CR]\-\-private\fP` and `\f[CR]\-\-sections\fP`\. Conflicts with `\f[CR]\-\-json\fP` and `\f[CR]\-\-format\fP`\.
+.RE
+\fB\-\-format\fP \fIFORMAT\fP
+.RS
+Select output format: `\f[CR]text\fP` (default), `\f[CR]json\fP` (pretty JSON), `\f[CR]jsonl\fP` (compact single\-line JSON / NDJSON), or `\f[CR]markdown\fP`\. Overrides `\f[CR]format\fP` in \fIconfig\.toml\fP and conflicts with `\f[CR]\-\-json\fP` and `\f[CR]\-\-markdown\fP`\.
+.RE
+\fB\-\-sections\fP
+.RS
+Group output fields under themed section headers (`\f[CR]System\fP`, `\f[CR]Hardware\fP`, `\f[CR]Peripherals\fP`, `\f[CR]Power\fP`, `\f[CR]Memory\fP`, `\f[CR]Processes\fP`, `\f[CR]Storage\fP`, `\f[CR]Sensors\fP`, `\f[CR]Network\fP`, `\f[CR]Environment\fP`), omitting any section with no emitted fields\. In Markdown output, emits `\f[CR]### <Section>\fP` headings above each section's table\.
 .RE
 \fB\-\-list\-fields\fP
 .RS
@@ -127,7 +139,7 @@ Omit `\f[CR]public\-ip\fP`, `\f[CR]domain\fP`, `\f[CR]domain\-search\fP`, and `\
 .RE
 \fB\-w, \-\-watch\fP [\fISECS\fP]\fP
 .RS
-Continuously refresh output every \fISECS\fP seconds (default: `\f[CR]2\fP`, minimum: `\f[CR]0\.5\fP`)\. Uses the alternate terminal screen when stdout is a TTY (non\-JSON) and restores cursor/screen on `\f[CR]Ctrl+C\fP` or `\f[CR]SIGTERM\fP`\.
+Continuously refresh output every \fISECS\fP seconds (default: `\f[CR]2\fP`, minimum: `\f[CR]0\.5\fP`)\. Caches static hardware and network fields (`\f[CR]weather\fP`, `\f[CR]public\-ip\fP`) across ticks while refreshing live metrics\. When stdout is a TTY in text or Markdown mode, enters the alternate terminal screen, renders each complete frame before touching the terminal, wraps updates in DEC Mode 2026 synchronized output, and restores cursor/screen cleanly on `\f[CR]Ctrl+C\fP` or `\f[CR]SIGTERM\fP`\. With `\f[CR]\-\-json\fP` or `\f[CR]\-\-format jsonl\fP`, streams one compact NDJSON line per tick without alternate\-screen switching\.
 .RE
 \fB\-\-temp\-unit\fP \fIUNIT\fP
 .RS
@@ -227,6 +239,10 @@ retch \-\-write\-config
 \fBtemp_unit\fP: Unit for hardware sensor temperatures (`\f[CR]temp\fP`)\. Accepts `\f[CR]"celsius"\fP` (default) or `\f[CR]"fahrenheit"\fP`\. Overridden by `\f[CR]\-\-temp\-unit\fP` on the CLI\.
 .IP \(bu 4
 \fBmode\fP: Default output mode (`\f[CR]"short"\fP`, `\f[CR]"standard"\fP` / `\f[CR]"default"\fP`, `\f[CR]"long"\fP`, or `\f[CR]"full"\fP`)\. Overridden by `\f[CR]\-\-mode\fP`, `\f[CR]\-\-short\fP`, `\f[CR]\-\-long\fP`, or `\f[CR]\-\-full\fP`\.
+.IP \(bu 4
+\fBformat\fP: Default output format (`\f[CR]"text"\fP`, `\f[CR]"json"\fP`, `\f[CR]"jsonl"\fP`, or `\f[CR]"markdown"\fP`)\. Overridden by `\f[CR]\-\-format\fP`, `\f[CR]\-\-json\fP`, or `\f[CR]\-\-markdown\fP`\.
+.IP \(bu 4
+\fBsections\fP: Boolean: group output fields under themed section headers (`\f[CR]false\fP` by default)\. Overridden on by `\f[CR]\-\-sections\fP`\.
 .IP \(bu 4
 \fBexclude_fields\fP: Array of field names to omit from the active mode or `\f[CR]fields\fP` list (not applied when `\f[CR]\-\-fields\fP` is passed explicitly on the CLI)\.
 .IP \(bu 4
