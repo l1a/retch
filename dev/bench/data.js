@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797095288660,
+  "lastUpdate": 1797102888915,
   "repoUrl": "https://github.com/l1a/retch",
   "entries": {
     "Local - Linux x64 (real hardware)": [
@@ -3960,6 +3960,78 @@ window.BENCHMARK_DATA = {
             "unit": "ns",
             "value": 737131907.6,
             "extra": "v0.31.0; AC"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "634380+l1a@users.noreply.github.com",
+            "name": "Ken Tobias",
+            "username": "l1a"
+          },
+          "committer": {
+            "email": "634380+l1a@users.noreply.github.com",
+            "name": "Ken Tobias",
+            "username": "l1a"
+          },
+          "distinct": true,
+          "id": "3b0a2a459b83e7b8489f34dba0fdc8be94f2be7f",
+          "message": "Self-host Chart.js on benchmark dashboard (#381)\n\n- Serve Chart.js 4.4.4 (`chart.umd.js`) and 2.9.2 (`Chart.min.js`) locally from `gh-pages` via SHA-256-verified npm tarball extraction in `scripts/publish_bench_page.py` so `dev/bench/` and `dev/bench/archive/` no longer break when `cdn.jsdelivr.net` fails or is blocked\n- Track `benches/dashboard/archive-index.html` (with null-safe `Chart`/`BENCHMARK_DATA` guard and `noopener,noreferrer` on `window.open`) and `benches/dashboard/root-index.html` (`/retch/` -> `dev/bench/` redirect)\n- Add offline `--self-test` and CDN-regression guard to `scripts/publish_bench_page.py` and wire into `Justfile` `bench-check` and CI `Offline Repository Guards`\n- Bump `retch-cli` to `0.31.1`, regenerate `docs/retch.1`, and update `NOTES.md`\n\nAssisted-By: Gemini 4 Neon",
+          "timestamp": "2026-12-12T11:14:08-08:00",
+          "tree_id": "b15db1129e494dce8e8c4b58f640827ac89504b4",
+          "url": "https://github.com/l1a/retch/commit/3b0a2a459b83e7b8489f34dba0fdc8be94f2be7f"
+        },
+        "date": 1797102888915,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "CLI execution - retch",
+            "unit": "ns",
+            "value": 2145510.4000000004,
+            "extra": "v0.31.1; AC"
+          },
+          {
+            "name": "CLI execution - fastfetch (default)",
+            "unit": "ns",
+            "value": 8474765.2,
+            "extra": "v0.31.1; AC"
+          },
+          {
+            "name": "CLI execution - retch --short",
+            "unit": "ns",
+            "value": 1506955.9000000001,
+            "extra": "v0.31.1; AC"
+          },
+          {
+            "name": "CLI execution - fastfetch (short)",
+            "unit": "ns",
+            "value": 1488533.5,
+            "extra": "v0.31.1; AC"
+          },
+          {
+            "name": "CLI execution - retch --long",
+            "unit": "ns",
+            "value": 233470915.80000004,
+            "extra": "v0.31.1; AC"
+          },
+          {
+            "name": "CLI execution - fastfetch (long)",
+            "unit": "ns",
+            "value": 625437034.1000001,
+            "extra": "v0.31.1; AC"
+          },
+          {
+            "name": "CLI execution - retch --full",
+            "unit": "ns",
+            "value": 364100676.4,
+            "extra": "v0.31.1; AC"
+          },
+          {
+            "name": "CLI execution - fastfetch (full)",
+            "unit": "ns",
+            "value": 736801441.8,
+            "extra": "v0.31.1; AC"
           }
         ]
       }
