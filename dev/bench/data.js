@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797059682690,
+  "lastUpdate": 1797094830987,
   "repoUrl": "https://github.com/l1a/retch",
   "entries": {
     "Local - Linux x64 (real hardware)": [
@@ -3888,6 +3888,78 @@ window.BENCHMARK_DATA = {
             "unit": "ns",
             "value": 858214144.6000001,
             "extra": "v0.30.0; AC"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "634380+l1a@users.noreply.github.com",
+            "name": "Ken Tobias",
+            "username": "l1a"
+          },
+          "committer": {
+            "email": "634380+l1a@users.noreply.github.com",
+            "name": "Ken Tobias",
+            "username": "l1a"
+          },
+          "distinct": true,
+          "id": "1c060d0bacb6e5490cf078fbfcd6045c747c5337",
+          "message": "Add XDG logos, shrink binary, and polish --watch (#380)\n\n- Optimize all 29 embedded assets/logos PNGs to lossless 8-bit\n  (1,031,645 -> 450,530 bytes) and update Justfile `logos` recipe\n- Enable `[profile.release] strip = \"symbols\"` while preserving\n  `[profile.profiling] strip = \"none\"`\n- Add XDG/platform logo directory discovery, overrides, and custom\n  distro extensions across detection, `--logo`, `--list-distros`,\n  and `--print-logos`\n- Shift bare `--watch` (without explicit mode or fields) to a curated\n  17-field live telemetry default set and add interactive `q`/`Q` quit\n  handling alongside `Ctrl+C`/`SIGTERM`\n- Resolve `active_interface` whenever `net-io` is collected (even\n  without `net`) so idle interfaces stay pinned instead of flickering\n- Bump `retch-cli` to `0.31.0` and `retch-sysinfo` to `0.1.121`,\n  regenerate `docs/retch.1`, and update `README.md` and `NOTES.md`\n\nAssisted-By: Gemini 4 Neon",
+          "timestamp": "2026-12-12T08:59:54-08:00",
+          "tree_id": "889a2197ec238d3aadd351855473d2ddcc9f737c",
+          "url": "https://github.com/l1a/retch/commit/1c060d0bacb6e5490cf078fbfcd6045c747c5337"
+        },
+        "date": 1797094830987,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "CLI execution - retch",
+            "unit": "ns",
+            "value": 2551103.1000000006,
+            "extra": "v0.31.0; AC"
+          },
+          {
+            "name": "CLI execution - fastfetch (default)",
+            "unit": "ns",
+            "value": 8132622.7,
+            "extra": "v0.31.0; AC"
+          },
+          {
+            "name": "CLI execution - retch --short",
+            "unit": "ns",
+            "value": 1339884.6,
+            "extra": "v0.31.0; AC"
+          },
+          {
+            "name": "CLI execution - fastfetch (short)",
+            "unit": "ns",
+            "value": 1535231.8,
+            "extra": "v0.31.0; AC"
+          },
+          {
+            "name": "CLI execution - retch --long",
+            "unit": "ns",
+            "value": 231754952.29999998,
+            "extra": "v0.31.0; AC"
+          },
+          {
+            "name": "CLI execution - fastfetch (long)",
+            "unit": "ns",
+            "value": 624857665.4000001,
+            "extra": "v0.31.0; AC"
+          },
+          {
+            "name": "CLI execution - retch --full",
+            "unit": "ns",
+            "value": 371788161.8,
+            "extra": "v0.31.0; AC"
+          },
+          {
+            "name": "CLI execution - fastfetch (full)",
+            "unit": "ns",
+            "value": 737131907.6,
+            "extra": "v0.31.0; AC"
           }
         ]
       }
