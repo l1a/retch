@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797118149050,
+  "lastUpdate": 1797118149383,
   "repoUrl": "https://github.com/l1a/retch",
   "entries": {
     "Local - Linux x64 (real hardware)": [
@@ -31841,6 +31841,128 @@ window.BENCHMARK_DATA = {
           {
             "name": "network__parse_iw_link_output",
             "value": 367.58728955132085,
+            "unit": "ns"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "634380+l1a@users.noreply.github.com",
+            "name": "Ken Tobias",
+            "username": "l1a"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "1b4714fe9d0b20ba541773be7a7d6658b666d429",
+          "message": "Use native macOS libproc for procs, wm, and top (#382)\n\nEliminate sysinfo's macOS process-table walks (KERN_PROCARGS2 + proc_pidpath per PID) across procs, shell/terminal ancestors, wm plugin enrichment, and top sampling by reading libproc directly in macos_ffi:\n\n- Add native list_pids(), process_count(), proc_ancestors(), find_macos_wm_plugin(), sample_top_baseline(), and finish_top_sample() in crates/sysinfo/src/macos_ffi.rs using proc_listallpids, PROC_PIDTBSDINFO, PROC_PIDTASKALLINFO, proc_pidpath (ancestors & top N only), and mach_timebase_info\n- Route macOS proc_tree::ancestors and wm::enrich_macos_wm_native through libproc and drop macOS from fetch::needs_process_list() (also running macOS wm enrichment concurrently in wm_handle)\n- Switch macOS procs and top in crates/sysinfo/src/fetch.rs to native libproc two-snapshot sampling with zero extra wait in --long/--full\n- Bump retch-cli to 0.31.2 and retch-sysinfo to 0.1.122, regenerate docs/retch.1, refresh Cargo.lock, and update NOTES.md\n\nAssisted-By: Gemini 4 Neon",
+          "timestamp": "2026-12-12T15:20:21-08:00",
+          "tree_id": "b9d6864308a8262083d6c637b1fc83ded53cf629",
+          "url": "https://github.com/l1a/retch/commit/1b4714fe9d0b20ba541773be7a7d6658b666d429"
+        },
+        "date": 1797118149324,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "CLI execution - fastfetch (default)",
+            "value": 476264204,
+            "unit": "ns",
+            "extra": "v0.31.2"
+          },
+          {
+            "name": "CLI execution - fastfetch (full)",
+            "value": 1163314833.2,
+            "unit": "ns",
+            "extra": "v0.31.2"
+          },
+          {
+            "name": "CLI execution - fastfetch (long)",
+            "value": 1053512583.3999999,
+            "unit": "ns",
+            "extra": "v0.31.2"
+          },
+          {
+            "name": "CLI execution - fastfetch (short)",
+            "value": 41036279.2,
+            "unit": "ns",
+            "extra": "v0.31.2"
+          },
+          {
+            "name": "CLI execution - retch",
+            "value": 394637558.2,
+            "unit": "ns",
+            "extra": "v0.31.2"
+          },
+          {
+            "name": "CLI execution - retch --full",
+            "value": 456453858.20000005,
+            "unit": "ns",
+            "extra": "v0.31.2"
+          },
+          {
+            "name": "CLI execution - retch --long",
+            "value": 513008383.4000001,
+            "unit": "ns",
+            "extra": "v0.31.2"
+          },
+          {
+            "name": "CLI execution - retch --short",
+            "value": 29290416.799999997,
+            "unit": "ns",
+            "extra": "v0.31.2"
+          },
+          {
+            "name": "SystemInfo__collect",
+            "value": 347523050.975,
+            "unit": "ns"
+          },
+          {
+            "name": "camera__parse_macos_camera",
+            "value": 528.6975609071376,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_monitor_name_from_edid",
+            "value": 218.52870820003005,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_refresh_rate_from_edid",
+            "value": 3.001539729953282,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_serial_number_from_edid",
+            "value": 137.84396518171803,
+            "unit": "ns"
+          },
+          {
+            "name": "fetch__detect_cpu_cache",
+            "value": 17027.91997947931,
+            "unit": "ns"
+          },
+          {
+            "name": "fetch__format_cpu_cores",
+            "value": 1616.4472447971307,
+            "unit": "ns"
+          },
+          {
+            "name": "gamepad__parse_macos_gamepad",
+            "value": 596.2681044712057,
+            "unit": "ns"
+          },
+          {
+            "name": "gpu__detect_gpus",
+            "value": 152593.23921133397,
+            "unit": "ns"
+          },
+          {
+            "name": "network__parse_iw_link_output",
+            "value": 595.1863589453174,
             "unit": "ns"
           }
         ]
