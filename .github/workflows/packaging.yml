@@ -844,11 +844,51 @@ jobs:
           echo "rendered WinGet manifests verified against $TAG release binaries"
 
       - name: Validate WinGet manifests
-        shell: pwsh
+        # Windows PowerShell 5.1 has the native Appx module built in (no WinPS compat
+        # layer or PSGallery/NuGet bootstrap needed when upgrading inbox winget).
+        shell: powershell
         run: |
           $ErrorActionPreference = "Stop"
+          $ProgressPreference = "SilentlyContinue"
           if (-not (Get-Command winget -ErrorAction SilentlyContinue)) {
             throw "winget CLI is not available on this runner"
+          }
+          $minVer = [version]"1.28.0"
+          $curRaw = ((& winget --version) -join "`n").Trim()
+          Write-Host "Preinstalled winget version: $curRaw"
+          if ($curRaw -notmatch '(\d+\.\d+\.\d+)') {
+            throw "Could not parse winget version from: $curRaw"
+          }
+          if ([version]$Matches[1] -lt $minVer) {
+            Write-Host "Upgrading winget to >= $minVer to support schema 1.28.0..."
+            $tmp = Join-Path $env:RUNNER_TEMP "winget-upgrade"
+            if (Test-Path $tmp) { Remove-Item -Recurse -Force $tmp }
+            New-Item -ItemType Directory -Force -Path $tmp | Out-Null
+            $base = "https://github.com/microsoft/winget-cli/releases/latest/download"
+            $msix = Join-Path $tmp "Microsoft.DesktopAppInstaller_8wekyb3d8bbwe.msixbundle"
+            $depZip = Join-Path $tmp "DesktopAppInstaller_Dependencies.zip"
+            & curl.exe -fsSL --retry 3 -o $msix "$base/Microsoft.DesktopAppInstaller_8wekyb3d8bbwe.msixbundle"
+            if ($LASTEXITCODE -ne 0) { throw "Failed to download winget msixbundle (exit $LASTEXITCODE)" }
+            & curl.exe -fsSL --retry 3 -o $depZip "$base/DesktopAppInstaller_Dependencies.zip"
+            if ($LASTEXITCODE -ne 0) { throw "Failed to download winget dependencies zip (exit $LASTEXITCODE)" }
+            $depDir = Join-Path $tmp "deps"
+            Expand-Archive -Path $depZip -DestinationPath $depDir -Force
+            $arch = if ($env:PROCESSOR_ARCHITECTURE -eq "ARM64") { "arm64" } else { "x64" }
+            $deps = @(
+              Get-ChildItem -Path (Join-Path $depDir $arch) -File |
+                Where-Object { $_.Extension -in ".appx", ".msix" } |
+                ForEach-Object { $_.FullName }
+            )
+            if ($deps.Count -eq 0) {
+              throw "No dependency packages found under $depDir\$arch"
+            }
+            Add-AppxPackage -Path $msix -DependencyPath $deps -ForceApplicationShutdown
+            Remove-Item -Recurse -Force $tmp
+            $newRaw = ((& winget --version) -join "`n").Trim()
+            Write-Host "Upgraded winget version: $newRaw"
+            if ($newRaw -notmatch '(\d+\.\d+\.\d+)' -or [version]$Matches[1] -lt $minVer) {
+              throw "Expected winget >= $minVer after upgrade, got: $newRaw"
+            }
           }
           winget validate --manifest "$env:RUNNER_TEMP\winget-manifest"
           if ($LASTEXITCODE -ne 0) {

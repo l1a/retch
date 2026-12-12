@@ -16,9 +16,9 @@ WHAT IT CHECKS
 All offline, deterministic and free (Python stdlib only — no third-party YAML dependency):
 
   1. All three manifest files exist under `packaging/winget/` (`l1a.retch.yaml`,
-     `l1a.retch.installer.yaml`, `l1a.retch.locale.en-US.yaml`), use schema `1.10.0`,
+     `l1a.retch.installer.yaml`, `l1a.retch.locale.en-US.yaml`), use schema `1.28.0`,
      and declare `PackageIdentifier: l1a.retch`, `PackageVersion: @VERSION@`, and
-     `ManifestVersion: 1.10.0`.
+     `ManifestVersion: 1.28.0`.
   2. The installer manifest declares `InstallerType: portable`, `Commands` containing
      `retch`, and `x64` / `arm64` entries carrying the exact sentinel URLs
      (`.../releases/download/v@VERSION@/retch-windows-{x86_64,arm64}.exe`) and sentinel
@@ -26,7 +26,7 @@ All offline, deterministic and free (Python stdlib only — no third-party YAML 
   3. The locale manifest declares `PackageLocale: en-US`, `PackageName: retch`, and
      `ReleaseNotesUrl: https://github.com/l1a/retch/releases/tag/v@VERSION@`.
   4. No 64-hex SHA256 digest appears anywhere, and no semver `X.Y.Z` string appears on
-     any line other than the schema header (`1.10.0.schema.json`) or `ManifestVersion: 1.10.0`.
+     any line other than the schema header (`1.28.0.schema.json`) or `ManifestVersion: 1.28.0`.
 """
 
 from __future__ import annotations
@@ -48,7 +48,7 @@ FILES = {
 }
 
 PKG_ID = "l1a.retch"
-SCHEMA_VER = "1.10.0"
+SCHEMA_VER = "1.28.0"
 
 EXPECTED_URL_X64 = (
     "https://github.com/l1a/retch/releases/download/v@VERSION@/retch-windows-x86_64.exe"
@@ -89,7 +89,7 @@ def _check_common(label: str, text: str, kind: str, problems: list[str]) -> None
         m_sha = SHA256_RE.search(line)
         if m_sha:
             problems.append(f"{label}: records a sha256 digest ({m_sha.group(0)}): {line.strip()!r}")
-        # Schema header URL and ManifestVersion intentionally carry SCHEMA_VER (`1.10.0`).
+        # Schema header URL and ManifestVersion intentionally carry SCHEMA_VER (`1.28.0`).
         s = line.strip()
         if s == want_schema or s == f"ManifestVersion: {SCHEMA_VER}":
             continue
@@ -149,15 +149,15 @@ def check_templates(texts: dict[str, str]) -> list[str]:
 
 _GOOD = {
     "version": """\
-# yaml-language-server: $schema=https://aka.ms/winget-manifest.version.1.10.0.schema.json
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.version.1.28.0.schema.json
 PackageIdentifier: l1a.retch
 PackageVersion: @VERSION@
 DefaultLocale: en-US
 ManifestType: version
-ManifestVersion: 1.10.0
+ManifestVersion: 1.28.0
 """,
     "installer": """\
-# yaml-language-server: $schema=https://aka.ms/winget-manifest.installer.1.10.0.schema.json
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.installer.1.28.0.schema.json
 PackageIdentifier: l1a.retch
 PackageVersion: @VERSION@
 InstallerType: portable
@@ -171,10 +171,10 @@ Installers:
     InstallerUrl: https://github.com/l1a/retch/releases/download/v@VERSION@/retch-windows-arm64.exe
     InstallerSha256: @SHA256_ARM64@
 ManifestType: installer
-ManifestVersion: 1.10.0
+ManifestVersion: 1.28.0
 """,
     "locale": """\
-# yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.10.0.schema.json
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.28.0.schema.json
 PackageIdentifier: l1a.retch
 PackageVersion: @VERSION@
 PackageLocale: en-US
@@ -184,7 +184,7 @@ License: GPL-3.0-or-later
 ShortDescription: A fast, feature-rich system information fetcher written in Rust
 ReleaseNotesUrl: https://github.com/l1a/retch/releases/tag/v@VERSION@
 ManifestType: defaultLocale
-ManifestVersion: 1.10.0
+ManifestVersion: 1.28.0
 """,
 }
 
@@ -222,7 +222,8 @@ def _self_test() -> int:
     expect_problem("pinned x64 sha detected", "installer", "@SHA256_X86_64@", _REAL_SHA, "records a sha256 digest")
     expect_problem("pinned arm64 sha detected", "installer", "@SHA256_ARM64@", _REAL_SHA, "records a sha256 digest")
     expect_problem("broken x64 URL detected", "installer", "retch-windows-x86_64.exe", "retch-win64.exe", "missing x64 InstallerUrl")
-    expect_problem("wrong ManifestVersion detected", "locale", "ManifestVersion: 1.10.0", "ManifestVersion: 1.6.0", "ManifestVersion")
+    expect_problem("wrong ManifestVersion detected", "locale", "ManifestVersion: 1.28.0", "ManifestVersion: 1.10.0", "ManifestVersion")
+    expect_problem("wrong schema header detected", "version", "1.28.0.schema.json", "1.10.0.schema.json", "line 1 is not")
     expect_problem("broken ReleaseNotesUrl detected", "locale", "releases/tag/v@VERSION@", "releases/latest", "ReleaseNotesUrl")
 
     if failures:
