@@ -1527,3 +1527,138 @@ fn test_cli_unknown_field_and_config_key_warnings_are_nonfatal() {
     // `--fields` values must not be re-warned as `config.fields`.
     assert!(!err.contains("\"cpy\" in config.fields"));
 }
+
+#[test]
+fn test_cli_xdg_logo_discovery_and_overrides() {
+    struct TempDir(std::path::PathBuf);
+    impl Drop for TempDir {
+        fn drop(&mut self) {
+            let _ = fs::remove_dir_all(&self.0);
+        }
+    }
+
+    let root =
+        TempDir(std::env::temp_dir().join(format!("retch_cli_xdg_logos_{}", std::process::id())));
+    let _ = fs::remove_dir_all(&root.0);
+
+    #[cfg(unix)]
+    let (user_logos, sys_logos, env_pairs): (
+        std::path::PathBuf,
+        std::path::PathBuf,
+        Vec<(&str, std::path::PathBuf)>,
+    ) = {
+        let user_data = root.0.join("user_data");
+        let sys_data = root.0.join("sys_data");
+        let user_logos = user_data.join("retch").join("logos");
+        let sys_logos = sys_data.join("retch").join("logos");
+        fs::create_dir_all(&user_logos).unwrap();
+        fs::create_dir_all(&sys_logos).unwrap();
+        (
+            user_logos,
+            sys_logos,
+            vec![("XDG_DATA_HOME", user_data), ("XDG_DATA_DIRS", sys_data)],
+        )
+    };
+
+    #[cfg(windows)]
+    let (user_logos, sys_logos, env_pairs): (
+        std::path::PathBuf,
+        std::path::PathBuf,
+        Vec<(&str, std::path::PathBuf)>,
+    ) = {
+        let prog_data = root.0.join("program_data");
+        let logos = prog_data.join("retch").join("logos");
+        fs::create_dir_all(&logos).unwrap();
+        (logos.clone(), logos, vec![("PROGRAMDATA", prog_data)])
+    };
+
+    fs::write(user_logos.join("nobara.txt"), "CUSTOM_NOBARA_LINE\n").unwrap();
+    if sys_logos != user_logos {
+        fs::write(sys_logos.join("fedora.txt"), "CUSTOM_FEDORA_SYS_OVERRIDE\n").unwrap();
+    }
+    fs::write(
+        user_logos.join("fedora.txt"),
+        "CUSTOM_FEDORA_USER_OVERRIDE\n",
+    )
+    .unwrap();
+
+    let run_with_xdg = |args: &[&str]| -> (String, String, bool) {
+        let mut cmd = Command::new(env!("CARGO_BIN_EXE_retch"));
+        cmd.args(args);
+        for (k, v) in &env_pairs {
+            cmd.env(k, v);
+        }
+        let output = cmd.output().expect("Failed to execute retch binary");
+        (
+            String::from_utf8_lossy(&output.stdout).into_owned(),
+            String::from_utf8_lossy(&output.stderr).into_owned(),
+            output.status.success(),
+        )
+    };
+
+    let (list_out, list_err, list_ok) = run_with_xdg(&["--list-distros"]);
+    assert!(list_ok, "--list-distros failed: {list_err}");
+    assert!(
+        list_out.contains("fedora (Fedora) [override:"),
+        "expected fedora override in --list-distros: {list_out:?}"
+    );
+    assert!(
+        list_out.contains("Custom logos (from data directories):") && list_out.contains("nobara ("),
+        "expected custom nobara logo in --list-distros: {list_out:?}"
+    );
+
+    let (print_out, print_err, print_ok) = run_with_xdg(&["--print-logos", "--ascii-logo"]);
+    assert!(print_ok, "--print-logos failed: {print_err}");
+    assert!(
+        print_out.contains("nobara (custom):") && print_out.contains("CUSTOM_NOBARA_LINE"),
+        "expected custom nobara logo in --print-logos: {print_out:?}"
+    );
+    assert!(
+        print_out.contains("CUSTOM_FEDORA_USER_OVERRIDE")
+            && !print_out.contains("CUSTOM_FEDORA_SYS_OVERRIDE"),
+        "expected user fedora override to beat system override in --print-logos: {print_out:?}"
+    );
+
+    let (nobara_out, nobara_err, nobara_ok) = run_with_xdg(&[
+        "--short",
+        "--fields",
+        "os",
+        "--ascii-logo",
+        "--logo",
+        "nobara",
+    ]);
+    assert!(nobara_ok, "--logo nobara failed: {nobara_err}");
+    assert!(
+        nobara_out.contains("CUSTOM_NOBARA_LINE"),
+        "expected CUSTOM_NOBARA_LINE in --logo nobara output: {nobara_out:?}"
+    );
+
+    let (fedora_out, fedora_err, fedora_ok) = run_with_xdg(&[
+        "--short",
+        "--fields",
+        "os",
+        "--ascii-logo",
+        "--logo",
+        "fedora",
+    ]);
+    assert!(fedora_ok, "--logo fedora failed: {fedora_err}");
+    assert!(
+        fedora_out.contains("CUSTOM_FEDORA_USER_OVERRIDE")
+            && !fedora_out.contains("CUSTOM_FEDORA_SYS_OVERRIDE"),
+        "expected user fedora override in --logo fedora output: {fedora_out:?}"
+    );
+
+    let (trav_out, trav_err, trav_ok) = run_with_xdg(&[
+        "--short",
+        "--fields",
+        "os",
+        "--ascii-logo",
+        "--logo",
+        "../nobara",
+    ]);
+    assert!(trav_ok, "traversal --logo failed: {trav_err}");
+    assert!(
+        !trav_out.contains("CUSTOM_NOBARA_LINE") && trav_out.contains("o_o"),
+        "traversal --logo must fall back to Tux: {trav_out:?}"
+    );
+}

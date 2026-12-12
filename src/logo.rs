@@ -50,15 +50,68 @@ pub const KNOWN_LOGOS: &[(&str, &str)] = &[
     ("windows", "Windows"),
 ];
 
+/// Canonical built-in logo IDs and aliases mapped to the asset stem in `assets/logos/`.
+///
+/// Returns `None` for any distribution not embedded in `retch`.
+pub fn canonical_builtin_id(distro: &str) -> Option<&'static str> {
+    let d = distro.trim().to_ascii_lowercase();
+    match d.as_str() {
+        "alma" | "almalinux" => Some("alma"),
+        "alpine" => Some("alpine"),
+        "arch" => Some("arch"),
+        "bazzite" => Some("bazzite"),
+        "cachyos" => Some("cachyos"),
+        "debian" => Some("debian"),
+        "endeavouros" => Some("endeavouros"),
+        "fedora" => Some("fedora"),
+        "freebsd" => Some("freebsd"),
+        "garuda" => Some("garuda"),
+        "gentoo" => Some("gentoo"),
+        "kali" => Some("kali"),
+        "kinoite" | "fedora-kinoite" => Some("kinoite"),
+        "linuxmint" => Some("linuxmint"),
+        "macos" => Some("macos"),
+        "manjaro" => Some("manjaro"),
+        "mx" => Some("mx"),
+        "nixos" => Some("nixos"),
+        "opensuse" | "opensuse-leap" | "opensuse-tumbleweed" => Some("opensuse"),
+        "pop" => Some("pop"),
+        "retch" => Some("retch"),
+        "rocky" | "rockylinux" => Some("rocky"),
+        "silverblue" | "fedora-silverblue" => Some("silverblue"),
+        "steamos" => Some("steamos"),
+        "ubuntu" => Some("ubuntu"),
+        "void" | "voidlinux" => Some("void"),
+        "windows" => Some("windows"),
+        "zorin" => Some("zorin"),
+        _ => None,
+    }
+}
+
+/// Returns `true` when `id` is a safe single-component logo filename stem.
+///
+/// Allows lowercase ASCII alphanumerics, `-`, `_`, and `.` (up to 64 bytes), while
+/// rejecting empty strings, leading dots, `..` sequences, path separators, and control or
+/// whitespace characters so distro IDs from `/etc/os-release` or `--logo` cannot escape
+/// logo directories.
+pub fn is_valid_logo_id(id: &str) -> bool {
+    !id.is_empty()
+        && id.len() <= 64
+        && !id.starts_with('.')
+        && !id.contains("..")
+        && id.bytes().all(|b| {
+            b.is_ascii_lowercase() || b.is_ascii_digit() || matches!(b, b'-' | b'_' | b'.')
+        })
+}
+
 /// Returns the raw PNG bytes for an embedded distro logo.
 ///
 /// If the distro is not recognized, it falls back to the Tux (Linux) logo.
 /// Only available when the `graphics` feature is enabled.
 #[cfg(feature = "graphics")]
 pub fn get_embedded_logo(distro: Option<&str>) -> Option<&'static [u8]> {
-    let d = distro.map(|s| s.to_lowercase());
-    match d.as_deref() {
-        Some("alma") | Some("almalinux") => Some(include_bytes!("../assets/logos/alma.png")),
+    match distro.and_then(canonical_builtin_id) {
+        Some("alma") => Some(include_bytes!("../assets/logos/alma.png")),
         Some("alpine") => Some(include_bytes!("../assets/logos/alpine.png")),
         Some("arch") => Some(include_bytes!("../assets/logos/arch.png")),
         Some("bazzite") => Some(include_bytes!("../assets/logos/bazzite.png")),
@@ -72,22 +125,16 @@ pub fn get_embedded_logo(distro: Option<&str>) -> Option<&'static [u8]> {
         Some("pop") => Some(include_bytes!("../assets/logos/pop.png")),
         Some("manjaro") => Some(include_bytes!("../assets/logos/manjaro.png")),
         Some("endeavouros") => Some(include_bytes!("../assets/logos/endeavouros.png")),
-        Some("opensuse") | Some("opensuse-leap") | Some("opensuse-tumbleweed") => {
-            Some(include_bytes!("../assets/logos/opensuse.png"))
-        }
+        Some("opensuse") => Some(include_bytes!("../assets/logos/opensuse.png")),
         Some("mx") => Some(include_bytes!("../assets/logos/mx.png")),
         Some("linuxmint") => Some(include_bytes!("../assets/logos/linuxmint.png")),
         Some("kali") => Some(include_bytes!("../assets/logos/kali.png")),
-        Some("kinoite") | Some("fedora-kinoite") => {
-            Some(include_bytes!("../assets/logos/kinoite.png"))
-        }
+        Some("kinoite") => Some(include_bytes!("../assets/logos/kinoite.png")),
         Some("retch") => Some(include_bytes!("../assets/logos/retch.png")),
-        Some("rocky") | Some("rockylinux") => Some(include_bytes!("../assets/logos/rocky.png")),
-        Some("silverblue") | Some("fedora-silverblue") => {
-            Some(include_bytes!("../assets/logos/silverblue.png"))
-        }
+        Some("rocky") => Some(include_bytes!("../assets/logos/rocky.png")),
+        Some("silverblue") => Some(include_bytes!("../assets/logos/silverblue.png")),
         Some("steamos") => Some(include_bytes!("../assets/logos/steamos.png")),
-        Some("void") | Some("voidlinux") => Some(include_bytes!("../assets/logos/void.png")),
+        Some("void") => Some(include_bytes!("../assets/logos/void.png")),
         Some("zorin") => Some(include_bytes!("../assets/logos/zorin.png")),
         Some("garuda") => Some(include_bytes!("../assets/logos/garuda.png")),
         Some("macos") => Some(include_bytes!("../assets/logos/macos.png")),
@@ -102,6 +149,73 @@ pub fn get_embedded_logo(_distro: Option<&str>) -> Option<&'static [u8]> {
     Some(include_bytes!("../assets/logos/tux.png"))
 }
 
+#[cfg(any(
+    not(any(target_os = "macos", target_os = "windows", target_os = "freebsd")),
+    test
+))]
+fn parse_os_release_id_and_variant(content: &str) -> (Option<String>, Option<String>) {
+    let mut id: Option<String> = None;
+    let mut variant_id: Option<String> = None;
+    for line in content.lines() {
+        let trimmed = line.trim();
+        if let Some(val) = trimmed.strip_prefix("ID=") {
+            id = Some(
+                val.trim_matches('"')
+                    .trim_matches('\'')
+                    .trim()
+                    .to_ascii_lowercase(),
+            );
+        } else if let Some(val) = trimmed.strip_prefix("VARIANT_ID=") {
+            variant_id = Some(
+                val.trim_matches('"')
+                    .trim_matches('\'')
+                    .trim()
+                    .to_ascii_lowercase(),
+            );
+        }
+    }
+    (id, variant_id)
+}
+
+/// Parse `/etc/os-release` content into ordered, deduplicated logo ID candidates.
+///
+/// Honors `VARIANT_ID` before the base `ID` (emitting `<id>-<variant_id>` then `<variant_id>`
+/// when both are valid single-component IDs) so users can drop variant logos in XDG logo
+/// directories without hardcoding every variant in `retch`.
+#[cfg(any(
+    not(any(target_os = "macos", target_os = "windows", target_os = "freebsd")),
+    test
+))]
+pub(crate) fn parse_os_release_candidates(content: &str) -> Vec<String> {
+    let (id, variant_id) = parse_os_release_id_and_variant(content);
+
+    let mut out = Vec::new();
+    let push_unique = |out: &mut Vec<String>, candidate: String| {
+        if is_valid_logo_id(&candidate) && !out.contains(&candidate) {
+            out.push(candidate);
+        }
+    };
+
+    if let (Some(base), Some(var)) = (id.as_deref(), variant_id.as_deref()) {
+        if is_valid_logo_id(base) && is_valid_logo_id(var) {
+            if !var.starts_with(&format!("{base}-")) {
+                push_unique(&mut out, format!("{base}-{var}"));
+            }
+            push_unique(&mut out, var.to_string());
+        } else if is_valid_logo_id(var) {
+            push_unique(&mut out, var.to_string());
+        }
+    } else if let Some(var) = variant_id.as_deref() {
+        push_unique(&mut out, var.to_string());
+    }
+
+    if let Some(base) = id {
+        push_unique(&mut out, base);
+    }
+
+    out
+}
+
 /// Parse `/etc/os-release` content into a normalized distribution logo ID.
 ///
 /// Honors `VARIANT_ID` for atomic Fedora variants (`silverblue` and `kinoite`), and
@@ -111,22 +225,39 @@ pub fn get_embedded_logo(_distro: Option<&str>) -> Option<&'static [u8]> {
     test
 ))]
 pub(crate) fn parse_os_release_distro(content: &str) -> Option<String> {
-    let mut id: Option<String> = None;
-    let mut variant_id: Option<String> = None;
-    for line in content.lines() {
-        let trimmed = line.trim();
-        if let Some(val) = trimmed.strip_prefix("ID=") {
-            id = Some(val.trim_matches('"').trim_matches('\'').to_lowercase());
-        } else if let Some(val) = trimmed.strip_prefix("VARIANT_ID=") {
-            variant_id = Some(val.trim_matches('"').trim_matches('\'').to_lowercase());
-        }
-    }
+    let (id, variant_id) = parse_os_release_id_and_variant(content);
     if id.as_deref() == Some("fedora") {
         if let Some(variant @ ("silverblue" | "kinoite")) = variant_id.as_deref() {
             return Some(variant.to_string());
         }
     }
     id
+}
+
+/// Attempts to detect ordered distribution logo ID candidates for the current OS.
+///
+/// Returns most-specific candidates first (e.g. `["fedora-silverblue", "silverblue", "fedora"]`
+/// on Fedora Silverblue) so XDG overrides can match either a variant or the base distro.
+pub fn detect_distro_candidates() -> Vec<String> {
+    #[cfg(target_os = "macos")]
+    {
+        vec!["macos".to_string()]
+    }
+    #[cfg(target_os = "windows")]
+    {
+        vec!["windows".to_string()]
+    }
+    #[cfg(target_os = "freebsd")]
+    {
+        vec!["freebsd".to_string()]
+    }
+    #[cfg(not(any(target_os = "macos", target_os = "windows", target_os = "freebsd")))]
+    {
+        std::fs::read_to_string("/etc/os-release")
+            .ok()
+            .map(|content| parse_os_release_candidates(&content))
+            .unwrap_or_default()
+    }
 }
 
 /// Attempts to detect the current operating system distribution.
@@ -155,10 +286,8 @@ pub fn detect_distro() -> Option<String> {
 ///
 /// All ASCII logos are sourced from or compatible with Fastfetch.
 pub fn get_ascii_logo(distro: Option<&str>) -> Vec<String> {
-    let d = distro.map(|s| s.to_lowercase());
-
-    let raw = match d.as_deref() {
-        Some("alma") | Some("almalinux") => include_str!("../assets/logos/alma.txt"),
+    let raw = match distro.and_then(canonical_builtin_id) {
+        Some("alma") => include_str!("../assets/logos/alma.txt"),
         Some("alpine") => include_str!("../assets/logos/alpine.txt"),
         Some("arch") => include_str!("../assets/logos/arch.txt"),
         Some("bazzite") => include_str!("../assets/logos/bazzite.txt"),
@@ -172,20 +301,16 @@ pub fn get_ascii_logo(distro: Option<&str>) -> Vec<String> {
         Some("pop") => include_str!("../assets/logos/pop.txt"),
         Some("manjaro") => include_str!("../assets/logos/manjaro.txt"),
         Some("endeavouros") => include_str!("../assets/logos/endeavouros.txt"),
-        Some("opensuse") | Some("opensuse-leap") | Some("opensuse-tumbleweed") => {
-            include_str!("../assets/logos/opensuse.txt")
-        }
+        Some("opensuse") => include_str!("../assets/logos/opensuse.txt"),
         Some("mx") => include_str!("../assets/logos/mx.txt"),
         Some("linuxmint") => include_str!("../assets/logos/linuxmint.txt"),
         Some("kali") => include_str!("../assets/logos/kali.txt"),
-        Some("kinoite") | Some("fedora-kinoite") => include_str!("../assets/logos/kinoite.txt"),
+        Some("kinoite") => include_str!("../assets/logos/kinoite.txt"),
         Some("retch") => include_str!("../assets/logos/retch.txt"),
-        Some("rocky") | Some("rockylinux") => include_str!("../assets/logos/rocky.txt"),
-        Some("silverblue") | Some("fedora-silverblue") => {
-            include_str!("../assets/logos/silverblue.txt")
-        }
+        Some("rocky") => include_str!("../assets/logos/rocky.txt"),
+        Some("silverblue") => include_str!("../assets/logos/silverblue.txt"),
         Some("steamos") => include_str!("../assets/logos/steamos.txt"),
-        Some("void") | Some("voidlinux") => include_str!("../assets/logos/void.txt"),
+        Some("void") => include_str!("../assets/logos/void.txt"),
         Some("zorin") => include_str!("../assets/logos/zorin.txt"),
         Some("garuda") => include_str!("../assets/logos/garuda.txt"),
         Some("macos") => include_str!("../assets/logos/macos.txt"),
@@ -198,9 +323,8 @@ pub fn get_ascii_logo(distro: Option<&str>) -> Vec<String> {
 
 /// Returns dynamic ANSI color arrays for a given distribution.
 pub fn get_distro_colors(distro: Option<&str>) -> Vec<&'static str> {
-    let d = distro.map(|s| s.to_lowercase());
-    match d.as_deref() {
-        Some("alma") | Some("almalinux") => {
+    match distro.and_then(canonical_builtin_id) {
+        Some("alma") => {
             vec!["\x1b[31m", "\x1b[36m", "\x1b[33m", "\x1b[34m", "\x1b[32m"]
         }
         Some("alpine") => vec!["\x1b[34m", "\x1b[37m"],
@@ -218,20 +342,20 @@ pub fn get_distro_colors(distro: Option<&str>) -> Vec<&'static str> {
         Some("pop") => vec!["\x1b[36m", "\x1b[37m"],
         Some("manjaro") => vec!["\x1b[32m"],
         Some("endeavouros") => vec!["\x1b[35m", "\x1b[31m", "\x1b[34m"],
-        Some("opensuse") | Some("opensuse-leap") | Some("opensuse-tumbleweed") => {
+        Some("opensuse") => {
             vec!["\x1b[32m", "\x1b[37m"]
         }
         Some("mx") => vec!["\x1b[34m", "\x1b[37m"],
         Some("linuxmint") => vec!["\x1b[32m", "\x1b[37m"],
         Some("kali") => vec!["\x1b[34m", "\x1b[37m"],
-        Some("kinoite") | Some("fedora-kinoite") => vec!["\x1b[36m", "\x1b[34m"],
+        Some("kinoite") => vec!["\x1b[36m", "\x1b[34m"],
         Some("retch") => vec!["\x1b[38;5;208m", "\x1b[36m", "\x1b[33m"],
-        Some("rocky") | Some("rockylinux") => vec!["\x1b[32m", "\x1b[37m"],
-        Some("silverblue") | Some("fedora-silverblue") => {
+        Some("rocky") => vec!["\x1b[32m", "\x1b[37m"],
+        Some("silverblue") => {
             vec!["\x1b[36m", "\x1b[37m", "\x1b[34m"]
         }
         Some("steamos") => vec!["\x1b[34m", "\x1b[37m"],
-        Some("void") | Some("voidlinux") => vec!["\x1b[32m", "\x1b[37m"],
+        Some("void") => vec!["\x1b[32m", "\x1b[37m"],
         Some("zorin") => vec!["\x1b[36m", "\x1b[37m"],
         Some("garuda") => vec!["\x1b[35m", "\x1b[36m"],
         // Grayscale (silver) ramp, matching the modern monochrome Apple logo rather than the
@@ -248,13 +372,10 @@ pub fn get_distro_colors(distro: Option<&str>) -> Vec<&'static str> {
     }
 }
 
-/// Interpolates placeholders `${1}`...`${9}` or `$1`...`$9` with dynamic ANSI colors and appends a reset at the end.
-pub fn get_distro_logo_lines(distro: Option<&str>) -> Vec<String> {
-    let raw_lines = get_ascii_logo(distro);
-    let colors = get_distro_colors(distro);
+/// Interpolates placeholders `${1}`...`${9}` or `$1`...`$9` with `colors` and appends `\x1b[0m`.
+fn interpolate_ascii_color_lines(lines: Vec<String>, colors: &[&str]) -> Vec<String> {
     let default_color = colors.first().copied().unwrap_or("\x1b[0m");
-
-    raw_lines
+    lines
         .into_iter()
         .map(|line| {
             let mut formatted = line;
@@ -272,6 +393,13 @@ pub fn get_distro_logo_lines(distro: Option<&str>) -> Vec<String> {
             }
         })
         .collect()
+}
+
+/// Interpolates placeholders `${1}`...`${9}` or `$1`...`$9` with dynamic ANSI colors and appends a reset at the end.
+pub fn get_distro_logo_lines(distro: Option<&str>) -> Vec<String> {
+    let raw_lines = get_ascii_logo(distro);
+    let colors = get_distro_colors(distro);
+    interpolate_ascii_color_lines(raw_lines, &colors)
 }
 
 /// Returns true when the running terminal is Rio.
@@ -947,88 +1075,84 @@ pub fn get_chafa_logo_lines_from_bytes(bytes: &[u8]) -> Option<Vec<String>> {
 }
 
 /// Print logo for a distro following the strict priority:
-/// 1. Real graphic logo (if terminal supports it and embedded logo exists)
-/// 2. Chafa high-quality symbols (if chafa is available)
-/// 3. Real Fastfetch ASCII logo (always available)
+/// 1. Real graphic logo (if terminal supports it and XDG/embedded image exists)
+/// 2. Chafa high-quality symbols (if chafa is available and XDG/embedded image exists)
+/// 3. XDG ASCII override or Fastfetch ASCII logo (always available)
 pub fn print_distro_logo(distro: Option<&str>) {
     print_distro_logo_with_ascii(distro, false, false);
+}
+
+fn print_ascii_lines(lines: &[String]) {
+    for line in lines {
+        println!("{}", line);
+    }
 }
 
 /// Renders the distribution logo with options to force ASCII or Chafa mode.
 ///
 /// This is the primary entry point for logo rendering, handling the entire
-/// priority chain from high-res graphics down to text-based ASCII.
+/// priority chain from XDG overrides and high-res graphics down to text-based ASCII.
 /// - `ascii_only`: skip all graphical protocols and render the ASCII art directly.
 /// - `chafa_only`: skip Kitty/iTerm2/Sixel and go straight to Chafa (falls back
 ///   to ASCII if Chafa is unavailable). `ascii_only` takes precedence.
 pub fn print_distro_logo_with_ascii(distro: Option<&str>, ascii_only: bool, chafa_only: bool) {
+    let candidates: Vec<String> = distro.map(|d| vec![d.to_string()]).unwrap_or_default();
+
     if ascii_only {
-        // Force ASCII path
-        let art = get_distro_logo_lines(distro);
-        for line in art {
-            println!("{}", line);
+        if let ResolvedLogo::Ascii(art) = resolve_distro_logo(&candidates, true, false) {
+            print_ascii_lines(&art);
         }
         return;
     }
 
-    let has_chafa = chafa_available();
+    #[cfg(feature = "graphics")]
+    let (supports_kitty, supports_iterm2, supports_sixel) = if chafa_only {
+        (false, false, false)
+    } else {
+        let kitty = supports_kitty();
+        let iterm2 = !kitty && supports_iterm2();
+        let sixel = !kitty && !iterm2 && supports_sixel();
+        (kitty, iterm2, sixel)
+    };
+    #[cfg(feature = "graphics")]
+    let has_native = supports_kitty || supports_iterm2 || supports_sixel;
+    #[cfg(not(feature = "graphics"))]
+    let has_native = false;
 
-    if !chafa_only {
-        // Only the image protocols below read these, and they exist only with `graphics`.
-        #[cfg(feature = "graphics")]
-        let supports_kitty = supports_kitty();
-        #[cfg(feature = "graphics")]
-        let supports_iterm2 = supports_iterm2();
-        #[cfg(feature = "graphics")]
-        let supports_sixel = supports_sixel();
+    let has_chafa = if chafa_only || !has_native {
+        chafa_available()
+    } else {
+        false
+    };
+    let allow_images = has_native || has_chafa;
 
-        // 1. Try embedded graphical logo (Kitty)
-        #[cfg(feature = "graphics")]
-        if supports_kitty {
-            if let Some(bytes) = get_embedded_logo(distro) {
-                if !bytes.is_empty() {
-                    print_graphical_logo(bytes);
+    match resolve_distro_logo(&candidates, false, allow_images) {
+        ResolvedLogo::Ascii(art) => print_ascii_lines(&art),
+        ResolvedLogo::Image(bytes) => {
+            #[cfg(feature = "graphics")]
+            if !chafa_only && !bytes.is_empty() {
+                if supports_kitty {
+                    print_graphical_logo(&bytes);
+                    return;
+                }
+                if supports_iterm2 {
+                    print_iterm2_logo(&bytes);
+                    return;
+                }
+                if supports_sixel {
+                    print_sixel_logo(&bytes);
                     return;
                 }
             }
-        }
 
-        // 2. Try embedded graphical logo (iTerm2)
-        #[cfg(feature = "graphics")]
-        if supports_iterm2 {
-            if let Some(bytes) = get_embedded_logo(distro) {
-                if !bytes.is_empty() {
-                    print_iterm2_logo(bytes);
-                    return;
-                }
-            }
-        }
-
-        // 3. Try embedded graphical logo (Sixel)
-        #[cfg(feature = "graphics")]
-        if supports_sixel {
-            if let Some(bytes) = get_embedded_logo(distro) {
-                if !bytes.is_empty() {
-                    print_sixel_logo(bytes);
-                    return;
-                }
-            }
-        }
-    }
-
-    // 4. Try chafa using embedded distro logo via stdin
-    if has_chafa {
-        if let Some(bytes) = get_embedded_logo(distro) {
-            if bytes.len() > 100 && print_with_chafa_bytes(bytes) {
+            if has_chafa && bytes.len() > 100 && print_with_chafa_bytes(&bytes) {
                 return;
             }
-        }
-    }
 
-    // 5. Final fallback: Real Fastfetch ASCII logo
-    let art = get_distro_logo_lines(distro);
-    for line in art {
-        println!("{}", line);
+            if let ResolvedLogo::Ascii(art) = resolve_distro_logo(&candidates, true, false) {
+                print_ascii_lines(&art);
+            }
+        }
     }
 }
 
@@ -1389,38 +1513,457 @@ pub fn expand_tilde(raw: &str) -> std::path::PathBuf {
     std::path::PathBuf::from(raw)
 }
 
+const ASCII_LOGO_EXTS: &[&str] = &["txt", "asc", "ansi"];
+const IMAGE_LOGO_EXTS: &[&str] = &["png", "webp", "jpg", "jpeg", "gif", "bmp", "ico"];
+const DEFAULT_CUSTOM_ASCII_COLORS: &[&str] = &[
+    "\x1b[36m", "\x1b[37m", "\x1b[34m", "\x1b[32m", "\x1b[33m", "\x1b[35m", "\x1b[31m", "\x1b[96m",
+    "\x1b[97m",
+];
+
 /// Returns `true` when `path` should be loaded as a plain/ANSI ASCII art logo file.
 pub fn is_ascii_logo_path(path: &std::path::Path) -> bool {
     path.extension()
         .and_then(|e| e.to_str())
-        .map(|ext| matches!(ext.to_ascii_lowercase().as_str(), "txt" | "asc" | "ansi"))
+        .map(|ext| ASCII_LOGO_EXTS.contains(&ext.to_ascii_lowercase().as_str()))
         .unwrap_or(false)
 }
 
-/// Load a custom ASCII logo file, sanitizing non-SGR escape sequences and sealing open ANSI state.
-pub fn load_custom_ascii_logo(path: &std::path::Path) -> anyhow::Result<Vec<String>> {
+fn read_ascii_logo_text(path: &std::path::Path) -> anyhow::Result<String> {
     use anyhow::Context;
 
     let bytes = read_bounded_bytes(path, MAX_USER_ASCII_LOGO_BYTES, "custom ASCII logo")?;
-    let text = String::from_utf8(bytes)
-        .with_context(|| format!("Custom ASCII logo {} is not valid UTF-8", path.display()))?;
-    let lines: Vec<String> = text
-        .lines()
-        .map(|line| {
-            let safe = crate::display::sanitize_terminal_text(line);
+    String::from_utf8(bytes)
+        .with_context(|| format!("Custom ASCII logo {} is not valid UTF-8", path.display()))
+}
+
+fn seal_sanitized_ansi_lines(lines: Vec<String>) -> Vec<String> {
+    lines
+        .into_iter()
+        .map(|safe| {
             if safe.contains('\x1b') && !safe.ends_with("\x1b[0m") {
                 format!("{safe}\x1b[0m")
             } else {
                 safe
             }
         })
+        .collect()
+}
+
+fn has_color_placeholders(line: &str) -> bool {
+    let bytes = line.as_bytes();
+    for (idx, &b) in bytes.iter().enumerate() {
+        if b == b'$' {
+            if let Some(&next) = bytes.get(idx + 1) {
+                if (b'1'..=b'9').contains(&next) {
+                    return true;
+                }
+                if next == b'{'
+                    && bytes
+                        .get(idx + 2)
+                        .is_some_and(|c| (b'1'..=b'9').contains(c))
+                    && bytes.get(idx + 3) == Some(&b'}')
+                {
+                    return true;
+                }
+            }
+        }
+    }
+    false
+}
+
+/// Sanitize and format an ASCII logo read from an XDG/platform data directory.
+///
+/// Sanitizes non-SGR escape sequences first. If the file contains no raw ESC escapes and
+/// uses Fastfetch `${1}`..`${9}` / `$1`..`$9` color placeholders, interpolates them using
+/// `distro`'s built-in palette (for built-in overrides) or a default palette (for custom distros).
+pub(crate) fn format_external_ascii_logo(text: &str, distro: Option<&str>) -> Vec<String> {
+    let sanitized: Vec<String> = text
+        .lines()
+        .map(crate::display::sanitize_terminal_text)
         .collect();
+    let has_raw_ansi = sanitized.iter().any(|l| l.contains('\x1b'));
+    if !has_raw_ansi && sanitized.iter().any(|l| has_color_placeholders(l)) {
+        let colors: Vec<&'static str> = if distro.and_then(canonical_builtin_id).is_some() {
+            get_distro_colors(distro)
+        } else {
+            DEFAULT_CUSTOM_ASCII_COLORS.to_vec()
+        };
+        return interpolate_ascii_color_lines(sanitized, &colors);
+    }
+    seal_sanitized_ansi_lines(sanitized)
+}
+
+/// Load a custom ASCII logo file, sanitizing non-SGR escape sequences and sealing open ANSI state.
+pub fn load_custom_ascii_logo(path: &std::path::Path) -> anyhow::Result<Vec<String>> {
+    let text = read_ascii_logo_text(path)?;
+    let lines = seal_sanitized_ansi_lines(
+        text.lines()
+            .map(crate::display::sanitize_terminal_text)
+            .collect(),
+    );
     anyhow::ensure!(
         !lines.is_empty(),
         "Custom ASCII logo {} is empty",
         path.display()
     );
     Ok(lines)
+}
+
+/// Load an ASCII logo file from an XDG/platform logo directory, supporting raw ANSI and
+/// Fastfetch `${1}`..`${9}` / `$1`..`$9` placeholders.
+pub fn load_xdg_ascii_logo(
+    path: &std::path::Path,
+    distro: Option<&str>,
+) -> anyhow::Result<Vec<String>> {
+    let text = read_ascii_logo_text(path)?;
+    let lines = format_external_ascii_logo(&text, distro);
+    anyhow::ensure!(
+        !lines.is_empty(),
+        "Custom ASCII logo {} is empty",
+        path.display()
+    );
+    Ok(lines)
+}
+
+/// Pure helper computing ordered logo search directories from environment/OS inputs.
+pub(crate) fn logo_search_dirs_from(
+    xdg_data_home: Option<&std::ffi::OsStr>,
+    user_data_dir: Option<std::path::PathBuf>,
+    xdg_data_dirs: Option<&std::ffi::OsStr>,
+    default_system_dirs: &[&str],
+    program_data: Option<&std::ffi::OsStr>,
+) -> Vec<std::path::PathBuf> {
+    let mut dirs = Vec::new();
+    let push_unique_logos_dir = |dirs: &mut Vec<std::path::PathBuf>, base: std::path::PathBuf| {
+        let candidate = base.join("retch").join("logos");
+        if !dirs.contains(&candidate) {
+            dirs.push(candidate);
+        }
+    };
+
+    if let Some(home_val) = xdg_data_home.filter(|v| !v.is_empty()) {
+        let p = std::path::PathBuf::from(home_val);
+        if p.is_absolute() {
+            push_unique_logos_dir(&mut dirs, p);
+        }
+    }
+    if let Some(user_dir) = user_data_dir {
+        push_unique_logos_dir(&mut dirs, user_dir);
+    }
+
+    let mut added_sys_dirs = false;
+    if let Some(data_dirs_val) = xdg_data_dirs.filter(|v| !v.is_empty()) {
+        for p in std::env::split_paths(data_dirs_val) {
+            if !p.as_os_str().is_empty() && p.is_absolute() {
+                push_unique_logos_dir(&mut dirs, p);
+                added_sys_dirs = true;
+            }
+        }
+    }
+    if !added_sys_dirs {
+        for &default_dir in default_system_dirs {
+            push_unique_logos_dir(&mut dirs, std::path::PathBuf::from(default_dir));
+        }
+    }
+
+    if let Some(prog_data) = program_data.filter(|v| !v.is_empty()) {
+        let p = std::path::PathBuf::from(prog_data);
+        if p.is_absolute() {
+            push_unique_logos_dir(&mut dirs, p);
+        }
+    }
+
+    dirs
+}
+
+/// Returns ordered data directories searched for external distro logos (`<distro>.png`,
+/// `<distro>.txt`, etc.), highest priority first.
+pub fn logo_search_dirs() -> Vec<std::path::PathBuf> {
+    #[cfg(all(unix, not(target_os = "macos")))]
+    {
+        logo_search_dirs_from(
+            std::env::var_os("XDG_DATA_HOME").as_deref(),
+            dirs::data_dir(),
+            std::env::var_os("XDG_DATA_DIRS").as_deref(),
+            &["/usr/local/share", "/usr/share"],
+            None,
+        )
+    }
+    #[cfg(target_os = "macos")]
+    {
+        logo_search_dirs_from(
+            std::env::var_os("XDG_DATA_HOME").as_deref(),
+            dirs::data_dir(),
+            std::env::var_os("XDG_DATA_DIRS").as_deref(),
+            &["/Library/Application Support"],
+            None,
+        )
+    }
+    #[cfg(target_os = "windows")]
+    {
+        logo_search_dirs_from(
+            None,
+            dirs::data_dir(),
+            None,
+            &[],
+            std::env::var_os("PROGRAMDATA").as_deref(),
+        )
+    }
+}
+
+/// Result of resolving a distribution logo across data directories and built-in assets.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ResolvedLogo {
+    /// Pre-formatted ASCII/ANSI lines ready for terminal display.
+    Ascii(Vec<String>),
+    /// Raw PNG image bytes ready for Kitty, iTerm2, Sixel, or Chafa rendering.
+    Image(Vec<u8>),
+}
+
+/// External logo file(s) discovered for a distro ID in XDG/platform data directories.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct ExternalLogoEntry {
+    /// Highest-priority image file found for this distro ID, if any.
+    pub image: Option<std::path::PathBuf>,
+    /// Highest-priority ASCII file found for this distro ID, if any.
+    pub ascii: Option<std::path::PathBuf>,
+}
+
+fn should_emit_logo_warning(
+    seen: &mut std::collections::HashSet<std::path::PathBuf>,
+    path: &std::path::Path,
+) -> bool {
+    seen.insert(path.to_path_buf())
+}
+
+fn warn_invalid_logo_once(path: &std::path::Path, err: &anyhow::Error) {
+    static WARNED: std::sync::OnceLock<
+        std::sync::Mutex<std::collections::HashSet<std::path::PathBuf>>,
+    > = std::sync::OnceLock::new();
+    let seen = WARNED.get_or_init(|| std::sync::Mutex::new(std::collections::HashSet::new()));
+    let mut guard = seen.lock().unwrap_or_else(|e| e.into_inner());
+    if should_emit_logo_warning(&mut guard, path) {
+        eprintln!("warning: skipping invalid logo {}: {err}", path.display());
+    }
+}
+
+fn probe_dir_for_stem(dir: &std::path::Path, stem: &str, try_images: bool) -> Option<ResolvedLogo> {
+    if !is_valid_logo_id(stem) {
+        return None;
+    }
+
+    if try_images {
+        for &ext in IMAGE_LOGO_EXTS {
+            let candidate = dir.join(format!("{stem}.{ext}"));
+            if candidate.is_file() {
+                match load_custom_image_logo(&candidate) {
+                    Ok(bytes) => return Some(ResolvedLogo::Image(bytes)),
+                    Err(e) => warn_invalid_logo_once(&candidate, &e),
+                }
+            }
+        }
+    }
+
+    for &ext in ASCII_LOGO_EXTS {
+        let candidate = dir.join(format!("{stem}.{ext}"));
+        if candidate.is_file() {
+            match load_xdg_ascii_logo(&candidate, Some(stem)) {
+                Ok(lines) => return Some(ResolvedLogo::Ascii(lines)),
+                Err(e) => warn_invalid_logo_once(&candidate, &e),
+            }
+        }
+    }
+
+    None
+}
+
+/// Resolves a distribution logo across `search_dirs` and built-in assets.
+///
+/// Checks external data directories across *all* distro candidates before falling back to any
+/// built-in embedded logo, and resolves by specificity tier first so a user override is never
+/// shadowed by a lower-priority built-in PNG or Tux fallback.
+pub fn resolve_distro_logo_in(
+    candidates: &[String],
+    search_dirs: &[std::path::PathBuf],
+    want_ascii: bool,
+    allow_images: bool,
+) -> ResolvedLogo {
+    let try_images = !want_ascii && allow_images;
+
+    let mut stems: Vec<String> = Vec::new();
+    for raw in candidates {
+        let id = raw.trim().to_ascii_lowercase();
+        if is_valid_logo_id(&id) && !stems.contains(&id) {
+            stems.push(id);
+        }
+    }
+    for raw in candidates {
+        let id = raw.trim().to_ascii_lowercase();
+        if let Some(c) = canonical_builtin_id(&id) {
+            if !stems.iter().any(|s| s == c) {
+                stems.push(c.to_string());
+            }
+        }
+    }
+
+    for dir in search_dirs {
+        for stem in &stems {
+            if let Some(found) = probe_dir_for_stem(dir, stem, try_images) {
+                return found;
+            }
+        }
+    }
+
+    for raw in candidates {
+        let id = raw.trim().to_ascii_lowercase();
+        if let Some(c) = canonical_builtin_id(&id) {
+            if try_images {
+                if let Some(bytes) = get_embedded_logo(Some(c)) {
+                    if !bytes.is_empty() {
+                        return ResolvedLogo::Image(bytes.to_vec());
+                    }
+                }
+            }
+            return ResolvedLogo::Ascii(get_distro_logo_lines(Some(c)));
+        }
+    }
+
+    for dir in search_dirs {
+        if let Some(found) = probe_dir_for_stem(dir, "tux", try_images) {
+            return found;
+        }
+    }
+
+    if try_images {
+        if let Some(bytes) = get_embedded_logo(None) {
+            if !bytes.is_empty() {
+                return ResolvedLogo::Image(bytes.to_vec());
+            }
+        }
+    }
+    ResolvedLogo::Ascii(get_distro_logo_lines(None))
+}
+
+/// Resolves a distribution logo using [`logo_search_dirs`] and built-in assets.
+pub fn resolve_distro_logo(
+    candidates: &[String],
+    want_ascii: bool,
+    allow_images: bool,
+) -> ResolvedLogo {
+    resolve_distro_logo_in(candidates, &logo_search_dirs(), want_ascii, allow_images)
+}
+
+fn normalize_discovered_logo_name(
+    stem_raw: &str,
+    ext_raw: &str,
+    has_exact_lowercase_entry: bool,
+    lowercase_path_is_file: impl FnOnce(&str) -> bool,
+) -> Option<(String, String)> {
+    let stem = stem_raw.to_ascii_lowercase();
+    let ext = ext_raw.to_ascii_lowercase();
+    if !is_valid_logo_id(&stem) {
+        return None;
+    }
+    if !IMAGE_LOGO_EXTS.contains(&ext.as_str()) && !ASCII_LOGO_EXTS.contains(&ext.as_str()) {
+        return None;
+    }
+    if stem_raw != stem || ext_raw != ext {
+        if has_exact_lowercase_entry {
+            return None;
+        }
+        let lower_name = format!("{stem}.{ext}");
+        if !lowercase_path_is_file(&lower_name) {
+            return None;
+        }
+    }
+    Some((stem, ext))
+}
+
+/// Discovers external image and ASCII logos across `search_dirs` (highest priority first).
+///
+/// Only intended for discovery commands (`--list-distros`, `--print-logos`); normal runs probe
+/// target stems directly via [`resolve_distro_logo`].
+pub fn discover_external_logos_in(
+    search_dirs: &[std::path::PathBuf],
+) -> std::collections::BTreeMap<String, ExternalLogoEntry> {
+    use std::collections::{BTreeMap, HashMap};
+
+    type RankedPath = (usize, usize, std::path::PathBuf);
+
+    fn update_best(
+        best: &mut HashMap<String, RankedPath>,
+        stem: String,
+        dir_idx: usize,
+        ext_rank: usize,
+        path: std::path::PathBuf,
+    ) {
+        match best.get(&stem) {
+            Some((cur_dir, cur_ext, _)) if (*cur_dir, *cur_ext) <= (dir_idx, ext_rank) => {}
+            _ => {
+                best.insert(stem, (dir_idx, ext_rank, path));
+            }
+        }
+    }
+
+    let mut best_images: HashMap<String, RankedPath> = HashMap::new();
+    let mut best_ascii: HashMap<String, RankedPath> = HashMap::new();
+
+    for (dir_idx, dir) in search_dirs.iter().enumerate() {
+        let Ok(entries) = std::fs::read_dir(dir) else {
+            continue;
+        };
+        let mut paths: Vec<std::path::PathBuf> = entries
+            .filter_map(|e| e.ok().map(|ent| ent.path()))
+            .filter(|p| p.is_file())
+            .collect();
+        paths.sort();
+        let entry_names: std::collections::HashSet<std::ffi::OsString> = paths
+            .iter()
+            .filter_map(|p| p.file_name().map(std::ffi::OsStr::to_os_string))
+            .collect();
+
+        for path in paths {
+            let Some(stem_raw) = path.file_stem().and_then(|s| s.to_str()) else {
+                continue;
+            };
+            let Some(ext_raw) = path.extension().and_then(|e| e.to_str()) else {
+                continue;
+            };
+            let lower_name = format!(
+                "{}.{}",
+                stem_raw.to_ascii_lowercase(),
+                ext_raw.to_ascii_lowercase()
+            );
+            let has_exact_lower = entry_names.contains(std::ffi::OsStr::new(&lower_name));
+            let Some((stem, ext)) =
+                normalize_discovered_logo_name(stem_raw, ext_raw, has_exact_lower, |name| {
+                    dir.join(name).is_file()
+                })
+            else {
+                continue;
+            };
+
+            if let Some(ext_rank) = IMAGE_LOGO_EXTS.iter().position(|&e| e == ext) {
+                update_best(&mut best_images, stem, dir_idx, ext_rank, path);
+            } else if let Some(ext_rank) = ASCII_LOGO_EXTS.iter().position(|&e| e == ext) {
+                update_best(&mut best_ascii, stem, dir_idx, ext_rank, path);
+            }
+        }
+    }
+
+    let mut result: BTreeMap<String, ExternalLogoEntry> = BTreeMap::new();
+    for (id, (_, _, path)) in best_images {
+        result.entry(id).or_default().image = Some(path);
+    }
+    for (id, (_, _, path)) in best_ascii {
+        result.entry(id).or_default().ascii = Some(path);
+    }
+    result
+}
+
+/// Discovers external image and ASCII logos across [`logo_search_dirs`].
+pub fn discover_external_logos() -> std::collections::BTreeMap<String, ExternalLogoEntry> {
+    discover_external_logos_in(&logo_search_dirs())
 }
 
 /// Load a custom image logo file (`<= 16 MiB`), validating image decoding and converting non-PNG
@@ -2377,5 +2920,383 @@ mod tests {
         assert!(loaded.starts_with(b"\x89PNG\r\n\x1a\n"));
 
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    struct TempLogoDir(std::path::PathBuf);
+    impl TempLogoDir {
+        fn new(name: &str) -> Self {
+            let dir = std::env::temp_dir().join(format!("{name}_{}", std::process::id()));
+            let _ = std::fs::remove_dir_all(&dir);
+            std::fs::create_dir_all(&dir).unwrap();
+            Self(dir)
+        }
+    }
+    impl Drop for TempLogoDir {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.0);
+        }
+    }
+
+    #[test]
+    fn test_canonical_builtin_id_covers_all_known_logos_and_aliases() {
+        for (id, _) in KNOWN_LOGOS {
+            assert_eq!(canonical_builtin_id(id), Some(*id));
+            assert_eq!(canonical_builtin_id(&id.to_uppercase()), Some(*id));
+        }
+        for (alias, expected) in [
+            ("almalinux", "alma"),
+            ("fedora-kinoite", "kinoite"),
+            ("fedora-silverblue", "silverblue"),
+            ("opensuse-leap", "opensuse"),
+            ("opensuse-tumbleweed", "opensuse"),
+            ("rockylinux", "rocky"),
+            ("voidlinux", "void"),
+        ] {
+            assert_eq!(canonical_builtin_id(alias), Some(expected));
+        }
+        assert_eq!(canonical_builtin_id("nobara"), None);
+        assert_eq!(canonical_builtin_id("tux"), None);
+    }
+
+    #[test]
+    fn test_is_valid_logo_id_accepts_safe_and_rejects_traversal() {
+        for ok in [
+            "arch",
+            "nobara",
+            "fedora-sway-atomic",
+            "pop_os",
+            "nixos-24.11",
+            "a",
+        ] {
+            assert!(is_valid_logo_id(ok), "{ok:?} should be valid");
+        }
+        let too_long = "a".repeat(65);
+        for bad in [
+            "",
+            ".hidden",
+            "..",
+            "../etc/passwd",
+            "a..b",
+            "a/b",
+            "a\\b",
+            "Fedora",
+            "my distro",
+            "bad:id",
+            &too_long,
+        ] {
+            assert!(!is_valid_logo_id(bad), "{bad:?} must be rejected");
+        }
+    }
+
+    #[test]
+    fn test_parse_os_release_candidates_variants() {
+        assert_eq!(
+            parse_os_release_candidates("ID=fedora\nVARIANT_ID=\"silverblue\"\n"),
+            vec!["fedora-silverblue", "silverblue", "fedora"]
+        );
+        assert_eq!(
+            parse_os_release_candidates("ID=fedora\nVARIANT_ID=\"kinoite\"\n"),
+            vec!["fedora-kinoite", "kinoite", "fedora"]
+        );
+        assert_eq!(
+            parse_os_release_candidates("ID=fedora\nVARIANT_ID=sway-atomic\n"),
+            vec!["fedora-sway-atomic", "sway-atomic", "fedora"]
+        );
+        assert_eq!(
+            parse_os_release_candidates("ID=fedora\nVARIANT_ID=fedora-workstation\n"),
+            vec!["fedora-workstation", "fedora"]
+        );
+        assert_eq!(parse_os_release_candidates("ID=nobara\n"), vec!["nobara"]);
+        assert_eq!(
+            parse_os_release_candidates("ID=\"../bad\"\nVARIANT_ID=\"ok-variant\"\n"),
+            vec!["ok-variant"]
+        );
+    }
+
+    #[test]
+    fn test_logo_search_dirs_from_precedence_and_relative_rejection() {
+        let abs = |name: &str| {
+            if cfg!(windows) {
+                std::path::PathBuf::from(format!("C:\\{name}"))
+            } else {
+                std::path::PathBuf::from(format!("/{name}"))
+            }
+        };
+
+        let user_xdg = abs("xdg_home");
+        let user_data = abs("user_data");
+        let sys1 = abs("sys1");
+        let sys2 = abs("sys2");
+        let prog_data = abs("prog_data");
+        let def_sys = abs("default_sys");
+        let def_sys_str = def_sys.to_string_lossy().into_owned();
+
+        let data_dirs_joined = std::env::join_paths([
+            sys1.as_path(),
+            std::path::Path::new("rel/ignored"),
+            sys2.as_path(),
+        ])
+        .unwrap();
+
+        let dirs = logo_search_dirs_from(
+            Some(user_xdg.as_os_str()),
+            Some(user_xdg.clone()),
+            Some(data_dirs_joined.as_os_str()),
+            &[&def_sys_str],
+            Some(prog_data.as_os_str()),
+        );
+        assert_eq!(
+            dirs,
+            vec![
+                user_xdg.join("retch").join("logos"),
+                sys1.join("retch").join("logos"),
+                sys2.join("retch").join("logos"),
+                prog_data.join("retch").join("logos"),
+            ]
+        );
+
+        // Relative XDG_DATA_HOME and empty XDG_DATA_DIRS fall back cleanly.
+        let dirs_fallback = logo_search_dirs_from(
+            Some(std::ffi::OsStr::new("relative/home")),
+            Some(user_data.clone()),
+            Some(std::ffi::OsStr::new("")),
+            &[&def_sys_str],
+            None,
+        );
+        assert_eq!(
+            dirs_fallback,
+            vec![
+                user_data.join("retch").join("logos"),
+                def_sys.join("retch").join("logos"),
+            ]
+        );
+    }
+
+    #[test]
+    fn test_format_external_ascii_logo_raw_ansi_plain_and_placeholders() {
+        // Plain text stays untouched.
+        assert_eq!(
+            format_external_ascii_logo("line1\nline2\n", Some("nobara")),
+            vec!["line1", "line2"]
+        );
+
+        // Raw ANSI is sanitized (OSC stripped) and sealed without expanding `$1`.
+        assert_eq!(
+            format_external_ascii_logo("\x1b[36mPrice $1\x1b]0;spoof\x07\n", Some("fedora")),
+            vec!["\x1b[36mPrice $1\x1b[0m"]
+        );
+
+        // Fastfetch placeholders on built-in override use built-in palette (fedora: blue, white).
+        let fedora_ph = format_external_ascii_logo("${1}blue ${2}white\n", Some("fedora"));
+        assert_eq!(fedora_ph, vec!["\x1b[34m\x1b[34mblue \x1b[37mwhite\x1b[0m"]);
+
+        // Fastfetch placeholders on unknown distro use default custom palette.
+        let nobara_ph = format_external_ascii_logo("$1one $2two\n", Some("nobara"));
+        assert_eq!(nobara_ph, vec!["\x1b[36m\x1b[36mone \x1b[37mtwo\x1b[0m"]);
+    }
+
+    #[test]
+    fn test_resolve_distro_logo_in_precedence_and_fallbacks() {
+        let root = TempLogoDir::new("retch_xdg_resolve");
+        let user_dir = root.0.join("user");
+        let sys_dir = root.0.join("sys");
+        std::fs::create_dir_all(&user_dir).unwrap();
+        std::fs::create_dir_all(&sys_dir).unwrap();
+        let search = vec![user_dir.clone(), sys_dir.clone()];
+
+        // 1. User ASCII override beats built-in fedora.png even when allow_images == true.
+        std::fs::write(user_dir.join("fedora.txt"), "USER_FEDORA_ASCII\n").unwrap();
+        assert_eq!(
+            resolve_distro_logo_in(&["fedora".to_string()], &search, false, true),
+            ResolvedLogo::Ascii(vec!["USER_FEDORA_ASCII".to_string()])
+        );
+
+        // 2. Unlisted distro ASCII is NOT shadowed by built-in tux.png when allow_images == true.
+        std::fs::write(user_dir.join("nobara.txt"), "NOBARA_ASCII\n").unwrap();
+        assert_eq!(
+            resolve_distro_logo_in(&["nobara".to_string()], &search, false, true),
+            ResolvedLogo::Ascii(vec!["NOBARA_ASCII".to_string()])
+        );
+
+        // 3. User image beats user ASCII when allow_images == true, while want_ascii or
+        //    !allow_images selects user ASCII.
+        let valid_png = get_embedded_logo(None).unwrap();
+        std::fs::write(user_dir.join("fedora.png"), valid_png).unwrap();
+        assert_eq!(
+            resolve_distro_logo_in(&["fedora".to_string()], &search, false, true),
+            ResolvedLogo::Image(valid_png.to_vec())
+        );
+        assert_eq!(
+            resolve_distro_logo_in(&["fedora".to_string()], &search, true, true),
+            ResolvedLogo::Ascii(vec!["USER_FEDORA_ASCII".to_string()])
+        );
+        assert_eq!(
+            resolve_distro_logo_in(&["fedora".to_string()], &search, false, false),
+            ResolvedLogo::Ascii(vec!["USER_FEDORA_ASCII".to_string()])
+        );
+
+        // 4. User dir beats system dir; alias `--logo almalinux` finds `alma.txt`;
+        //    exact alias `opensuse-tumbleweed.txt` beats `opensuse.txt`.
+        std::fs::write(sys_dir.join("alma.txt"), "SYS_ALMA\n").unwrap();
+        std::fs::write(user_dir.join("alma.txt"), "USER_ALMA\n").unwrap();
+        assert_eq!(
+            resolve_distro_logo_in(&["almalinux".to_string()], &search, true, false),
+            ResolvedLogo::Ascii(vec!["USER_ALMA".to_string()])
+        );
+        std::fs::write(user_dir.join("opensuse.txt"), "USER_OPENSUSE\n").unwrap();
+        std::fs::write(user_dir.join("opensuse-tumbleweed.txt"), "USER_TW\n").unwrap();
+        assert_eq!(
+            resolve_distro_logo_in(&["opensuse-tumbleweed".to_string()], &search, true, false),
+            ResolvedLogo::Ascii(vec!["USER_TW".to_string()])
+        );
+
+        // 5. Corrupt PNG skips cleanly and falls back to ASCII in the same tier (with `graphics`).
+        #[cfg(feature = "graphics")]
+        {
+            std::fs::write(user_dir.join("badpng.png"), b"not a valid png").unwrap();
+            std::fs::write(user_dir.join("badpng.txt"), "BADPNG_ASCII\n").unwrap();
+            assert_eq!(
+                resolve_distro_logo_in(&["badpng".to_string()], &search, false, true),
+                ResolvedLogo::Ascii(vec!["BADPNG_ASCII".to_string()])
+            );
+        }
+
+        // 6. Traversal ID skips XDG completely and falls back to built-in Tux.
+        assert_eq!(
+            resolve_distro_logo_in(&["../user/nobara".to_string()], &search, true, false),
+            ResolvedLogo::Ascii(get_distro_logo_lines(None))
+        );
+
+        // 7. XDG `tux.txt` overrides built-in Tux fallback.
+        std::fs::write(sys_dir.join("tux.txt"), "SYS_TUX\n").unwrap();
+        assert_eq!(
+            resolve_distro_logo_in(&["unknown-distro".to_string()], &search, true, false),
+            ResolvedLogo::Ascii(vec!["SYS_TUX".to_string()])
+        );
+    }
+
+    #[test]
+    fn test_discover_external_logos_in_priority_and_filtering() {
+        let root = TempLogoDir::new("retch_xdg_discover");
+        let user_dir = root.0.join("user");
+        let sys_dir = root.0.join("sys");
+        std::fs::create_dir_all(&user_dir).unwrap();
+        std::fs::create_dir_all(&sys_dir).unwrap();
+        std::fs::create_dir_all(user_dir.join("subdir.txt")).unwrap();
+
+        let valid_png = get_embedded_logo(None).unwrap();
+        std::fs::write(user_dir.join("nobara.txt"), "USER_TXT\n").unwrap();
+        std::fs::write(user_dir.join("nobara.ansi"), "USER_ANSI\n").unwrap();
+        std::fs::write(user_dir.join("nobara.webp"), valid_png).unwrap();
+        std::fs::write(user_dir.join("nobara.png"), valid_png).unwrap();
+        std::fs::write(sys_dir.join("nobara.asc"), "SYS_ASC\n").unwrap();
+        std::fs::write(sys_dir.join("guix.asc"), "GUIX_ASC\n").unwrap();
+        std::fs::write(user_dir.join("ignore.md"), "ignored").unwrap();
+        std::fs::write(user_dir.join(".hidden.txt"), "ignored").unwrap();
+
+        let found = discover_external_logos_in(&[user_dir.clone(), sys_dir.clone()]);
+        assert_eq!(found.len(), 2);
+        assert_eq!(
+            found.get("nobara"),
+            Some(&ExternalLogoEntry {
+                image: Some(user_dir.join("nobara.png")),
+                ascii: Some(user_dir.join("nobara.txt")),
+            })
+        );
+        assert_eq!(
+            found.get("guix"),
+            Some(&ExternalLogoEntry {
+                image: None,
+                ascii: Some(sys_dir.join("guix.asc")),
+            })
+        );
+    }
+
+    #[test]
+    fn test_resolve_distro_logo_in_checks_later_candidates_before_builtin() {
+        let root = TempLogoDir::new("retch_xdg_later_candidates");
+        let user_dir = root.0.join("user");
+        std::fs::create_dir_all(&user_dir).unwrap();
+        let search = vec![user_dir.clone()];
+
+        // 1. With no external files, `fedora-silverblue` selects built-in Silverblue (not Fedora).
+        let sb_candidates = vec![
+            "fedora-silverblue".to_string(),
+            "silverblue".to_string(),
+            "fedora".to_string(),
+        ];
+        assert_eq!(
+            resolve_distro_logo_in(&sb_candidates, &search, true, false),
+            ResolvedLogo::Ascii(get_distro_logo_lines(Some("silverblue")))
+        );
+
+        // 2. A base `fedora.txt` override in `user_dir` must beat the earlier built-in alias
+        //    `fedora-silverblue` -> `silverblue`.
+        std::fs::write(user_dir.join("fedora.txt"), "BASE_FEDORA_OVERRIDE\n").unwrap();
+        assert_eq!(
+            resolve_distro_logo_in(&sb_candidates, &search, true, false),
+            ResolvedLogo::Ascii(vec!["BASE_FEDORA_OVERRIDE".to_string()])
+        );
+
+        // 3. Variant-only `leap.txt` in `user_dir` must not be shadowed by earlier built-in alias
+        //    `opensuse-leap` -> `opensuse`, even when `opensuse.txt` also exists in `user_dir`.
+        std::fs::write(user_dir.join("leap.txt"), "VARIANT_LEAP_OVERRIDE\n").unwrap();
+        std::fs::write(user_dir.join("opensuse.txt"), "BASE_OPENSUSE_OVERRIDE\n").unwrap();
+        let leap_candidates = vec![
+            "opensuse-leap".to_string(),
+            "leap".to_string(),
+            "opensuse".to_string(),
+        ];
+        assert_eq!(
+            resolve_distro_logo_in(&leap_candidates, &search, true, false),
+            ResolvedLogo::Ascii(vec!["VARIANT_LEAP_OVERRIDE".to_string()])
+        );
+    }
+
+    #[test]
+    fn test_should_emit_logo_warning_deduplicates_paths() {
+        let mut seen = std::collections::HashSet::new();
+        let path_a = std::path::Path::new("/tmp/retch/broken.png");
+        let path_b = std::path::Path::new("/tmp/retch/other.txt");
+        assert!(should_emit_logo_warning(&mut seen, path_a));
+        assert!(!should_emit_logo_warning(&mut seen, path_a));
+        assert!(should_emit_logo_warning(&mut seen, path_b));
+        assert!(!should_emit_logo_warning(&mut seen, path_b));
+    }
+
+    #[test]
+    fn test_normalize_discovered_logo_name_case_handling() {
+        assert_eq!(
+            normalize_discovered_logo_name("fedora", "txt", true, |_| {
+                panic!("exact lowercase should not re-probe filesystem")
+            }),
+            Some(("fedora".to_string(), "txt".to_string()))
+        );
+        // Case-insensitive volumes (e.g. default macOS APFS or Windows NTFS): lowercase probe hits.
+        assert_eq!(
+            normalize_discovered_logo_name("Fedora", "TXT", false, |name| {
+                assert_eq!(name, "fedora.txt");
+                true
+            }),
+            Some(("fedora".to_string(), "txt".to_string()))
+        );
+        // Case-sensitive volumes (e.g. Linux ext4 or case-sensitive APFS): lowercase probe misses.
+        assert_eq!(
+            normalize_discovered_logo_name("Fedora", "txt", false, |_| false),
+            None
+        );
+        // Mixed-case sibling alongside an exact lowercase file must not shadow/duplicate it.
+        assert_eq!(
+            normalize_discovered_logo_name("Fedora", "txt", true, |_| true),
+            None
+        );
+        assert_eq!(
+            normalize_discovered_logo_name("fedora", "md", false, |_| true),
+            None
+        );
+        assert_eq!(
+            normalize_discovered_logo_name(".hidden", "txt", false, |_| true),
+            None
+        );
     }
 }

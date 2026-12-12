@@ -40,7 +40,7 @@ retch - a fast, feature-rich system information fetcher
 :   When to use colour: `auto`, `always` or `never` (default: `color` in *config.toml*, or `auto`). Under `auto`, colour is enabled only when stdout is a terminal, `NO_COLOR` is unset or empty, and `TERM` is not `dumb`. See **COLOR**.
 
 **--logo** *LOGO*
-:   Force a specific distribution logo by name/ID (e.g. `pop`, `manjaro`, `endeavouros`, `opensuse`, `ubuntu`, `fedora`, `alpine`, `freebsd`, `macos`, `windows`).
+:   Force a specific distribution logo by name/ID (e.g. `pop`, `manjaro`, `endeavouros`, `opensuse`, `ubuntu`, `fedora`, `alpine`, `freebsd`, `macos`, `windows`), or any custom logo stem present in your logo data directories (see **LOGOS**).
 
 **--logo-path** *PATH*
 :   Path to a custom logo file (PNG/image or ASCII `.txt`/`.asc`/`.ansi`). Overrides `--logo` and detected distro; ASCII `.txt`/`.asc`/`.ansi` files also display when stdout is piped unless `--no-logo` is set, while image files remain TTY-gated.
@@ -58,10 +58,10 @@ retch - a fast, feature-rich system information fetcher
 :   Print an example custom theme template to stdout.
 
 **--print-logos**
-:   Print all available logos.
+:   Print all available logos (including overrides and custom logos discovered in data directories).
 
 **--list-distros**
-:   List known supported distributions.
+:   List known supported distributions, noting any data-directory overrides and custom logos.
 
 **--completions** *SHELL*
 :   Generate shell completion scripts for the specified shell. Supported shells are: `bash`, `elvish`, `fish`, `power-shell`, `zsh`, `nushell`.
@@ -106,7 +106,7 @@ retch - a fast, feature-rich system information fetcher
 :   Omit `public-ip`, `domain`, `domain-search`, and `dns`, and mask `host`, `user`, local interface IPs in `net`, Wi-Fi SSID in `wifi`, location in `weather`, and home usernames in `wallpaper` paths across terminal and JSON output.
 
 **-w, --watch** [*SECS*]
-:   Continuously refresh output every *SECS* seconds (default: `2`, minimum: `0.5`). Caches static hardware and network fields (`weather`, `public-ip`) across ticks while refreshing live metrics. When stdout is a TTY in text or Markdown mode, enters the alternate terminal screen, renders each complete frame before touching the terminal, wraps updates in DEC Mode 2026 synchronized output, and restores cursor/screen cleanly on `Ctrl+C` or `SIGTERM`. With `--json` or `--format jsonl`, streams one compact NDJSON line per tick without alternate-screen switching.
+:   Continuously refresh output every *SECS* seconds (default: `2`, minimum: `0.5`). When invoked without an explicit mode or field list (`--fields`, `--short`/`--long`/`--full`/`--mode`, `config.fields`, or `config.mode`), defaults to a curated 17-field live telemetry set (`host`, `os`, `uptime`, `datetime`, `cpu-usage`, `cpu-freq`, `gpu-usage`, `battery`, `power-profile`, `memory`, `swap`, `procs`, `load`, `top`, `disk-io`, `temp`, `net-io`), while still honoring `--exclude-fields` and `config.exclude_fields`. Caches static hardware and network fields (`weather`, `public-ip`) across ticks while refreshing live metrics. When stdout is a TTY in text or Markdown mode, enters the alternate terminal screen, renders each complete frame before touching the terminal, wraps updates in DEC Mode 2026 synchronized output, and exits cleanly on `q`/`Q` (when stdin is an interactive terminal), `Ctrl+C`, or `SIGTERM`, restoring cursor, screen, and input state. With `--json` or `--format jsonl`, streams one compact NDJSON line per tick without alternate-screen switching.
 
 **--temp-unit** *UNIT*
 :   Unit for hardware sensor temperatures: `celsius` (`c`, default) or `fahrenheit` (`f`). Overrides `temp_unit` in *config.toml*.
@@ -298,10 +298,16 @@ retch supports built-in ASCII and graphical logos across 28 distributions/OSes (
 `arch`, `bazzite`, `cachyos`, `debian`, `endeavouros`, `fedora`, `freebsd`, `garuda`, `gentoo`,
 `kali`, `kinoite`, `linuxmint`, `manjaro`, `mx`, `nixos`, `opensuse`, `pop`, `retch`, `rocky`,
 `silverblue`, `steamos`, `ubuntu`, `void`, `zorin`, `macos`, `windows`, plus fallback `tux`),
-as well as custom user-supplied logo files.
+as well as per-distro directory overrides and custom user-supplied logo files.
 
 - Built-in ASCII logos are adapted from Fastfetch; graphical assets render via Kitty, iTerm2, Sixel, or Chafa when available.
 - Custom logos can be loaded via `--logo-path` / `logo_path` (PNG, JPEG, GIF, WebP, BMP, ICO, or ANSI/plain ASCII `.txt`/`.asc`/`.ansi`) or placed at *logo.png* next to *config.toml*.
+- Per-distro overrides and new distribution logos can be placed as `<id>.png` (or `.webp`/`.jpg`/`.jpeg`/`.gif`/`.bmp`/`.ico`) and `<id>.txt` (or `.asc`/`.ansi`) in platform logo directories, checked highest-priority first:
+  - Linux / BSD: `$XDG_DATA_HOME/retch/logos` (default `~/.local/share/retch/logos`), then `$XDG_DATA_DIRS` (default `/usr/local/share/retch/logos`, `/usr/share/retch/logos`).
+  - macOS: `$XDG_DATA_HOME/retch/logos` (when set to an absolute path), `~/Library/Application Support/retch/logos`, then `$XDG_DATA_DIRS` or `/Library/Application Support/retch/logos`.
+  - Windows: `%APPDATA%\retch\logos`, then `%PROGRAMDATA%\retch\logos`.
+- External ASCII files support plain text, raw SGR ANSI escapes (sanitized), and Fastfetch `${1}`..`${9}` / `$1`..`$9` placeholders when no raw escapes are present.
+- Resolution precedence: explicit `--logo-path` / `logo_path` > legacy *logo.png* next to *config.toml* > user logo directory > system logo directories > built-in distribution logo > `tux` fallback (including any `tux.*` in data directories). A user ASCII override in a higher-priority directory is not shadowed by a lower-priority built-in PNG.
 - Position the logo with `--logo-position` (`right`, `left`, or `top`).
 - Built-in logos and image `--logo-path` files are automatically suppressed when stdout is not a terminal (e.g. when piped to a pager or redirected to a file); `--ascii-logo` or an ASCII `--logo-path` forces display unless `--no-logo` is set.
 
@@ -358,6 +364,12 @@ All other fields are identical either way.
 
 **RETCH_TIMING**
 :   When set to a non-empty value other than `0` (or when `--timing` is passed), print one line per probe to standard error: the probe's name, when it started (milliseconds from the start of collection) and how long it took. Standard output is unchanged. Meant for finding where a slow run spends its time: fields are collected concurrently, so the start offsets show which probes overlapped and which ran one after another. Example: `RETCH_TIMING=1 retch --long >/dev/null` or `retch --timing --long >/dev/null`.
+
+**XDG_DATA_HOME**
+:   Base directory for user-specific data files on Unix (`$XDG_DATA_HOME/retch/logos` is searched first for custom and override logos when set to an absolute path; defaults to `~/.local/share/retch/logos` on Linux/BSD).
+
+**XDG_DATA_DIRS**
+:   Colon-separated preference-ordered list of base directories searched after user data directories for external distro logos (`<dir>/retch/logos`; defaults to `/usr/local/share:/usr/share` on Linux/BSD, or `/Library/Application Support` on macOS).
 
 # EXIT STATUS
 

@@ -6,7 +6,7 @@ members = [
 
 [package]
 name = "retch-cli"
-version = "0.30.0"
+version = "0.31.0"
 edition = "2021"
 authors = ["Ken Tobias"]
 description = "A fast, feature-rich system information fetcher written in Rust (similar to fastfetch or neofetch)"
@@ -21,7 +21,7 @@ name = "retch"
 path = "src/main.rs"
 
 [dependencies]
-retch-sysinfo = { path = "crates/sysinfo", version = "=0.1.120" }
+retch-sysinfo = { path = "crates/sysinfo", version = "=0.1.121" }
 clap = { version = "4.6", features = ["derive"] }
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
@@ -52,9 +52,13 @@ criterion = { version = "0.8", features = ["html_reports"] }
 name = "benchmarks"
 harness = false
 
+[profile.release]
+strip = "symbols"
+
 [profile.profiling]
 inherits = "release"
 debug = true
+strip = "none"
 
 [package.metadata.binstall]
 pkg-fmt = "bin"

@@ -1,4 +1,4 @@
-.TH "RETCH" "1" "" "retch 0.30.0" "System Information Fetcher"
+.TH "RETCH" "1" "" "retch 0.31.0" "System Information Fetcher"
 
 .SH "NAME"
 .PP
@@ -51,7 +51,7 @@ When to use colour: `\f[CR]auto\fP`, `\f[CR]always\fP` or `\f[CR]never\fP` (defa
 .RE
 \fB\-\-logo\fP \fILOGO\fP
 .RS
-Force a specific distribution logo by name/ID (e\.g\. `\f[CR]pop\fP`, `\f[CR]manjaro\fP`, `\f[CR]endeavouros\fP`, `\f[CR]opensuse\fP`, `\f[CR]ubuntu\fP`, `\f[CR]fedora\fP`, `\f[CR]alpine\fP`, `\f[CR]freebsd\fP`, `\f[CR]macos\fP`, `\f[CR]windows\fP`)\.
+Force a specific distribution logo by name/ID (e\.g\. `\f[CR]pop\fP`, `\f[CR]manjaro\fP`, `\f[CR]endeavouros\fP`, `\f[CR]opensuse\fP`, `\f[CR]ubuntu\fP`, `\f[CR]fedora\fP`, `\f[CR]alpine\fP`, `\f[CR]freebsd\fP`, `\f[CR]macos\fP`, `\f[CR]windows\fP`), or any custom logo stem present in your logo data directories (see \fBLOGOS\fP)\.
 .RE
 \fB\-\-logo\-path\fP \fIPATH\fP
 .RS
@@ -75,11 +75,11 @@ Print an example custom theme template to stdout\.
 .RE
 \fB\-\-print\-logos\fP
 .RS
-Print all available logos\.
+Print all available logos (including overrides and custom logos discovered in data directories)\.
 .RE
 \fB\-\-list\-distros\fP
 .RS
-List known supported distributions\.
+List known supported distributions, noting any data\-directory overrides and custom logos\.
 .RE
 \fB\-\-completions\fP \fISHELL\fP
 .RS
@@ -139,7 +139,7 @@ Omit `\f[CR]public\-ip\fP`, `\f[CR]domain\fP`, `\f[CR]domain\-search\fP`, and `\
 .RE
 \fB\-w, \-\-watch\fP [\fISECS\fP]\fP
 .RS
-Continuously refresh output every \fISECS\fP seconds (default: `\f[CR]2\fP`, minimum: `\f[CR]0\.5\fP`)\. Caches static hardware and network fields (`\f[CR]weather\fP`, `\f[CR]public\-ip\fP`) across ticks while refreshing live metrics\. When stdout is a TTY in text or Markdown mode, enters the alternate terminal screen, renders each complete frame before touching the terminal, wraps updates in DEC Mode 2026 synchronized output, and restores cursor/screen cleanly on `\f[CR]Ctrl+C\fP` or `\f[CR]SIGTERM\fP`\. With `\f[CR]\-\-json\fP` or `\f[CR]\-\-format jsonl\fP`, streams one compact NDJSON line per tick without alternate\-screen switching\.
+Continuously refresh output every \fISECS\fP seconds (default: `\f[CR]2\fP`, minimum: `\f[CR]0\.5\fP`)\. When invoked without an explicit mode or field list (`\f[CR]\-\-fields\fP`, `\f[CR]\-\-short\fP`/`\f[CR]\-\-long\fP`/`\f[CR]\-\-full\fP`/`\f[CR]\-\-mode\fP`, `\f[CR]config\.fields\fP`, or `\f[CR]config\.mode\fP`), defaults to a curated 17\-field live telemetry set (`\f[CR]host\fP`, `\f[CR]os\fP`, `\f[CR]uptime\fP`, `\f[CR]datetime\fP`, `\f[CR]cpu\-usage\fP`, `\f[CR]cpu\-freq\fP`, `\f[CR]gpu\-usage\fP`, `\f[CR]battery\fP`, `\f[CR]power\-profile\fP`, `\f[CR]memory\fP`, `\f[CR]swap\fP`, `\f[CR]procs\fP`, `\f[CR]load\fP`, `\f[CR]top\fP`, `\f[CR]disk\-io\fP`, `\f[CR]temp\fP`, `\f[CR]net\-io\fP`), while still honoring `\f[CR]\-\-exclude\-fields\fP` and `\f[CR]config\.exclude_fields\fP`\. Caches static hardware and network fields (`\f[CR]weather\fP`, `\f[CR]public\-ip\fP`) across ticks while refreshing live metrics\. When stdout is a TTY in text or Markdown mode, enters the alternate terminal screen, renders each complete frame before touching the terminal, wraps updates in DEC Mode 2026 synchronized output, and exits cleanly on `\f[CR]q\fP`/`\f[CR]Q\fP` (when stdin is an interactive terminal), `\f[CR]Ctrl+C\fP`, or `\f[CR]SIGTERM\fP`, restoring cursor, screen, and input state\. With `\f[CR]\-\-json\fP` or `\f[CR]\-\-format jsonl\fP`, streams one compact NDJSON line per tick without alternate\-screen switching\.
 .RE
 \fB\-\-temp\-unit\fP \fIUNIT\fP
 .RS
@@ -470,12 +470,26 @@ retch supports built\-in ASCII and graphical logos across 28 distributions/OSes 
 `\f[CR]arch\fP`, `\f[CR]bazzite\fP`, `\f[CR]cachyos\fP`, `\f[CR]debian\fP`, `\f[CR]endeavouros\fP`, `\f[CR]fedora\fP`, `\f[CR]freebsd\fP`, `\f[CR]garuda\fP`, `\f[CR]gentoo\fP`,
 `\f[CR]kali\fP`, `\f[CR]kinoite\fP`, `\f[CR]linuxmint\fP`, `\f[CR]manjaro\fP`, `\f[CR]mx\fP`, `\f[CR]nixos\fP`, `\f[CR]opensuse\fP`, `\f[CR]pop\fP`, `\f[CR]retch\fP`, `\f[CR]rocky\fP`,
 `\f[CR]silverblue\fP`, `\f[CR]steamos\fP`, `\f[CR]ubuntu\fP`, `\f[CR]void\fP`, `\f[CR]zorin\fP`, `\f[CR]macos\fP`, `\f[CR]windows\fP`, plus fallback `\f[CR]tux\fP`),
-as well as custom user\-supplied logo files\.
+as well as per\-distro directory overrides and custom user\-supplied logo files\.
 .RS
 .IP \(bu 4
 Built\-in ASCII logos are adapted from Fastfetch; graphical assets render via Kitty, iTerm2, Sixel, or Chafa when available\.
 .IP \(bu 4
 Custom logos can be loaded via `\f[CR]\-\-logo\-path\fP` / `\f[CR]logo_path\fP` (PNG, JPEG, GIF, WebP, BMP, ICO, or ANSI/plain ASCII `\f[CR]\.txt\fP`/`\f[CR]\.asc\fP`/`\f[CR]\.ansi\fP`) or placed at \fIlogo\.png\fP next to \fIconfig\.toml\fP\.
+.IP \(bu 4
+Per\-distro overrides and new distribution logos can be placed as `\f[CR]<id>\.png\fP` (or `\f[CR]\.webp\fP`/`\f[CR]\.jpg\fP`/`\f[CR]\.jpeg\fP`/`\f[CR]\.gif\fP`/`\f[CR]\.bmp\fP`/`\f[CR]\.ico\fP`) and `\f[CR]<id>\.txt\fP` (or `\f[CR]\.asc\fP`/`\f[CR]\.ansi\fP`) in platform logo directories, checked highest\-priority first:
+.RS
+.IP \(bu 4
+Linux / BSD: `\f[CR]$XDG_DATA_HOME/retch/logos\fP` (default `\f[CR]~/\.local/share/retch/logos\fP`), then `\f[CR]$XDG_DATA_DIRS\fP` (default `\f[CR]/usr/local/share/retch/logos\fP`, `\f[CR]/usr/share/retch/logos\fP`)\.
+.IP \(bu 4
+macOS: `\f[CR]$XDG_DATA_HOME/retch/logos\fP` (when set to an absolute path), `\f[CR]~/Library/Application Support/retch/logos\fP`, then `\f[CR]$XDG_DATA_DIRS\fP` or `\f[CR]/Library/Application Support/retch/logos\fP`\.
+.IP \(bu 4
+Windows: `\f[CR]%APPDATA%\eretch\elogos\fP`, then `\f[CR]%PROGRAMDATA%\eretch\elogos\fP`\.
+.RE
+.IP \(bu 4
+External ASCII files support plain text, raw SGR ANSI escapes (sanitized), and Fastfetch `\f[CR]${1}\fP`\.\.`\f[CR]${9}\fP` / `\f[CR]$1\fP`\.\.`\f[CR]$9\fP` placeholders when no raw escapes are present\.
+.IP \(bu 4
+Resolution precedence: explicit `\f[CR]\-\-logo\-path\fP` / `\f[CR]logo_path\fP` > legacy \fIlogo\.png\fP next to \fIconfig\.toml\fP > user logo directory > system logo directories > built\-in distribution logo > `\f[CR]tux\fP` fallback (including any `\f[CR]tux\.*\fP` in data directories)\. A user ASCII override in a higher\-priority directory is not shadowed by a lower\-priority built\-in PNG\.
 .IP \(bu 4
 Position the logo with `\f[CR]\-\-logo\-position\fP` (`\f[CR]right\fP`, `\f[CR]left\fP`, or `\f[CR]top\fP`)\.
 .IP \(bu 4
@@ -546,6 +560,14 @@ When set to `\f[CR]dumb\fP`, `\f[CR]auto\fP` colour produces no colour and graph
 \fBRETCH_TIMING\fP
 .RS
 When set to a non\-empty value other than `\f[CR]0\fP` (or when `\f[CR]\-\-timing\fP` is passed), print one line per probe to standard error: the probe's name, when it started (milliseconds from the start of collection) and how long it took\. Standard output is unchanged\. Meant for finding where a slow run spends its time: fields are collected concurrently, so the start offsets show which probes overlapped and which ran one after another\. Example: `\f[CR]RETCH_TIMING=1 retch \-\-long >/dev/null\fP` or `\f[CR]retch \-\-timing \-\-long >/dev/null\fP`\.
+.RE
+\fBXDG_DATA_HOME\fP
+.RS
+Base directory for user\-specific data files on Unix (`\f[CR]$XDG_DATA_HOME/retch/logos\fP` is searched first for custom and override logos when set to an absolute path; defaults to `\f[CR]~/\.local/share/retch/logos\fP` on Linux/BSD)\.
+.RE
+\fBXDG_DATA_DIRS\fP
+.RS
+Colon\-separated preference\-ordered list of base directories searched after user data directories for external distro logos (`\f[CR]<dir>/retch/logos\fP`; defaults to `\f[CR]/usr/local/share:/usr/share\fP` on Linux/BSD, or `\f[CR]/Library/Application Support\fP` on macOS)\.
 .RE
 
 .SH "EXIT STATUS"
