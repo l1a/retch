@@ -47,7 +47,7 @@ pub struct Cli {
     #[arg(long)]
     pub chafa_logo: bool,
 
-    /// Show inline percentage progress bars on memory, swap, disk, battery, and cpu-usage
+    /// Show inline percentage progress bars on memory, swap, disk, battery, cpu-usage, and gpu-usage
     #[arg(long)]
     pub bars: bool,
 

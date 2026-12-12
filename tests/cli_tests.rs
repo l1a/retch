@@ -1386,3 +1386,27 @@ fn test_tldr_page_conforms_to_tldr_pages_style() {
         "tldr-pages allows 1..=8 examples, found {examples}"
     );
 }
+
+#[test]
+fn test_cli_power_profile_and_gpu_usage() {
+    let (stdout, stderr, ok) = run_retch(&["--fields", "os,power,vram", "--json"]);
+    assert!(ok, "--fields os,power,vram --json failed: {stderr}");
+    assert!(stderr.is_empty(), "unexpected stderr: {stderr:?}");
+    let parsed: serde_json::Value = serde_json::from_str(&stdout).expect("valid JSON");
+    assert!(
+        parsed.get("os").is_some(),
+        "missing os key in JSON: {stdout}"
+    );
+
+    let (bars_out, bars_err, bars_ok) = run_retch(&[
+        "--fields",
+        "os,gpu-usage,power-profile",
+        "--bars",
+        "--no-logo",
+    ]);
+    assert!(
+        bars_ok,
+        "--fields gpu-usage,power-profile failed: {bars_err}"
+    );
+    assert!(bars_out.contains("OS:"), "missing OS line: {bars_out:?}");
+}

@@ -149,6 +149,10 @@ const FIELDS: &[FieldDef] = &[
         key: "gpu",
         min_mode: Mode::Short,
     },
+    FieldDef {
+        key: "gpu-usage",
+        min_mode: Mode::Long,
+    },
     // Graphics/compute API versions. Full-mode: each opens a driver stack and, for
     // OpenGL, creates a context — measured at ~100 ms combined on this hardware, which
     // is too much to put in --long while NOTES.md §3 treats slower-than-fastfetch as
@@ -307,6 +311,10 @@ const FIELDS: &[FieldDef] = &[
         key: "power-adapter",
         min_mode: Mode::Long,
     },
+    FieldDef {
+        key: "power-profile",
+        min_mode: Mode::Long,
+    },
     // --- Environment ---
     FieldDef {
         key: "shell",
@@ -448,6 +456,8 @@ pub fn canonical_key(input: &str) -> Option<&'static str> {
         "lm" => return Some("login-manager"),
         "boot" => return Some("bootmgr"),
         "virt" => return Some("virtualization"),
+        "power" => return Some("power-profile"),
+        "vram" => return Some("gpu-usage"),
         _ => {}
     }
     FIELDS
@@ -642,8 +652,8 @@ mod tests {
         // A change here should be deliberate and accompany a docs/NOTES update.
         assert_eq!(fields_for(Mode::Short).len(), 8, "short field count");
         assert_eq!(fields_for(Mode::Standard).len(), 18, "standard field count");
-        assert_eq!(fields_for(Mode::Long).len(), 61, "long field count");
-        assert_eq!(fields_for(Mode::Full).len(), 75, "full field count");
+        assert_eq!(fields_for(Mode::Long).len(), 63, "long field count");
+        assert_eq!(fields_for(Mode::Full).len(), 77, "full field count");
     }
 
     #[test]
@@ -680,6 +690,8 @@ mod tests {
         assert!(long.contains("login-manager"));
         assert!(long.contains("brightness"));
         assert!(long.contains("power-adapter"));
+        assert!(long.contains("power-profile"));
+        assert!(long.contains("gpu-usage"));
         assert!(long.contains("keyboard"));
         assert!(long.contains("mouse"));
         assert!(long.contains("tpm"));
@@ -708,6 +720,14 @@ mod tests {
         assert!(
             !standard.contains("brightness"),
             "brightness is long+, not standard"
+        );
+        assert!(
+            !standard.contains("power-profile"),
+            "power-profile is long+, not standard"
+        );
+        assert!(
+            !standard.contains("gpu-usage"),
+            "gpu-usage is long+, not standard"
         );
         assert!(!long.contains("weather"), "weather is full-only");
         assert!(!long.contains("gamepad"), "gamepad is full-only");
@@ -829,6 +849,10 @@ mod tests {
         assert_eq!(canonical_key("Date Time"), Some("datetime"));
         assert_eq!(canonical_key("top"), Some("top"));
         assert_eq!(canonical_key("codec"), Some("codec"));
+        assert_eq!(canonical_key("power"), Some("power-profile"));
+        assert_eq!(canonical_key("Power Profile"), Some("power-profile"));
+        assert_eq!(canonical_key("vram"), Some("gpu-usage"));
+        assert_eq!(canonical_key("GPU Usage"), Some("gpu-usage"));
         assert_eq!(canonical_key("user"), Some("user"));
         assert_eq!(canonical_key("users"), Some("users"));
         assert_eq!(canonical_key("   "), None);
