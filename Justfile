@@ -781,6 +781,7 @@ bench-check:
     @"{{PY}}" scripts/cli_bench.py --self-test
     @"{{PY}}" scripts/install_fastfetch.py --self-test
     @"{{PY}}" scripts/bench_meta.py
+    @"{{PY}}" scripts/publish_bench_page.py --self-test
     @command -v node >/dev/null || { echo "bench-check: node is required for the dashboard model test (benches/dashboard/model.test.js); install nodejs" >&2; exit 1; }
     @node --test benches/dashboard/model.test.js > /dev/null
 

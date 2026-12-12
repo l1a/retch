@@ -56,6 +56,7 @@ jobs:
           python3 scripts/cli_bench.py --self-test
           python3 scripts/install_fastfetch.py --self-test
           python3 scripts/bench_meta.py
+          python3 scripts/publish_bench_page.py --self-test
           node --test benches/dashboard/model.test.js > /dev/null
 
   build:

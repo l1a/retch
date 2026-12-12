@@ -44,9 +44,9 @@ crates/sysinfo/                 ← retch-sysinfo crate (no clap dependency)
 
 ---
 
-## Current State (v0.31.0)
+## Current State (v0.31.1)
 
-`main` carries **`retch-cli` 0.31.0** / **`retch-sysinfo` 0.1.121** (newest released tag `v0.30.0`).
+`main` carries **`retch-cli` 0.31.1** / **`retch-sysinfo` 0.1.121** (newest released tag `v0.31.0`).
 
 Key enduring behaviours and architecture (see `git log` for per-release history):
 - **Cross-platform parity & native fast paths:** Fastfetch feature gap (§6) is closed across Linux, macOS, and Windows (aside from deliberate exclusions in §6a/§6c). Linux reads `/run/udev/data/+dmi:id` (`phys-mem`), `/run/udev/data/+pci:<slot>` (`gpu`), `/sys/bus/hdaudio` (`audio`), `/proc` directly (`proc_tree.rs`), unprivileged `/proc/self/mountinfo` + `dm/uuid` + `slaves/*` (LUKS/dm-crypt in `security`), DRM sysfs / runtime-suspend-safe NVML (`gpu-usage`), ACPI `platform_profile` (`power-profile`), and `EGL_PLATFORM_SURFACELESS_MESA` (`opengl`). macOS reads IOKit/CoreGraphics/CoreAudio/CoreWLAN/ObjC directly without `system_profiler`/`diskutil` on Apple Silicon (including `NSProcessInfo.isLowPowerModeEnabled` and `IOAccelerator` `PerformanceStatistics`). Windows reads `GetIfTable2` + `GetUnicastIpAddressTable`, SetupAPI (`keyboard`/`mouse`), `\\.\LCD`, `Tbsi_GetDeviceInfo`, SMBIOS Type 4 (`cpu-freq`), `RelationCache`, dynamic `nvml.dll` (`gpu-usage`), `PowerGetActiveScheme`/overlay (`power-profile`), and Win32 Job Objects (`own_cpu_time`). `SystemInfo` derives `Clone` so `--watch` can cache an unredacted base across ticks.
