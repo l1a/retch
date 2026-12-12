@@ -124,7 +124,7 @@
       <div class="small">Powered by <a rel="noopener" href="https://github.com/marketplace/actions/continuous-benchmark">github-action-benchmark</a></div>
     </footer>
 
-    <script src="https://cdn.jsdelivr.net/npm/chart.js@2.9.2/dist/Chart.min.js"></script>
+    <script src="Chart.min.js"></script>
     <script src="data.js"></script>
     <script id="main-script">
       'use strict';
@@ -258,7 +258,7 @@
                 // XXX: Undocumented. How can we know the index?
                 const index = activeElems[0]._index;
                 const url = dataset[index].commit.url;
-                window.open(url, '_blank');
+                window.open(url, '_blank', 'noopener,noreferrer');
               },
             };
 
@@ -292,6 +292,15 @@
           for (const {name, dataSet} of dataSets) {
             renderBenchSet(name, dataSet, main);
           }
+        }
+
+        if (!window.BENCHMARK_DATA || !window.Chart) {
+          const main = document.getElementById('main');
+          const msg = document.createElement('p');
+          msg.style.fontStyle = 'italic';
+          msg.textContent = 'Could not load the archive data or the chart library.';
+          main.appendChild(msg);
+          return;
         }
 
         renderAllChars(init()); // Start
