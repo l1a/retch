@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797095287974,
+  "lastUpdate": 1797095288313,
   "repoUrl": "https://github.com/l1a/retch",
   "entries": {
     "Local - Linux x64 (real hardware)": [
@@ -38073,6 +38073,118 @@ window.BENCHMARK_DATA = {
           {
             "name": "systeminfo__collect",
             "value": 321251775,
+            "unit": "ns"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "634380+l1a@users.noreply.github.com",
+            "name": "Ken Tobias",
+            "username": "l1a"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "1c060d0bacb6e5490cf078fbfcd6045c747c5337",
+          "message": "Add XDG logos, shrink binary, and polish --watch (#380)\n\n- Optimize all 29 embedded assets/logos PNGs to lossless 8-bit\n  (1,031,645 -> 450,530 bytes) and update Justfile `logos` recipe\n- Enable `[profile.release] strip = \"symbols\"` while preserving\n  `[profile.profiling] strip = \"none\"`\n- Add XDG/platform logo directory discovery, overrides, and custom\n  distro extensions across detection, `--logo`, `--list-distros`,\n  and `--print-logos`\n- Shift bare `--watch` (without explicit mode or fields) to a curated\n  17-field live telemetry default set and add interactive `q`/`Q` quit\n  handling alongside `Ctrl+C`/`SIGTERM`\n- Resolve `active_interface` whenever `net-io` is collected (even\n  without `net`) so idle interfaces stay pinned instead of flickering\n- Bump `retch-cli` to `0.31.0` and `retch-sysinfo` to `0.1.121`,\n  regenerate `docs/retch.1`, and update `README.md` and `NOTES.md`\n\nAssisted-By: Gemini 4 Neon",
+          "timestamp": "2026-12-12T08:59:54-08:00",
+          "tree_id": "889a2197ec238d3aadd351855473d2ddcc9f737c",
+          "url": "https://github.com/l1a/retch/commit/1c060d0bacb6e5490cf078fbfcd6045c747c5337"
+        },
+        "date": 1797095288245,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "CLI execution - fastfetch (default)",
+            "value": 31455490.00000001,
+            "unit": "ns",
+            "extra": "v0.31.0"
+          },
+          {
+            "name": "CLI execution - fastfetch (full)",
+            "value": 2386039870.0000005,
+            "unit": "ns",
+            "extra": "v0.31.0"
+          },
+          {
+            "name": "CLI execution - fastfetch (long)",
+            "value": 1384263109.9999998,
+            "unit": "ns",
+            "extra": "v0.31.0"
+          },
+          {
+            "name": "CLI execution - fastfetch (short)",
+            "value": 12611599.999999996,
+            "unit": "ns",
+            "extra": "v0.31.0"
+          },
+          {
+            "name": "CLI execution - retch",
+            "value": 15925850.000000002,
+            "unit": "ns",
+            "extra": "v0.31.0"
+          },
+          {
+            "name": "CLI execution - retch --full",
+            "value": 273529820,
+            "unit": "ns",
+            "extra": "v0.31.0"
+          },
+          {
+            "name": "CLI execution - retch --long",
+            "value": 260070440,
+            "unit": "ns",
+            "extra": "v0.31.0"
+          },
+          {
+            "name": "CLI execution - retch --short",
+            "value": 14300050,
+            "unit": "ns",
+            "extra": "v0.31.0"
+          },
+          {
+            "name": "display__parse_monitor_name_from_edid",
+            "value": 172.15086437386017,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_refresh_rate_from_edid",
+            "value": 3.1950198238713887,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_serial_number_from_edid",
+            "value": 119.96054596380091,
+            "unit": "ns"
+          },
+          {
+            "name": "fetch__format_cpu_cores",
+            "value": 738.6518258179423,
+            "unit": "ns"
+          },
+          {
+            "name": "gpu__detect_gpus",
+            "value": 26698.01369181053,
+            "unit": "ns"
+          },
+          {
+            "name": "network__parse_iw_link_output",
+            "value": 394.48540342240005,
+            "unit": "ns"
+          },
+          {
+            "name": "network__parse_netsh_output",
+            "value": 456.6422897985797,
+            "unit": "ns"
+          },
+          {
+            "name": "systeminfo__collect",
+            "value": 253450107.5,
             "unit": "ns"
           }
         ]
