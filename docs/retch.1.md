@@ -82,7 +82,16 @@ retch - a fast, feature-rich system information fetcher
 :   Comma-separated list of fields to omit from the active mode or field list.
 
 **--json**
-:   Emit machine-readable JSON for the active fields (no logo or ANSI escapes).
+:   Emit machine-readable pretty-printed JSON for the active fields (no logo or ANSI escapes). Conflicts with `--markdown` and `--format`.
+
+**--markdown**
+:   Emit a GitHub-Flavored Markdown table (`| Field | Value |`) suitable for bug reports and notes. Strips ANSI escapes and control characters, escapes literal pipe characters (`|`), omits color swatches (`colors`), and honors `--private` and `--sections`. Conflicts with `--json` and `--format`.
+
+**--format** *FORMAT*
+:   Select output format: `text` (default), `json` (pretty JSON), `jsonl` (compact single-line JSON / NDJSON), or `markdown`. Overrides `format` in *config.toml* and conflicts with `--json` and `--markdown`.
+
+**--sections**
+:   Group output fields under themed section headers (`System`, `Hardware`, `Peripherals`, `Power`, `Memory`, `Processes`, `Storage`, `Sensors`, `Network`, `Environment`), omitting any section with no emitted fields. In Markdown output, emits `### <Section>` headings above each section's table.
 
 **--list-fields**
 :   List all supported field keys and their minimum default output mode.
@@ -97,7 +106,7 @@ retch - a fast, feature-rich system information fetcher
 :   Omit `public-ip`, `domain`, `domain-search`, and `dns`, and mask `host`, `user`, local interface IPs in `net`, Wi-Fi SSID in `wifi`, location in `weather`, and home usernames in `wallpaper` paths across terminal and JSON output.
 
 **-w, --watch** [*SECS*]
-:   Continuously refresh output every *SECS* seconds (default: `2`, minimum: `0.5`). Uses the alternate terminal screen when stdout is a TTY (non-JSON) and restores cursor/screen on `Ctrl+C` or `SIGTERM`.
+:   Continuously refresh output every *SECS* seconds (default: `2`, minimum: `0.5`). Caches static hardware and network fields (`weather`, `public-ip`) across ticks while refreshing live metrics. When stdout is a TTY in text or Markdown mode, enters the alternate terminal screen, renders each complete frame before touching the terminal, wraps updates in DEC Mode 2026 synchronized output, and restores cursor/screen cleanly on `Ctrl+C` or `SIGTERM`. With `--json` or `--format jsonl`, streams one compact NDJSON line per tick without alternate-screen switching.
 
 **--temp-unit** *UNIT*
 :   Unit for hardware sensor temperatures: `celsius` (`c`, default) or `fahrenheit` (`f`). Overrides `temp_unit` in *config.toml*.
@@ -155,6 +164,8 @@ default path with:
 - **private**: Boolean: redact or omit identifying details by default (`false`). Overridden on by `--private` / `--redact`.
 - **temp_unit**: Unit for hardware sensor temperatures (`temp`). Accepts `"celsius"` (default) or `"fahrenheit"`. Overridden by `--temp-unit` on the CLI.
 - **mode**: Default output mode (`"short"`, `"standard"` / `"default"`, `"long"`, or `"full"`). Overridden by `--mode`, `--short`, `--long`, or `--full`.
+- **format**: Default output format (`"text"`, `"json"`, `"jsonl"`, or `"markdown"`). Overridden by `--format`, `--json`, or `--markdown`.
+- **sections**: Boolean: group output fields under themed section headers (`false` by default). Overridden on by `--sections`.
 - **exclude_fields**: Array of field names to omit from the active mode or `fields` list (not applied when `--fields` is passed explicitly on the CLI).
 - **fields**: Array of strings selecting which fields are shown and in what order (when non-empty). Omit or leave empty to use the active mode's canonical order. Available fields are:
   - `os`: Operating system name.

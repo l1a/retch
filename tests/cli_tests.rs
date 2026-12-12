@@ -1410,3 +1410,120 @@ fn test_cli_power_profile_and_gpu_usage() {
     );
     assert!(bars_out.contains("OS:"), "missing OS line: {bars_out:?}");
 }
+
+#[test]
+fn test_cli_markdown_jsonl_and_sections_output() {
+    let (md_out, md_err, md_ok) = run_retch(&["--markdown", "--short", "--sections", "--private"]);
+    assert!(md_ok, "--markdown failed: {md_err}");
+    assert!(md_err.is_empty(), "unexpected stderr: {md_err:?}");
+    assert!(!md_out.contains('\x1b'), "ANSI escape in markdown output");
+    assert!(md_out.contains("### System\n\n| Field | Value |\n| --- | --- |"));
+    assert!(md_out.contains("| OS |"));
+
+    let (jsonl_out, jsonl_err, jsonl_ok) = run_retch(&["--format", "jsonl", "--short"]);
+    assert!(jsonl_ok, "--format jsonl failed: {jsonl_err}");
+    assert!(jsonl_err.is_empty(), "unexpected stderr: {jsonl_err:?}");
+    let trimmed = jsonl_out.trim_end_matches('\n');
+    assert!(
+        !trimmed.contains('\n'),
+        "--format jsonl must be single-line: {jsonl_out:?}"
+    );
+    let parsed: serde_json::Value = serde_json::from_str(trimmed).expect("valid compact JSON");
+    assert!(parsed.get("os").is_some());
+
+    let (sec_out, sec_err, sec_ok) =
+        run_retch(&["--short", "--sections", "--no-logo", "--color=never"]);
+    assert!(sec_ok, "--sections failed: {sec_err}");
+    assert!(sec_err.is_empty(), "unexpected stderr: {sec_err:?}");
+    assert!(sec_out.contains("── System ──"));
+    assert!(sec_out.contains("── Hardware ──"));
+    assert!(!sec_out.contains("── Power ──"));
+}
+
+#[test]
+fn test_cli_config_format_and_sections_keys() {
+    struct TempFile(std::path::PathBuf);
+    impl Drop for TempFile {
+        fn drop(&mut self) {
+            let _ = fs::remove_file(&self.0);
+        }
+    }
+
+    let md_cfg = TempFile(
+        std::env::temp_dir().join(format!("retch_cfg_fmt_md_{}.toml", std::process::id())),
+    );
+    fs::write(&md_cfg.0, "format = \"markdown\"\nsections = true\n").unwrap();
+    let cfg_path = md_cfg.0.to_str().unwrap();
+
+    // Config sets both `format = "markdown"` and `sections = true`.
+    let (md_out, md_err, md_ok) = run_retch(&["--config", cfg_path, "--short"]);
+    assert!(md_ok, "config format=markdown failed: {md_err}");
+    assert!(md_err.is_empty(), "unexpected stderr: {md_err:?}");
+    assert!(md_out.contains("### System\n\n| Field | Value |\n| --- | --- |"));
+    assert!(md_out.contains("| OS |"));
+
+    // CLI `--format jsonl` overrides `config.format`.
+    let (jsonl_out, jsonl_err, jsonl_ok) =
+        run_retch(&["--config", cfg_path, "--format", "jsonl", "--short"]);
+    assert!(jsonl_ok, "--format jsonl override failed: {jsonl_err}");
+    assert!(jsonl_err.is_empty(), "unexpected stderr: {jsonl_err:?}");
+    let trimmed = jsonl_out.trim_end_matches('\n');
+    assert!(!trimmed.contains('\n'), "expected single-line JSONL");
+    let parsed: serde_json::Value = serde_json::from_str(trimmed).expect("valid compact JSON");
+    assert!(parsed.get("os").is_some());
+
+    // Config `sections = true` alone enables section dividers in text output.
+    let text_cfg = TempFile(
+        std::env::temp_dir().join(format!("retch_cfg_sec_text_{}.toml", std::process::id())),
+    );
+    fs::write(&text_cfg.0, "sections = true\n").unwrap();
+    let (sec_out, sec_err, sec_ok) = run_retch(&[
+        "--config",
+        text_cfg.0.to_str().unwrap(),
+        "--short",
+        "--no-logo",
+        "--color=never",
+    ]);
+    assert!(sec_ok, "config sections=true text failed: {sec_err}");
+    assert!(sec_err.is_empty(), "unexpected stderr: {sec_err:?}");
+    assert!(sec_out.contains("── System ──"));
+    assert!(sec_out.contains("── Hardware ──"));
+}
+
+#[test]
+fn test_cli_unknown_field_and_config_key_warnings_are_nonfatal() {
+    struct TempFile(std::path::PathBuf);
+    impl Drop for TempFile {
+        fn drop(&mut self) {
+            let _ = fs::remove_file(&self.0);
+        }
+    }
+
+    let cfg =
+        TempFile(std::env::temp_dir().join(format!("retch_warn_test_{}.toml", std::process::id())));
+    fs::write(
+        &cfg.0,
+        "them = \"neutral\"\nfields = [\"kernal\"]\n\n[custom_theme]\nlabel_colr = \"cyan\"\n",
+    )
+    .unwrap();
+
+    let (out, err, ok) = run_retch(&[
+        "--config",
+        cfg.0.to_str().unwrap(),
+        "--fields",
+        "cpy,os",
+        "--exclude-fields",
+        "memry",
+        "--json",
+    ]);
+    assert!(ok, "warnings must remain non-fatal; stderr: {err}");
+    let parsed: serde_json::Value = serde_json::from_str(&out).expect("valid JSON on stdout");
+    assert!(parsed.get("os").is_some());
+    assert!(err.contains("unknown config key \"them\" (did you mean 'theme'?)"));
+    assert!(err.contains("unknown [custom_theme] key \"label_colr\" (did you mean 'label_color'?)"));
+    assert!(err.contains("unknown field \"cpy\" in --fields (did you mean 'cpu'?)"));
+    assert!(err.contains("unknown field \"memry\" in --exclude-fields (did you mean 'memory'?)"));
+    assert!(err.contains("unknown field \"kernal\" in config.fields (did you mean 'kernel'?)"));
+    // `--fields` values must not be re-warned as `config.fields`.
+    assert!(!err.contains("\"cpy\" in config.fields"));
+}

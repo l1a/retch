@@ -7,11 +7,12 @@
 
 use clap::{CommandFactory, Parser};
 use clap_complete::generate;
-use retch_cli::cli::{Cli, CompletionShell};
+use retch_cli::cli::{resolve_output_format, Cli, CompletionShell, OutputFormat};
 use retch_cli::config::Config;
 use retch_cli::display;
 use retch_cli::fetch::{CollectOptions, SystemInfo};
 use retch_cli::fields::{self, Mode};
+use std::io::Write;
 
 fn main() -> anyhow::Result<()> {
     let cli = Cli::parse();
@@ -159,36 +160,87 @@ fn main() -> anyhow::Result<()> {
         return Ok(());
     }
 
-    // Load config and merge CLI overrides
-    let config = Config::load(cli.config.as_deref())?;
-    let config = config.merge_with_cli(&cli);
+    // Load config and emit any non-fatal typo/unknown-key warnings once before output.
+    let (raw_config, config_warnings) = Config::load_with_warnings(cli.config.as_deref())?;
+    for warning in config_warnings
+        .into_iter()
+        .chain(fields::unknown_field_warnings(&cli, &raw_config))
+    {
+        eprintln!("{warning}");
+    }
+    let config = raw_config.merge_with_cli(&cli);
 
-    // Determine active mode and fields so collection, terminal display, and JSON stay in sync.
+    // Determine active mode, fields, format, and sections so collection, terminal display, JSON,
+    // and Markdown stay in sync.
     let mode = fields::resolve_mode(&cli, &config);
     let selection = fields::resolve_field_selection(&cli, &config);
+    let output_format = resolve_output_format(&cli, &config);
+    let sections = config.sections.unwrap_or(false);
 
     if let Some(secs) = cli.watch {
         let interval = retch_cli::watch::validate_interval(secs)?;
-        retch_cli::watch::run_watch(interval, cli.json, || {
-            collect_and_render(&cli, &config, mode, &selection)
+        let dynamic_fields = fields::dynamic_fields_subset(&selection.fields);
+        let mut cached_info: Option<SystemInfo> = None;
+        let use_alt_screen = !matches!(output_format, OutputFormat::Json | OutputFormat::Jsonl);
+
+        retch_cli::watch::run_watch(interval, use_alt_screen, || {
+            match &mut cached_info {
+                None => {
+                    let info = collect_system_info(&cli, &config, mode, selection.fields.clone())?;
+                    cached_info = Some(info);
+                }
+                Some(base) => {
+                    if !dynamic_fields.is_empty() {
+                        let fresh =
+                            collect_system_info(&cli, &config, mode, dynamic_fields.clone())?;
+                        fields::merge_dynamic_fields(base, fresh, &dynamic_fields);
+                    }
+                }
+            }
+            let base = cached_info
+                .as_ref()
+                .expect("cached_info initialized on every watch tick");
+            render_output_frame(
+                base,
+                &cli,
+                &config,
+                mode,
+                &selection,
+                output_format,
+                sections,
+                true,
+            )
         })?;
         return Ok(());
     }
 
-    collect_and_render(&cli, &config, mode, &selection)
+    let info = collect_system_info(&cli, &config, mode, selection.fields.clone())?;
+    let (bytes, _, _) = render_output_frame(
+        &info,
+        &cli,
+        &config,
+        mode,
+        &selection,
+        output_format,
+        sections,
+        false,
+    )?;
+    let mut stdout = std::io::stdout().lock();
+    stdout.write_all(&bytes)?;
+    stdout.flush()?;
+    Ok(())
 }
 
-fn collect_and_render(
+fn collect_system_info(
     cli: &Cli,
     config: &Config,
     mode: Mode,
-    selection: &fields::FieldSelection,
-) -> anyhow::Result<()> {
-    let private = config.private.unwrap_or(false);
-    let mut info = SystemInfo::collect(CollectOptions {
+    fields_override: Vec<String>,
+) -> anyhow::Result<SystemInfo> {
+    SystemInfo::collect(CollectOptions {
         long: mode >= Mode::Long,
         full: mode == Mode::Full,
-        fields: Some(selection.fields.clone()),
+        fields: Some(fields_override),
         weather_location: config.weather_location.clone(),
         weather_unit: config
             .weather_unit
@@ -198,20 +250,51 @@ fn collect_and_render(
             .unwrap_or_default(),
         timing: cli.timing,
         offline: config.offline.unwrap_or(false),
-        private,
+        private: config.private.unwrap_or(false),
         temp_unit: config.temp_unit.unwrap_or_default(),
-    })?;
+    })
+}
 
-    if private {
-        retch_cli::redact::redact_info(&mut info);
+#[allow(clippy::too_many_arguments)]
+fn render_output_frame(
+    info: &SystemInfo,
+    cli: &Cli,
+    config: &Config,
+    mode: Mode,
+    selection: &fields::FieldSelection,
+    output_format: OutputFormat,
+    sections: bool,
+    is_watch: bool,
+) -> anyhow::Result<(Vec<u8>, bool, bool)> {
+    let mut rendered = info.clone();
+    if config.private.unwrap_or(false) {
+        retch_cli::redact::redact_info(&mut rendered);
     }
 
-    if cli.json {
-        println!("{}", retch_cli::json::format_json(&info, selection, mode)?);
-        return Ok(());
+    match output_format {
+        OutputFormat::Text => {
+            let frame = display::render_frame(&rendered, cli, config)?;
+            Ok((frame.bytes, frame.is_graphical, frame.is_kitty))
+        }
+        OutputFormat::Json if !is_watch => {
+            let mut bytes = retch_cli::json::format_json(&rendered, selection, mode)?.into_bytes();
+            bytes.push(b'\n');
+            Ok((bytes, false, false))
+        }
+        OutputFormat::Json | OutputFormat::Jsonl => {
+            let mut bytes =
+                retch_cli::json::format_json_compact(&rendered, selection, mode)?.into_bytes();
+            bytes.push(b'\n');
+            Ok((bytes, false, false))
+        }
+        OutputFormat::Markdown => {
+            let mut bytes =
+                retch_cli::markdown::format_markdown(&rendered, selection, mode, sections)
+                    .into_bytes();
+            bytes.push(b'\n');
+            Ok((bytes, false, false))
+        }
     }
-
-    display::display(&info, cli, config)
 }
 
 fn default_config_content() -> String {
@@ -281,6 +364,13 @@ fn default_config_content() -> String {
 # Default output mode: "short", "standard" (default), "long", or "full"
 # Overridden by --mode, --short, --long, or --full on the CLI.
 # mode = "standard"
+
+# Default output format: "text" (default), "json", "jsonl", or "markdown"
+# Overridden by --format, --json, or --markdown on the CLI.
+# format = "text"
+
+# Group output fields under themed section headers (CLI: --sections)
+# sections = false
 
 # Fields to omit from the active mode or fields list (comma-separated on CLI via --exclude-fields)
 # exclude_fields = []

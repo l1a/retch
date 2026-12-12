@@ -32,8 +32,8 @@ struct WatchScreenGuard {
 }
 
 impl WatchScreenGuard {
-    fn enter(is_tty: bool, json_mode: bool) -> Self {
-        let active = is_tty && !json_mode;
+    fn enter(is_tty: bool, use_alt_screen: bool) -> Self {
+        let active = is_tty && use_alt_screen;
         if active {
             let mut out = std::io::stdout();
             let _ = out.write_all(b"\x1b[?1049h\x1b[?25l");
@@ -41,6 +41,42 @@ impl WatchScreenGuard {
         }
         Self { active }
     }
+}
+
+/// Wraps a rendered frame for flicker-free TTY updates inside `--watch`.
+///
+/// Brackets the frame in DEC Mode 2026 synchronized output (`\x1b[?2026h`...`\x1b[?2026l`).
+/// Text/Markdown frames home the cursor (`\x1b[H`), erase line tails with `\x1b[K` before each
+/// newline, and clear remaining lines with `\x1b[J` so the screen never flashes blank between
+/// ticks. Graphical frames delete prior Kitty placements when `is_kitty` is `true` and clear
+/// the canvas before writing image escapes.
+pub fn format_tty_watch_frame(frame_bytes: &[u8], is_graphical: bool, is_kitty: bool) -> Vec<u8> {
+    let mut out = Vec::with_capacity(frame_bytes.len() + 64);
+    out.extend_from_slice(b"\x1b[?2026h");
+    if is_graphical {
+        if is_kitty {
+            out.extend_from_slice(b"\x1b_Ga=d,d=A\x1b\\");
+        }
+        out.extend_from_slice(b"\x1b[H\x1b[2J");
+        out.extend_from_slice(frame_bytes);
+    } else {
+        out.extend_from_slice(b"\x1b[H");
+        let mut start = 0usize;
+        for (idx, &byte) in frame_bytes.iter().enumerate() {
+            if byte == b'\n' {
+                out.extend_from_slice(&frame_bytes[start..idx]);
+                out.extend_from_slice(b"\x1b[K\n");
+                start = idx + 1;
+            }
+        }
+        if start < frame_bytes.len() {
+            out.extend_from_slice(&frame_bytes[start..]);
+            out.extend_from_slice(b"\x1b[K");
+        }
+        out.extend_from_slice(b"\x1b[J");
+    }
+    out.extend_from_slice(b"\x1b[?2026l");
+    out
 }
 
 impl Drop for WatchScreenGuard {
@@ -132,24 +168,37 @@ pub fn run_watch_loop(
     Ok(())
 }
 
-/// Run `render` repeatedly every `interval` until interrupted (`Ctrl+C` / `SIGTERM`).
+/// Run `next_frame` repeatedly every `interval` until interrupted (`Ctrl+C` / `SIGTERM`).
+///
+/// Renders each complete frame into memory *before* writing to stdout, eliminating pre-probe
+/// blank flashes in `--watch` mode.
 pub fn run_watch(
     interval: Duration,
-    json_mode: bool,
-    mut render: impl FnMut() -> anyhow::Result<()>,
+    use_alt_screen: bool,
+    mut next_frame: impl FnMut() -> anyhow::Result<(Vec<u8>, bool, bool)>,
 ) -> anyhow::Result<()> {
     let stdout_is_tty = std::io::stdout().is_terminal();
     install_stop_handler();
-    let _guard = WatchScreenGuard::enter(stdout_is_tty, json_mode);
+    // Defer entering the alt screen until the first rendered frame is ready so slow initial
+    // probes (`weather`, `public-ip`, hardware init) do not leave the user staring at a blank screen.
+    let mut guard: Option<WatchScreenGuard> = None;
 
     run_watch_loop(interval, None, &STOP_REQUESTED, &mut || {
-        if stdout_is_tty && !json_mode {
-            let mut out = std::io::stdout();
-            let _ = out.write_all(b"\x1b[H\x1b[2J");
-            let _ = out.flush();
+        let (frame_bytes, is_graphical, is_kitty) = next_frame()?;
+        if guard.is_none() {
+            if STOP_REQUESTED.load(Ordering::Relaxed) {
+                return Ok(());
+            }
+            guard = Some(WatchScreenGuard::enter(stdout_is_tty, use_alt_screen));
         }
-        render()?;
-        let _ = std::io::stdout().flush();
+        let mut out = std::io::stdout().lock();
+        if stdout_is_tty && use_alt_screen {
+            let wrapped = format_tty_watch_frame(&frame_bytes, is_graphical, is_kitty);
+            out.write_all(&wrapped)?;
+        } else {
+            out.write_all(&frame_bytes)?;
+        }
+        out.flush()?;
         Ok(())
     })
 }
@@ -204,5 +253,34 @@ mod tests {
         .unwrap();
         assert_eq!(ran, 1);
         assert!(t0.elapsed() < Duration::from_secs(1));
+    }
+
+    #[test]
+    fn format_tty_watch_frame_wraps_text_graphical_and_kitty_cleanly() {
+        let text_wrapped = format_tty_watch_frame(b"OS: Fedora\nCPU: Ryzen\n", false, false);
+        assert_eq!(
+            text_wrapped,
+            b"\x1b[?2026h\x1b[HOS: Fedora\x1b[K\nCPU: Ryzen\x1b[K\n\x1b[J\x1b[?2026l"
+        );
+        // Text frames must not emit whole-screen erase `\x1b[2J` (prevents blank flash).
+        assert!(!text_wrapped.windows(4).any(|w| w == b"\x1b[2J"));
+
+        let unterminated = format_tty_watch_frame(b"one line", false, false);
+        assert_eq!(
+            unterminated,
+            b"\x1b[?2026h\x1b[Hone line\x1b[K\x1b[J\x1b[?2026l"
+        );
+
+        let sixel_wrapped = format_tty_watch_frame(b"IMG_BYTES", true, false);
+        assert_eq!(
+            sixel_wrapped,
+            b"\x1b[?2026h\x1b[H\x1b[2JIMG_BYTES\x1b[?2026l"
+        );
+
+        let kitty_wrapped = format_tty_watch_frame(b"KITTY_BYTES", true, true);
+        assert_eq!(
+            kitty_wrapped,
+            b"\x1b[?2026h\x1b_Ga=d,d=A\x1b\\\x1b[H\x1b[2JKITTY_BYTES\x1b[?2026l"
+        );
     }
 }

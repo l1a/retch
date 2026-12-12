@@ -1032,9 +1032,9 @@ pub fn print_distro_logo_with_ascii(distro: Option<&str>, ascii_only: bool, chaf
     }
 }
 
-/// Renders a raw image buffer using the iTerm2 inline image protocol.
+/// Renders a raw image buffer into `out` using the iTerm2 inline image protocol.
 #[cfg(feature = "graphics")]
-pub fn print_iterm2_logo(image_data: &[u8]) {
+pub fn write_iterm2_logo(out: &mut impl std::io::Write, image_data: &[u8]) {
     use base64::Engine;
 
     let (width, height) = image::load_from_memory(image_data)
@@ -1048,17 +1048,26 @@ pub fn print_iterm2_logo(image_data: &[u8]) {
     // just `height`) keeps the drawn footprint inside the width `plan_layout` reserved.
     if width > 0 && height > 0 {
         let fit = logo_cells_for(width, height);
-        print!(
+        let _ = write!(
+            out,
             "\x1b]1337;File=inline=1;width={};height={};preserveAspectRatio=1:{}\x07",
             fit.cols, fit.rows, encoded
         );
     } else {
-        print!(
+        let _ = write!(
+            out,
             "\x1b]1337;File=inline=1;height={};preserveAspectRatio=1:{}\x07",
             LOGO_MAX_ROWS, encoded
         );
     }
-    println!(); // iTerm2 typically needs a newline after the logo
+    let _ = writeln!(out); // iTerm2 typically needs a newline after the logo
+}
+
+/// Renders a raw image buffer using the iTerm2 inline image protocol.
+#[cfg(feature = "graphics")]
+pub fn print_iterm2_logo(image_data: &[u8]) {
+    let mut stdout = std::io::stdout().lock();
+    write_iterm2_logo(&mut stdout, image_data);
 }
 
 /// Loads an image from a file and prints it using the iTerm2 protocol.
@@ -1071,10 +1080,17 @@ pub fn print_iterm2_logo_from_path(path: &std::path::Path) {
     }
 }
 
+/// Placeholder for iTerm2 logo rendering into `out` when the `graphics` feature is disabled.
+#[cfg(not(feature = "graphics"))]
+pub fn write_iterm2_logo(out: &mut impl std::io::Write, _image_data: &[u8]) {
+    let _ = writeln!(out, "[iTerm2 logo support requires --features graphics]");
+}
+
 /// Placeholder for iTerm2 logo rendering when the `graphics` feature is disabled.
 #[cfg(not(feature = "graphics"))]
-pub fn print_iterm2_logo(_image_data: &[u8]) {
-    println!("[iTerm2 logo support requires --features graphics]");
+pub fn print_iterm2_logo(image_data: &[u8]) {
+    let mut stdout = std::io::stdout().lock();
+    write_iterm2_logo(&mut stdout, image_data);
 }
 
 /// Maximum base64 payload bytes per Kitty graphics protocol APC chunk.
@@ -1144,10 +1160,24 @@ fn encode_kitty_logo(image_data: &[u8], suppress_cursor_movement: bool) -> Strin
     format_kitty_escape_chunks(&encoded, &params)
 }
 
+/// Renders a raw image buffer into `out` using the Kitty graphics protocol and advances to the next line.
+#[cfg(feature = "graphics")]
+pub fn write_graphical_logo(out: &mut impl std::io::Write, image_data: &[u8]) {
+    let _ = writeln!(out, "{}", encode_kitty_logo(image_data, false));
+}
+
 /// Renders a raw image buffer using the Kitty graphics protocol and advances to the next line.
 #[cfg(feature = "graphics")]
 pub fn print_graphical_logo(image_data: &[u8]) {
-    println!("{}", encode_kitty_logo(image_data, false));
+    let mut stdout = std::io::stdout().lock();
+    write_graphical_logo(&mut stdout, image_data);
+}
+
+/// Renders a raw image buffer into `out` at the current cursor position using the Kitty graphics
+/// protocol with cursor movement suppressed (`C=1`) and no trailing newline.
+#[cfg(feature = "graphics")]
+pub fn write_graphical_logo_at_cursor(out: &mut impl std::io::Write, image_data: &[u8]) {
+    let _ = write!(out, "{}", encode_kitty_logo(image_data, true));
 }
 
 /// Renders a raw image buffer at the current cursor position using the Kitty graphics protocol
@@ -1159,13 +1189,14 @@ pub fn print_graphical_logo(image_data: &[u8]) {
 #[cfg(feature = "graphics")]
 pub fn print_graphical_logo_at_cursor(image_data: &[u8]) {
     use std::io::Write;
-    print!("{}", encode_kitty_logo(image_data, true));
-    let _ = std::io::stdout().flush();
+    let mut stdout = std::io::stdout().lock();
+    write_graphical_logo_at_cursor(&mut stdout, image_data);
+    let _ = stdout.flush();
 }
 
-/// Renders a raw image buffer (e.g. PNG bytes) using the Sixel graphics protocol.
+/// Renders a raw image buffer (e.g. PNG bytes) into `out` using the Sixel graphics protocol.
 #[cfg(feature = "graphics")]
-pub fn print_sixel_logo(image_data: &[u8]) {
+pub fn write_sixel_logo(out: &mut impl std::io::Write, image_data: &[u8]) {
     if let Ok(img) = image::load_from_memory(image_data) {
         // Size the sixel to the same cell box the layout reserved, in pixels. `resize` already
         // preserves aspect ratio (it fits within the box), so this only ever shrinks the image
@@ -1179,19 +1210,26 @@ pub fn print_sixel_logo(image_data: &[u8]) {
         );
         let rgba = resized.to_rgba8();
         let (width, height) = rgba.dimensions();
-        print_sixel_rgba(rgba.as_raw(), width, height);
+        write_sixel_rgba(out, rgba.as_raw(), width, height);
     }
 }
 
-/// Renders raw RGBA pixels using the Sixel graphics protocol.
+/// Renders a raw image buffer (e.g. PNG bytes) using the Sixel graphics protocol.
 #[cfg(feature = "graphics")]
-pub fn print_sixel_rgba(rgba: &[u8], width: u32, height: u32) {
+pub fn print_sixel_logo(image_data: &[u8]) {
+    let mut stdout = std::io::stdout().lock();
+    write_sixel_logo(&mut stdout, image_data);
+}
+
+/// Renders raw RGBA pixels into `out` using the Sixel graphics protocol.
+#[cfg(feature = "graphics")]
+pub fn write_sixel_rgba(out: &mut impl std::io::Write, rgba: &[u8], width: u32, height: u32) {
     use icy_sixel::SixelImage;
 
     match SixelImage::try_from_rgba(rgba.to_vec(), width as usize, height as usize) {
         Ok(sixel_img) => match sixel_img.encode() {
             Ok(sixel_str) => {
-                print!("{}", sixel_str);
+                let _ = write!(out, "{sixel_str}");
             }
             Err(e) => eprintln!("[Sixel Encoding Error: {}]", e),
         },
@@ -1199,22 +1237,50 @@ pub fn print_sixel_rgba(rgba: &[u8], width: u32, height: u32) {
     }
 }
 
+/// Renders raw RGBA pixels using the Sixel graphics protocol.
+#[cfg(feature = "graphics")]
+pub fn print_sixel_rgba(rgba: &[u8], width: u32, height: u32) {
+    let mut stdout = std::io::stdout().lock();
+    write_sixel_rgba(&mut stdout, rgba, width, height);
+}
+
+/// Placeholder for graphical logo rendering into `out` when the `graphics` feature is disabled.
+#[cfg(not(feature = "graphics"))]
+pub fn write_graphical_logo(out: &mut impl std::io::Write, _image_data: &[u8]) {
+    let _ = writeln!(out, "[Graphical logo support requires --features graphics]");
+}
+
 /// Placeholder for graphical logo rendering when the `graphics` feature is disabled.
 #[cfg(not(feature = "graphics"))]
-pub fn print_graphical_logo(_image_data: &[u8]) {
-    println!("[Graphical logo support requires --features graphics]");
+pub fn print_graphical_logo(image_data: &[u8]) {
+    let mut stdout = std::io::stdout().lock();
+    write_graphical_logo(&mut stdout, image_data);
+}
+
+/// Placeholder for cursor-preserving graphical logo rendering into `out` when `graphics` is disabled.
+#[cfg(not(feature = "graphics"))]
+pub fn write_graphical_logo_at_cursor(out: &mut impl std::io::Write, _image_data: &[u8]) {
+    let _ = write!(out, "[Graphical logo support requires --features graphics]");
 }
 
 /// Placeholder for cursor-preserving graphical logo rendering when `graphics` is disabled.
 #[cfg(not(feature = "graphics"))]
-pub fn print_graphical_logo_at_cursor(_image_data: &[u8]) {
-    print!("[Graphical logo support requires --features graphics]");
+pub fn print_graphical_logo_at_cursor(image_data: &[u8]) {
+    let mut stdout = std::io::stdout().lock();
+    write_graphical_logo_at_cursor(&mut stdout, image_data);
+}
+
+/// Placeholder for sixel logo rendering into `out` when the `graphics` feature is disabled.
+#[cfg(not(feature = "graphics"))]
+pub fn write_sixel_logo(out: &mut impl std::io::Write, _image_data: &[u8]) {
+    let _ = writeln!(out, "[Sixel logo support requires --features graphics]");
 }
 
 /// Placeholder for sixel logo rendering when the `graphics` feature is disabled.
 #[cfg(not(feature = "graphics"))]
-pub fn print_sixel_logo(_image_data: &[u8]) {
-    println!("[Sixel logo support requires --features graphics]");
+pub fn print_sixel_logo(image_data: &[u8]) {
+    let mut stdout = std::io::stdout().lock();
+    write_sixel_logo(&mut stdout, image_data);
 }
 
 /// Loads an image from a file, resizes it, and prints it using the graphics protocol.

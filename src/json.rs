@@ -226,25 +226,44 @@ fn insert_json_field(entries: &mut Vec<(String, Value)>, key: &str, info: &Syste
     }
 }
 
+fn collect_json_entries(
+    info: &SystemInfo,
+    selection: &FieldSelection,
+    mode: Mode,
+) -> Vec<(String, Value)> {
+    let mut entries = Vec::with_capacity(selection.fields.len());
+    for_each_selected_key(selection, |key| {
+        insert_json_field(&mut entries, key, info, mode);
+    });
+    entries
+}
+
 /// Format active `SystemInfo` fields as pretty-printed JSON preserving field order.
 pub fn format_json(
     info: &SystemInfo,
     selection: &FieldSelection,
     mode: Mode,
 ) -> anyhow::Result<String> {
-    let mut entries = Vec::with_capacity(selection.fields.len());
-    for_each_selected_key(selection, |key| {
-        insert_json_field(&mut entries, key, info, mode);
-    });
+    let entries = collect_json_entries(info, selection, mode);
     Ok(serde_json::to_string_pretty(&OrderedObject(&entries))?)
 }
 
+/// Format active `SystemInfo` fields as a single compact JSON line (NDJSON / JSONL).
+pub fn format_json_compact(
+    info: &SystemInfo,
+    selection: &FieldSelection,
+    mode: Mode,
+) -> anyhow::Result<String> {
+    let entries = collect_json_entries(info, selection, mode);
+    Ok(serde_json::to_string(&OrderedObject(&entries))?)
+}
+
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
     use crate::fields::all_keys;
 
-    fn sample_system_info() -> SystemInfo {
+    pub(crate) fn sample_system_info() -> SystemInfo {
         SystemInfo {
             os: "Fedora Linux 45".to_string(),
             kernel: Some("6.18.0".to_string()),
@@ -437,5 +456,21 @@ mod tests {
             host_pos < os_pos && os_pos < cpu_pos,
             "expected host < os < cpu in canonical order, got:\n{mode_json}"
         );
+    }
+
+    #[test]
+    fn json_compact_emits_single_line_ndjson() {
+        let info = sample_system_info();
+        let selection = FieldSelection {
+            fields: vec!["os".into(), "host".into(), "cpu".into()],
+            custom_order: true,
+        };
+        let compact = format_json_compact(&info, &selection, Mode::Short).unwrap();
+        assert!(!compact.contains('\n'), "NDJSON line contained newline");
+        assert!(!compact.contains('\r'), "NDJSON line contained CR");
+        let parsed: Value = serde_json::from_str(&compact).unwrap();
+        let pretty: Value =
+            serde_json::from_str(&format_json(&info, &selection, Mode::Short).unwrap()).unwrap();
+        assert_eq!(parsed, pretty);
     }
 }

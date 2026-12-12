@@ -571,6 +571,252 @@ pub fn resolve_allowed_fields(
     resolve_field_selection(cli, config).fields
 }
 
+/// Ordered section names shown by `--sections`.
+pub const SECTION_NAMES: &[&str] = &[
+    "System",
+    "Hardware",
+    "Peripherals",
+    "Power",
+    "Memory",
+    "Processes",
+    "Storage",
+    "Sensors",
+    "Network",
+    "Environment",
+];
+
+/// Returns the `--sections` group heading for any canonical field key.
+pub fn field_section(key: &str) -> &'static str {
+    match key {
+        "host" | "os" | "kernel" | "domain" | "domain-search" | "chassis" | "virtualization"
+        | "init" | "locale" | "arch" | "users" | "packages" | "user" | "uptime" | "datetime" => {
+            "System"
+        }
+        "cpu" | "cpu-freq" | "cpu-cache" | "cpu-usage" | "motherboard" | "bios" | "bootmgr"
+        | "tpm" | "security" | "gpu" | "gpu-usage" | "display" | "vulkan" | "opengl" | "opencl"
+        | "codec" => "Hardware",
+        "brightness" | "audio" | "camera" | "gamepad" | "keyboard" | "mouse" => "Peripherals",
+        "battery" | "power-adapter" | "power-profile" => "Power",
+        "memory" | "phys-mem" | "swap" => "Memory",
+        "procs" | "load" | "top" => "Processes",
+        "disk" | "phys-disk" | "disk-io" | "btrfs" | "zpool" => "Storage",
+        "temp" => "Sensors",
+        "net" | "net-io" | "public-ip" | "dns" | "wifi" | "bluetooth" => "Network",
+        "shell" | "editor" | "terminal" | "terminal-size" | "desktop" | "wm" | "wm-theme"
+        | "wallpaper" | "login-manager" | "player" | "media" | "theme" | "icons" | "cursor"
+        | "font" | "terminal-font" | "terminal-theme" | "weather" | "colors" => "Environment",
+        _ => "Environment",
+    }
+}
+
+/// Returns `true` for fields whose values change frequently enough to refresh on `--watch` ticks.
+///
+/// Network/API lookups (`weather`, `public-ip`) and static hardware descriptors stay `false` so
+/// `--watch` caches them across ticks instead of repeating slow probes.
+pub fn is_dynamic_field(key: &str) -> bool {
+    matches!(
+        key,
+        "uptime"
+            | "datetime"
+            | "users"
+            | "cpu-freq"
+            | "cpu-usage"
+            | "gpu-usage"
+            | "brightness"
+            | "battery"
+            | "power-adapter"
+            | "power-profile"
+            | "memory"
+            | "swap"
+            | "procs"
+            | "load"
+            | "top"
+            | "disk"
+            | "disk-io"
+            | "btrfs"
+            | "zpool"
+            | "temp"
+            | "net"
+            | "net-io"
+            | "dns"
+            | "domain"
+            | "domain-search"
+            | "wifi"
+            | "bluetooth"
+            | "terminal-size"
+            | "player"
+            | "media"
+    )
+}
+
+/// Filters `fields` down to the subset that should be re-collected on subsequent `--watch` ticks.
+pub fn dynamic_fields_subset(fields: &[String]) -> Vec<String> {
+    fields
+        .iter()
+        .filter(|k| is_dynamic_field(k))
+        .cloned()
+        .collect()
+}
+
+/// Overwrites only the refreshed `dynamic_fields` on `base`, preserving all static fields.
+pub fn merge_dynamic_fields(
+    base: &mut crate::fetch::SystemInfo,
+    fresh: crate::fetch::SystemInfo,
+    dynamic_fields: &[String],
+) {
+    for key in dynamic_fields {
+        match key.as_str() {
+            "uptime" => {
+                base.uptime = fresh.uptime.clone();
+                base.boot_time = fresh.boot_time.clone();
+            }
+            "datetime" => base.datetime = fresh.datetime.clone(),
+            "users" => base.users = fresh.users,
+            "cpu-freq" => base.cpu_freq = fresh.cpu_freq.clone(),
+            "cpu-usage" => base.cpu_usage = fresh.cpu_usage.clone(),
+            "gpu-usage" => base.gpu_usage = fresh.gpu_usage.clone(),
+            "brightness" => base.brightness = fresh.brightness.clone(),
+            "battery" => base.battery = fresh.battery.clone(),
+            "power-adapter" => base.power_adapter = fresh.power_adapter.clone(),
+            "power-profile" => base.power_profile = fresh.power_profile.clone(),
+            "memory" => base.memory = fresh.memory.clone(),
+            "swap" => base.swap = fresh.swap.clone(),
+            "procs" => base.processes = fresh.processes,
+            "load" => base.load_avg = fresh.load_avg.clone(),
+            "top" => base.top = fresh.top.clone(),
+            "disk" => base.disks = fresh.disks.clone(),
+            "disk-io" => base.disk_io = fresh.disk_io.clone(),
+            "btrfs" => base.btrfs = fresh.btrfs.clone(),
+            "zpool" => base.zpool = fresh.zpool.clone(),
+            "temp" => base.temps = fresh.temps.clone(),
+            "net" => {
+                base.networks = fresh.networks.clone();
+                base.local_ip = fresh.local_ip.clone();
+                base.active_interface = fresh.active_interface.clone();
+            }
+            "net-io" => base.net_io = fresh.net_io.clone(),
+            "dns" => base.dns = fresh.dns.clone(),
+            "domain" => base.domain = fresh.domain.clone(),
+            "domain-search" => base.domain_search = fresh.domain_search.clone(),
+            "wifi" => base.wifi = fresh.wifi.clone(),
+            "bluetooth" => base.bluetooth = fresh.bluetooth.clone(),
+            "terminal-size" => base.terminal_size = fresh.terminal_size.clone(),
+            "player" => base.player = fresh.player.clone(),
+            "media" => base.media = fresh.media.clone(),
+            _ => {}
+        }
+    }
+}
+
+/// Computes the Unicode-scalar Levenshtein edit distance between two strings.
+pub(crate) fn levenshtein(a: &str, b: &str) -> usize {
+    if a == b {
+        return 0;
+    }
+    let a_chars: Vec<char> = a.chars().collect();
+    let b_chars: Vec<char> = b.chars().collect();
+    if a_chars.is_empty() {
+        return b_chars.len();
+    }
+    if b_chars.is_empty() {
+        return a_chars.len();
+    }
+
+    let mut prev: Vec<usize> = (0..=b_chars.len()).collect();
+    let mut curr = vec![0usize; b_chars.len() + 1];
+
+    for (i, &ca) in a_chars.iter().enumerate() {
+        curr[0] = i + 1;
+        for (j, &cb) in b_chars.iter().enumerate() {
+            let cost = usize::from(ca != cb);
+            curr[j + 1] = (prev[j + 1] + 1).min(curr[j] + 1).min(prev[j] + cost);
+        }
+        std::mem::swap(&mut prev, &mut curr);
+    }
+
+    prev[b_chars.len()]
+}
+
+/// Returns the closest candidate within a conservative edit-distance threshold (`1` for short
+/// identifiers `<= 3` chars, `2` otherwise), or `None` when nothing is reasonably close.
+pub(crate) fn closest_match<'a>(needle: &str, candidates: &[&'a str]) -> Option<&'a str> {
+    let norm = needle.trim().to_lowercase();
+    if norm.is_empty() {
+        return None;
+    }
+    let max_dist = if norm.chars().count() <= 3 { 1 } else { 2 };
+
+    let mut best: Option<(usize, &'a str)> = None;
+    for &cand in candidates {
+        let dist = levenshtein(&norm, &cand.to_lowercase());
+        if dist <= max_dist && best.is_none_or(|(best_dist, _)| dist < best_dist) {
+            best = Some((dist, cand));
+        }
+    }
+    best.map(|(_, cand)| cand)
+}
+
+const FIELD_ALIAS_CANDIDATES: &[&str] = &[
+    "memory-usage",
+    "dns-server",
+    "wifi-link",
+    "init-system",
+    "lm",
+    "boot",
+    "virt",
+    "power",
+    "vram",
+];
+
+fn format_unknown_field_warning(raw: &str, source: &str) -> String {
+    let mut candidates = all_keys();
+    candidates.extend_from_slice(FIELD_ALIAS_CANDIDATES);
+    let normalized = raw.trim().to_lowercase().replace(['_', ' '], "-");
+    if let Some(matched) = closest_match(&normalized, &candidates) {
+        let suggestion = canonical_key(matched).unwrap_or(matched);
+        format!("warning: unknown field \"{raw}\" in {source} (did you mean '{suggestion}'?)")
+    } else {
+        format!(
+            "warning: unknown field \"{raw}\" in {source} (run `retch --list-fields` to see valid keys)"
+        )
+    }
+}
+
+/// Returns non-fatal warnings for unrecognized field names in CLI flags or `raw_config`.
+///
+/// Inspects `raw_config` before CLI overrides are merged so `--fields` values are never warned
+/// about twice as `config.fields` entries.
+pub fn unknown_field_warnings(
+    cli: &crate::cli::Cli,
+    raw_config: &crate::config::Config,
+) -> Vec<String> {
+    let mut warnings = Vec::new();
+    let mut check_list = |entries: &[String], source: &str| {
+        for raw in entries {
+            let trimmed = raw.trim();
+            if trimmed.is_empty() || canonical_key(trimmed).is_some() {
+                continue;
+            }
+            warnings.push(format_unknown_field_warning(trimmed, source));
+        }
+    };
+
+    if let Some(fields) = cli.parsed_fields() {
+        check_list(&fields, "--fields");
+    }
+    if let Some(excludes) = cli.parsed_exclude_fields() {
+        check_list(&excludes, "--exclude-fields");
+    }
+    if let Some(fields) = raw_config.fields.as_deref() {
+        check_list(fields, "config.fields");
+    }
+    if let Some(excludes) = raw_config.exclude_fields.as_deref() {
+        check_list(excludes, "config.exclude_fields");
+    }
+
+    warnings
+}
+
 /// Returns every field key, in table order.
 pub fn all_keys() -> Vec<&'static str> {
     FIELDS.iter().map(|f| f.key).collect()
@@ -928,5 +1174,107 @@ mod tests {
             resolve_field_selection(&Cli::try_parse_from(["retch"]).unwrap(), &cfg_empty_fields);
         assert!(!sel.custom_order);
         assert_eq!(sel.fields, fields_for(Mode::Short));
+    }
+
+    #[test]
+    fn test_field_section_covers_all_registry_keys() {
+        let valid_sections: HashSet<&str> = SECTION_NAMES.iter().copied().collect();
+        let mut seen_sections = HashSet::new();
+        for key in all_keys() {
+            let section = field_section(key);
+            assert!(
+                valid_sections.contains(section),
+                "unexpected section {section:?} for key {key:?}"
+            );
+            seen_sections.insert(section);
+        }
+        assert_eq!(seen_sections, valid_sections);
+        // Verify Power and Network placement expectations explicitly.
+        assert_eq!(field_section("wifi"), "Network");
+        assert_eq!(field_section("bluetooth"), "Network");
+        assert_eq!(field_section("power-profile"), "Power");
+    }
+
+    #[test]
+    fn test_dynamic_fields_subset_and_merge_preserve_static_fields() {
+        let mut base = crate::json::tests::sample_system_info();
+        base.cpu_usage = Some("5%".to_string());
+        base.weather = Some("Seattle: 55°F".to_string());
+        base.public_ip = Some("198.51.100.1".to_string());
+
+        let selected = vec![
+            "os".to_string(),
+            "cpu-usage".to_string(),
+            "weather".to_string(),
+            "public-ip".to_string(),
+            "net".to_string(),
+            "dns".to_string(),
+            "domain".to_string(),
+        ];
+        let dynamic = dynamic_fields_subset(&selected);
+        assert_eq!(dynamic, vec!["cpu-usage", "net", "dns", "domain"]);
+        assert!(!is_dynamic_field("weather"));
+        assert!(!is_dynamic_field("public-ip"));
+
+        let mut fresh = crate::json::tests::sample_system_info();
+        fresh.os = "CHANGED OS SHOULD NOT OVERWRITE".to_string();
+        fresh.weather = None;
+        fresh.public_ip = Some("203.0.113.9".to_string());
+        fresh.cpu_usage = Some("42%".to_string());
+        fresh.local_ip = Some("10.0.0.2".to_string());
+        fresh.dns = vec!["9.9.9.9".to_string()];
+        fresh.domain = Some("corp.example".to_string());
+
+        merge_dynamic_fields(&mut base, fresh, &dynamic);
+        assert_eq!(base.os, "Fedora Linux 45");
+        assert_eq!(base.weather.as_deref(), Some("Seattle: 55°F"));
+        assert_eq!(base.public_ip.as_deref(), Some("198.51.100.1"));
+        assert_eq!(base.cpu_usage.as_deref(), Some("42%"));
+        assert_eq!(base.local_ip.as_deref(), Some("10.0.0.2"));
+        assert_eq!(base.dns, vec!["9.9.9.9".to_string()]);
+        assert_eq!(base.domain.as_deref(), Some("corp.example"));
+    }
+
+    #[test]
+    fn test_levenshtein_and_unknown_field_warnings() {
+        use crate::cli::Cli;
+        use crate::config::Config;
+        use clap::Parser;
+
+        assert_eq!(levenshtein("kitten", "sitting"), 3);
+        assert_eq!(levenshtein("cpu", "cpu"), 0);
+        assert_eq!(closest_match("cpy", &["cpu", "gpu", "os"]), Some("cpu"));
+        assert_eq!(closest_match("zzzzz", &["cpu", "gpu", "os"]), None);
+
+        let cli = Cli::try_parse_from([
+            "retch",
+            "--fields",
+            "os, cpy, cpu_usge, totallyunknown",
+            "--exclude-fields",
+            "memry",
+        ])
+        .unwrap();
+        let raw_config = Config {
+            fields: Some(vec!["kernal".to_string()]),
+            exclude_fields: Some(vec!["powr".to_string(), "weather".to_string()]),
+            ..Default::default()
+        };
+
+        let warnings = unknown_field_warnings(&cli, &raw_config);
+        assert_eq!(
+            warnings,
+            vec![
+                "warning: unknown field \"cpy\" in --fields (did you mean 'cpu'?)".to_string(),
+                "warning: unknown field \"cpu_usge\" in --fields (did you mean 'cpu-usage'?)"
+                    .to_string(),
+                "warning: unknown field \"totallyunknown\" in --fields (run `retch --list-fields` to see valid keys)".to_string(),
+                "warning: unknown field \"memry\" in --exclude-fields (did you mean 'memory'?)"
+                    .to_string(),
+                "warning: unknown field \"kernal\" in config.fields (did you mean 'kernel'?)"
+                    .to_string(),
+                "warning: unknown field \"powr\" in config.exclude_fields (did you mean 'power-profile'?)"
+                    .to_string(),
+            ]
+        );
     }
 }

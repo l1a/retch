@@ -51,6 +51,10 @@ pub struct Config {
     pub show_bars: Option<bool>,
     /// Default output mode ("short", "standard"/"default", "long", or "full").
     pub mode: Option<crate::fields::Mode>,
+    /// Default output format: `"text"` (default), `"json"`, `"jsonl"`, or `"markdown"`.
+    pub format: Option<crate::cli::OutputFormat>,
+    /// Group output fields under themed section headers (`--sections`).
+    pub sections: Option<bool>,
     /// List of fields to display, in order.
     pub fields: Option<Vec<String>>,
     /// Fields to exclude from the active mode or `fields` list.
@@ -87,10 +91,12 @@ pub struct CustomTheme {
 }
 
 impl Config {
-    /// Loads the configuration from the default system path.
+    /// Loads the configuration from `custom_path` or the default system path, returning
+    /// non-fatal warnings for any unrecognized config or `[custom_theme]` keys.
     ///
-    /// Reads `retch/config.toml` under `dirs::config_dir()`: `$XDG_CONFIG_HOME` or `~/.config`
-    /// on Linux, `~/Library/Application Support` on macOS, `%APPDATA%` on Windows.
+    /// Reads `retch/config.toml` under `dirs::config_dir()` when `custom_path` is `None`:
+    /// `$XDG_CONFIG_HOME` or `~/.config` on Linux, `~/Library/Application Support` on macOS,
+    /// `%APPDATA%` on Windows.
     ///
     /// When the file sets `include` or `include_optional` (a path string or
     /// array of paths), those TOML files are loaded and deep-merged first
@@ -98,7 +104,7 @@ impl Config {
     /// overlay them. Missing paths in `include_optional` are silently skipped,
     /// while missing `include` paths and non-`NotFound` errors fail loudly.
     /// Relative include paths are resolved against the including file's directory.
-    pub fn load(custom_path: Option<&str>) -> anyhow::Result<Self> {
+    pub fn load_with_warnings(custom_path: Option<&str>) -> anyhow::Result<(Self, Vec<String>)> {
         let path = if let Some(p) = custom_path {
             Some(PathBuf::from(p))
         } else {
@@ -110,13 +116,21 @@ impl Config {
                 let mut visiting = HashSet::new();
                 let table = load_toml_table(&path, 0, false, &mut visiting)?
                     .expect("required root config load always yields a table");
+                let warnings = unknown_key_warnings(&table);
                 let config: Config = table.try_into().map_err(|e| {
                     anyhow::anyhow!("Failed to parse config {}: {e}", path.display())
                 })?;
-                return Ok(config);
+                return Ok((config, warnings));
             }
         }
-        Ok(Self::default())
+        Ok((Self::default(), Vec::new()))
+    }
+
+    /// Loads the configuration from `custom_path` or the default system path and
+    /// discards unknown-key warnings. See [`Self::load_with_warnings`] for
+    /// path resolution and `include` / `include_optional` handling.
+    pub fn load(custom_path: Option<&str>) -> anyhow::Result<Self> {
+        Self::load_with_warnings(custom_path).map(|(config, _)| config)
     }
 
     /// Returns the expected path to the configuration file.
@@ -166,6 +180,16 @@ impl Config {
         if cli.bars {
             merged.show_bars = Some(true);
         }
+        if cli.json {
+            merged.format = Some(crate::cli::OutputFormat::Json);
+        } else if cli.markdown {
+            merged.format = Some(crate::cli::OutputFormat::Markdown);
+        } else if let Some(format) = cli.format {
+            merged.format = Some(format);
+        }
+        if cli.sections {
+            merged.sections = Some(true);
+        }
         if let Some(fields) = cli.parsed_fields() {
             merged.fields = Some(fields);
         }
@@ -214,6 +238,8 @@ impl Config {
             ("logo_position", DEFAULT_LOGO_POSITION_BLOCK),
             ("show_bars", DEFAULT_SHOW_BARS_BLOCK),
             ("mode", DEFAULT_MODE_BLOCK),
+            ("format", DEFAULT_FORMAT_BLOCK),
+            ("sections", DEFAULT_SECTIONS_BLOCK),
             ("fields", fields_block.as_str()),
             ("exclude_fields", DEFAULT_EXCLUDE_FIELDS_BLOCK),
             ("offline", DEFAULT_OFFLINE_BLOCK),
@@ -306,6 +332,86 @@ const DEFAULT_SHOW_BARS_BLOCK: &str = r##"# Show inline percentage progress bars
 const DEFAULT_MODE_BLOCK: &str = r##"# Default output mode: "short", "standard" (default), "long", or "full"
 # Overridden by --mode, --short, --long, or --full on the CLI.
 # mode = "standard""##;
+
+const DEFAULT_FORMAT_BLOCK: &str = r##"# Default output format: "text" (default), "json", "jsonl", or "markdown"
+# Overridden by --format, --json, or --markdown on the CLI.
+# format = "text""##;
+
+const DEFAULT_SECTIONS_BLOCK: &str = r##"# Group output fields under themed section headers (CLI: --sections)
+# sections = false"##;
+
+/// All recognized top-level [`Config`] keys (must stay 1:1 with [`Config`] fields;
+/// `include`/`include_optional` are stripped earlier by `load_toml_table`).
+pub(crate) const KNOWN_CONFIG_KEYS: &[&str] = &[
+    "theme",
+    "color",
+    "show_logo",
+    "ascii_only",
+    "chafa",
+    "logo",
+    "logo_path",
+    "logo_position",
+    "show_bars",
+    "mode",
+    "format",
+    "sections",
+    "fields",
+    "exclude_fields",
+    "offline",
+    "private",
+    "temp_unit",
+    "custom_theme",
+    "weather_location",
+    "weather_unit",
+];
+
+/// All recognized `[custom_theme]` keys (must stay 1:1 with [`CustomTheme`] fields).
+pub(crate) const KNOWN_CUSTOM_THEME_KEYS: &[&str] = &[
+    "label_color",
+    "value_color",
+    "accent_color",
+    "title_color",
+    "separator_color",
+];
+
+/// Returns non-fatal warnings for unrecognized top-level or `[custom_theme]` keys in `table`.
+pub fn unknown_key_warnings(table: &toml::Table) -> Vec<String> {
+    let mut warnings = Vec::new();
+    for (key, value) in table {
+        if !KNOWN_CONFIG_KEYS.contains(&key.as_str()) {
+            let msg = if let Some(suggestion) = crate::fields::closest_match(key, KNOWN_CONFIG_KEYS)
+            {
+                format!("warning: unknown config key \"{key}\" (did you mean '{suggestion}'?)")
+            } else {
+                format!(
+                    "warning: unknown config key \"{key}\" (run `retch --generate-config` to see valid keys)"
+                )
+            };
+            warnings.push(msg);
+        } else if key == "custom_theme" {
+            if let Some(sub) = value.as_table() {
+                for subkey in sub.keys() {
+                    if !KNOWN_CUSTOM_THEME_KEYS.contains(&subkey.as_str()) {
+                        let msg = if let Some(suggestion) =
+                            crate::fields::closest_match(subkey, KNOWN_CUSTOM_THEME_KEYS)
+                        {
+                            format!(
+                                "warning: unknown [custom_theme] key \"{subkey}\" (did you mean '{suggestion}'?)"
+                            )
+                        } else {
+                            format!(
+                                "warning: unknown [custom_theme] key \"{subkey}\" (valid keys: {})",
+                                KNOWN_CUSTOM_THEME_KEYS.join(", ")
+                            )
+                        };
+                        warnings.push(msg);
+                    }
+                }
+            }
+        }
+    }
+    warnings
+}
 
 const DEFAULT_EXCLUDE_FIELDS_BLOCK: &str = r##"# Fields to omit from the active mode or fields list (comma-separated on CLI via --exclude-fields)
 # exclude_fields = []"##;
@@ -666,7 +772,7 @@ mod tests {
 
     #[test]
     fn test_merge_defaults_all_present() {
-        let existing = "theme = \"dark\"\ninclude = \"base.toml\"\ninclude_optional = \"themes/noctalia.toml\"\ncolor = \"auto\"\nshow_logo = true\nascii_only = false\nchafa = false\nlogo = \"fedora\"\nlogo_path = \"\"\nlogo_position = \"right\"\nshow_bars = false\nmode = \"standard\"\nfields = [\"os\"]\nexclude_fields = []\noffline = false\nprivate = false\ntemp_unit = \"celsius\"\nweather_location = \"London\"\nweather_unit = \"fahrenheit\"\n[custom_theme]\nlabel_color = \"red\"\n";
+        let existing = "theme = \"dark\"\ninclude = \"base.toml\"\ninclude_optional = \"themes/noctalia.toml\"\ncolor = \"auto\"\nshow_logo = true\nascii_only = false\nchafa = false\nlogo = \"fedora\"\nlogo_path = \"\"\nlogo_position = \"right\"\nshow_bars = false\nmode = \"standard\"\nformat = \"text\"\nsections = false\nfields = [\"os\"]\nexclude_fields = []\noffline = false\nprivate = false\ntemp_unit = \"celsius\"\nweather_location = \"London\"\nweather_unit = \"fahrenheit\"\n[custom_theme]\nlabel_color = \"red\"\n";
         let (merged, additions) = Config::merge_defaults(existing);
         assert!(additions.is_empty());
         assert_eq!(merged.trim(), existing.trim());
@@ -674,7 +780,7 @@ mod tests {
 
     #[test]
     fn test_merge_defaults_commented_ignored() {
-        let existing = "# theme = \"auto\"\n# include = \"base.toml\"\n# include_optional = \"themes/noctalia.toml\"\n# color = \"auto\"\n# show_logo = true\n# ascii_only = false\n# chafa = false\n# logo = \"arch\"\n# logo_path = \"\"\n# logo_position = \"right\"\n# show_bars = false\n# mode = \"standard\"\n# fields = []\n# exclude_fields = []\n# offline = false\n# private = false\n# temp_unit = \"celsius\"\n# weather_location = \"\"\n# weather_unit = \"fahrenheit\"\n# [custom_theme]\n";
+        let existing = "# theme = \"auto\"\n# include = \"base.toml\"\n# include_optional = \"themes/noctalia.toml\"\n# color = \"auto\"\n# show_logo = true\n# ascii_only = false\n# chafa = false\n# logo = \"arch\"\n# logo_path = \"\"\n# logo_position = \"right\"\n# show_bars = false\n# mode = \"standard\"\n# format = \"text\"\n# sections = false\n# fields = []\n# exclude_fields = []\n# offline = false\n# private = false\n# temp_unit = \"celsius\"\n# weather_location = \"\"\n# weather_unit = \"fahrenheit\"\n# [custom_theme]\n";
         let (merged, additions) = Config::merge_defaults(existing);
         assert!(additions.is_empty());
         assert_eq!(merged.trim(), existing.trim());
@@ -698,6 +804,8 @@ mod tests {
                 "logo_position",
                 "show_bars",
                 "mode",
+                "format",
+                "sections",
                 "fields",
                 "exclude_fields",
                 "offline",
@@ -720,6 +828,8 @@ mod tests {
         assert!(merged.contains("logo_position = \"right\""));
         assert!(merged.contains("show_bars = false"));
         assert!(merged.contains("mode = \"standard\""));
+        assert!(merged.contains("format = \"text\""));
+        assert!(merged.contains("sections = false"));
         assert!(merged.contains("fields = ["));
         assert!(merged.contains("exclude_fields = []"));
         assert!(merged.contains("offline = false"));
@@ -746,6 +856,8 @@ mod tests {
             "logo_position",
             "show_bars",
             "mode",
+            "format",
+            "sections",
             "fields",
             "exclude_fields",
             "offline",
@@ -1245,6 +1357,65 @@ mod tests {
                 .logo_path
                 .as_deref(),
             Some(abs_str.as_str())
+        );
+
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn test_known_config_keys_match_serde_structs() {
+        let cfg_val = serde_json::to_value(Config::default()).unwrap();
+        let cfg_keys: HashSet<String> = cfg_val.as_object().unwrap().keys().cloned().collect();
+        let known_cfg: HashSet<String> = KNOWN_CONFIG_KEYS.iter().map(|s| s.to_string()).collect();
+        assert_eq!(cfg_keys, known_cfg);
+
+        let theme_val = serde_json::to_value(CustomTheme::default()).unwrap();
+        let theme_keys: HashSet<String> = theme_val.as_object().unwrap().keys().cloned().collect();
+        let known_theme: HashSet<String> = KNOWN_CUSTOM_THEME_KEYS
+            .iter()
+            .map(|s| s.to_string())
+            .collect();
+        assert_eq!(theme_keys, known_theme);
+    }
+
+    #[test]
+    fn test_unknown_key_warnings_and_load_with_warnings() {
+        let dir =
+            std::env::temp_dir().join(format!("retch_unknown_keys_test_{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+
+        let inc_path = dir.join("base.toml");
+        fs::write(&inc_path, "format = \"markdown\"\nsections = true\n").unwrap();
+
+        let valid_cfg = dir.join("valid.toml");
+        fs::write(
+            &valid_cfg,
+            "include = \"base.toml\"\n[custom_theme]\nlabel_color = \"cyan\"\n",
+        )
+        .unwrap();
+        let (cfg, warnings) =
+            Config::load_with_warnings(Some(valid_cfg.to_str().unwrap())).unwrap();
+        assert!(warnings.is_empty(), "expected no warnings: {warnings:?}");
+        assert_eq!(cfg.format, Some(crate::cli::OutputFormat::Markdown));
+        assert_eq!(cfg.sections, Some(true));
+
+        let bad_cfg = dir.join("bad.toml");
+        fs::write(
+            &bad_cfg,
+            "them = \"dark\"\nshow_lgo = true\ncompletely_bogus_setting = 42\n\n[custom_theme]\nlabel_colr = \"#ffffff\"\nzebra = \"red\"\n",
+        )
+        .unwrap();
+        let (_cfg, warnings) = Config::load_with_warnings(Some(bad_cfg.to_str().unwrap())).unwrap();
+        assert_eq!(
+            warnings,
+            vec![
+                "warning: unknown config key \"completely_bogus_setting\" (run `retch --generate-config` to see valid keys)".to_string(),
+                "warning: unknown [custom_theme] key \"label_colr\" (did you mean 'label_color'?)".to_string(),
+                "warning: unknown [custom_theme] key \"zebra\" (valid keys: label_color, value_color, accent_color, title_color, separator_color)".to_string(),
+                "warning: unknown config key \"show_lgo\" (did you mean 'show_logo'?)".to_string(),
+                "warning: unknown config key \"them\" (did you mean 'theme'?)".to_string(),
+            ]
         );
 
         let _ = fs::remove_dir_all(&dir);
