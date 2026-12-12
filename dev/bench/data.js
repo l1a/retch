@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797057385477,
+  "lastUpdate": 1797059245217,
   "repoUrl": "https://github.com/l1a/retch",
   "entries": {
     "Local - Linux x64 (real hardware)": [
@@ -3816,6 +3816,78 @@ window.BENCHMARK_DATA = {
             "unit": "ns",
             "value": 823379535.4,
             "extra": "v0.29.0; AC"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "634380+l1a@users.noreply.github.com",
+            "name": "Ken Tobias",
+            "username": "l1a"
+          },
+          "committer": {
+            "email": "634380+l1a@users.noreply.github.com",
+            "name": "Ken Tobias",
+            "username": "l1a"
+          },
+          "distinct": true,
+          "id": "77915bb8aa963468adca15f5d73fbf9e8a09d744",
+          "message": "Add markdown, sections, watch polish, warnings (#379)\n\n- Derive `Clone` on `SystemInfo` (`retch-sysinfo` 0.1.120) so `--watch` caches\n  static hardware and network fields (`weather`, `public-ip`) across ticks while\n  refreshing live metrics cleanly and redacting per tick under `--private`.\n- Buffer full terminal frames in `display::render_frame` (`RenderedFrame`) and\n  wrap TTY `--watch` updates with DEC Mode 2026 (`\\x1b[?2026h`/`l`), line-tail\n  clears instead of whole-screen flash in text mode, and Kitty placement deletes.\n- Add `--format <text|json|jsonl|markdown>` + `config.format`, `--markdown`\n  (sanitized GFM tables skipping `colors`), NDJSON streaming in `--watch --json` /\n  `--format jsonl`, and `--sections` + `config.sections` (moving `wifi` and\n  `bluetooth` after `dns` for contiguous section groups).\n- Emit non-fatal Levenshtein \"did you mean ...?\" stderr warnings for unknown\n  CLI `--fields`/`--exclude-fields` and unknown `config.toml` / `[custom_theme]`\n  keys (guarded by serde reflection and registry tests).\n- Bump `retch-cli` to `0.30.0`, regenerate `docs/retch.1`, update docs, and add\n  unit and integration tests.\n\nAssisted-By: Gemini 4 Neon",
+          "timestamp": "2026-12-11T23:06:43-08:00",
+          "tree_id": "8c721bf715659e4218e7e15eca7b9a9105cb021f",
+          "url": "https://github.com/l1a/retch/commit/77915bb8aa963468adca15f5d73fbf9e8a09d744"
+        },
+        "date": 1797059245217,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "CLI execution - retch",
+            "unit": "ns",
+            "value": 3659956.6,
+            "extra": "v0.30.0; AC"
+          },
+          {
+            "name": "CLI execution - fastfetch (default)",
+            "unit": "ns",
+            "value": 15898728.700000003,
+            "extra": "v0.30.0; AC"
+          },
+          {
+            "name": "CLI execution - retch --short",
+            "unit": "ns",
+            "value": 2506962.3000000003,
+            "extra": "v0.30.0; AC"
+          },
+          {
+            "name": "CLI execution - fastfetch (short)",
+            "unit": "ns",
+            "value": 5188901.100000001,
+            "extra": "v0.30.0; AC"
+          },
+          {
+            "name": "CLI execution - retch --long",
+            "unit": "ns",
+            "value": 249071992.29999998,
+            "extra": "v0.30.0; AC"
+          },
+          {
+            "name": "CLI execution - fastfetch (long)",
+            "unit": "ns",
+            "value": 638906657.7,
+            "extra": "v0.30.0; AC"
+          },
+          {
+            "name": "CLI execution - retch --full",
+            "unit": "ns",
+            "value": 464256578.5,
+            "extra": "v0.30.0; AC"
+          },
+          {
+            "name": "CLI execution - fastfetch (full)",
+            "unit": "ns",
+            "value": 858214144.6000001,
+            "extra": "v0.30.0; AC"
           }
         ]
       }
