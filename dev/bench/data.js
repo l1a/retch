@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797118148726,
+  "lastUpdate": 1797118149050,
   "repoUrl": "https://github.com/l1a/retch",
   "entries": {
     "Local - Linux x64 (real hardware)": [
@@ -23899,6 +23899,138 @@ window.BENCHMARK_DATA = {
           {
             "name": "network__parse_proc_net_route",
             "value": 168.78174504964912,
+            "unit": "ns"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "634380+l1a@users.noreply.github.com",
+            "name": "Ken Tobias",
+            "username": "l1a"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "1b4714fe9d0b20ba541773be7a7d6658b666d429",
+          "message": "Use native macOS libproc for procs, wm, and top (#382)\n\nEliminate sysinfo's macOS process-table walks (KERN_PROCARGS2 + proc_pidpath per PID) across procs, shell/terminal ancestors, wm plugin enrichment, and top sampling by reading libproc directly in macos_ffi:\n\n- Add native list_pids(), process_count(), proc_ancestors(), find_macos_wm_plugin(), sample_top_baseline(), and finish_top_sample() in crates/sysinfo/src/macos_ffi.rs using proc_listallpids, PROC_PIDTBSDINFO, PROC_PIDTASKALLINFO, proc_pidpath (ancestors & top N only), and mach_timebase_info\n- Route macOS proc_tree::ancestors and wm::enrich_macos_wm_native through libproc and drop macOS from fetch::needs_process_list() (also running macOS wm enrichment concurrently in wm_handle)\n- Switch macOS procs and top in crates/sysinfo/src/fetch.rs to native libproc two-snapshot sampling with zero extra wait in --long/--full\n- Bump retch-cli to 0.31.2 and retch-sysinfo to 0.1.122, regenerate docs/retch.1, refresh Cargo.lock, and update NOTES.md\n\nAssisted-By: Gemini 4 Neon",
+          "timestamp": "2026-12-12T15:20:21-08:00",
+          "tree_id": "b9d6864308a8262083d6c637b1fc83ded53cf629",
+          "url": "https://github.com/l1a/retch/commit/1b4714fe9d0b20ba541773be7a7d6658b666d429"
+        },
+        "date": 1797118148991,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "CLI execution - fastfetch (default)",
+            "value": 1997983.1,
+            "unit": "ns",
+            "extra": "v0.31.2"
+          },
+          {
+            "name": "CLI execution - fastfetch (full)",
+            "value": 254159040.70000002,
+            "unit": "ns",
+            "extra": "v0.31.2"
+          },
+          {
+            "name": "CLI execution - fastfetch (long)",
+            "value": 253018800.70000005,
+            "unit": "ns",
+            "extra": "v0.31.2"
+          },
+          {
+            "name": "CLI execution - fastfetch (short)",
+            "value": 1248627.4000000001,
+            "unit": "ns",
+            "extra": "v0.31.2"
+          },
+          {
+            "name": "CLI execution - retch",
+            "value": 2591912.0000000005,
+            "unit": "ns",
+            "extra": "v0.31.2"
+          },
+          {
+            "name": "CLI execution - retch --full",
+            "value": 401732747.8,
+            "unit": "ns",
+            "extra": "v0.31.2"
+          },
+          {
+            "name": "CLI execution - retch --long",
+            "value": 211335485.3,
+            "unit": "ns",
+            "extra": "v0.31.2"
+          },
+          {
+            "name": "CLI execution - retch --short",
+            "value": 1863428.5,
+            "unit": "ns",
+            "extra": "v0.31.2"
+          },
+          {
+            "name": "SystemInfo__collect",
+            "value": 340565873.45,
+            "unit": "ns"
+          },
+          {
+            "name": "audio__parse_asound_cards",
+            "value": 996.786226212476,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_monitor_name_from_edid",
+            "value": 124.452776176572,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_refresh_rate_from_edid",
+            "value": 2.9469818939465555,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_serial_number_from_edid",
+            "value": 67.93139503861778,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_xrandr_displays",
+            "value": 8943.344235869881,
+            "unit": "ns"
+          },
+          {
+            "name": "fetch__detect_cpu_cache",
+            "value": 372968.37584255694,
+            "unit": "ns"
+          },
+          {
+            "name": "fetch__detect_cpu_freq_range",
+            "value": 5733.090082573547,
+            "unit": "ns"
+          },
+          {
+            "name": "fetch__format_cpu_cores",
+            "value": 4060.664061828769,
+            "unit": "ns"
+          },
+          {
+            "name": "gpu__detect_gpus",
+            "value": 56597.70438335908,
+            "unit": "ns"
+          },
+          {
+            "name": "network__parse_iw_link_output",
+            "value": 397.8512183532336,
+            "unit": "ns"
+          },
+          {
+            "name": "network__parse_proc_net_route",
+            "value": 263.13281747553566,
             "unit": "ns"
           }
         ]
