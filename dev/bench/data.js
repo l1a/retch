@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797102888915,
+  "lastUpdate": 1797103362395,
   "repoUrl": "https://github.com/l1a/retch",
   "entries": {
     "Local - Linux x64 (real hardware)": [
@@ -14441,6 +14441,138 @@ window.BENCHMARK_DATA = {
           {
             "name": "network__parse_proc_net_route",
             "value": 148.76987219830238,
+            "unit": "ns"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "634380+l1a@users.noreply.github.com",
+            "name": "Ken Tobias",
+            "username": "l1a"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "3b0a2a459b83e7b8489f34dba0fdc8be94f2be7f",
+          "message": "Self-host Chart.js on benchmark dashboard (#381)\n\n- Serve Chart.js 4.4.4 (`chart.umd.js`) and 2.9.2 (`Chart.min.js`) locally from `gh-pages` via SHA-256-verified npm tarball extraction in `scripts/publish_bench_page.py` so `dev/bench/` and `dev/bench/archive/` no longer break when `cdn.jsdelivr.net` fails or is blocked\n- Track `benches/dashboard/archive-index.html` (with null-safe `Chart`/`BENCHMARK_DATA` guard and `noopener,noreferrer` on `window.open`) and `benches/dashboard/root-index.html` (`/retch/` -> `dev/bench/` redirect)\n- Add offline `--self-test` and CDN-regression guard to `scripts/publish_bench_page.py` and wire into `Justfile` `bench-check` and CI `Offline Repository Guards`\n- Bump `retch-cli` to `0.31.1`, regenerate `docs/retch.1`, and update `NOTES.md`\n\nAssisted-By: Gemini 4 Neon",
+          "timestamp": "2026-12-12T11:14:08-08:00",
+          "tree_id": "b15db1129e494dce8e8c4b58f640827ac89504b4",
+          "url": "https://github.com/l1a/retch/commit/3b0a2a459b83e7b8489f34dba0fdc8be94f2be7f"
+        },
+        "date": 1797103362304,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "CLI execution - fastfetch (default)",
+            "value": 1607077.9000000001,
+            "unit": "ns",
+            "extra": "v0.31.1"
+          },
+          {
+            "name": "CLI execution - fastfetch (full)",
+            "value": 259618892.20000005,
+            "unit": "ns",
+            "extra": "v0.31.1"
+          },
+          {
+            "name": "CLI execution - fastfetch (long)",
+            "value": 252910452.20000002,
+            "unit": "ns",
+            "extra": "v0.31.1"
+          },
+          {
+            "name": "CLI execution - fastfetch (short)",
+            "value": 954206.9,
+            "unit": "ns",
+            "extra": "v0.31.1"
+          },
+          {
+            "name": "CLI execution - retch",
+            "value": 1873574.4,
+            "unit": "ns",
+            "extra": "v0.31.1"
+          },
+          {
+            "name": "CLI execution - retch --full",
+            "value": 327908858.90000004,
+            "unit": "ns",
+            "extra": "v0.31.1"
+          },
+          {
+            "name": "CLI execution - retch --long",
+            "value": 210567595.7,
+            "unit": "ns",
+            "extra": "v0.31.1"
+          },
+          {
+            "name": "CLI execution - retch --short",
+            "value": 1224472.5,
+            "unit": "ns",
+            "extra": "v0.31.1"
+          },
+          {
+            "name": "SystemInfo__collect",
+            "value": 268055825.325,
+            "unit": "ns"
+          },
+          {
+            "name": "audio__parse_asound_cards",
+            "value": 836.1571731647684,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_monitor_name_from_edid",
+            "value": 107.94833452122609,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_refresh_rate_from_edid",
+            "value": 6.186965789968807,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_serial_number_from_edid",
+            "value": 67.79982216876428,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_xrandr_displays",
+            "value": 7400.966330835201,
+            "unit": "ns"
+          },
+          {
+            "name": "fetch__detect_cpu_cache",
+            "value": 168002.95504660948,
+            "unit": "ns"
+          },
+          {
+            "name": "fetch__detect_cpu_freq_range",
+            "value": 49628.87844537563,
+            "unit": "ns"
+          },
+          {
+            "name": "fetch__format_cpu_cores",
+            "value": 13847.159146144311,
+            "unit": "ns"
+          },
+          {
+            "name": "gpu__detect_gpus",
+            "value": 46092.46280734746,
+            "unit": "ns"
+          },
+          {
+            "name": "network__parse_iw_link_output",
+            "value": 379.1615518780478,
+            "unit": "ns"
+          },
+          {
+            "name": "network__parse_proc_net_route",
+            "value": 203.87250884519023,
             "unit": "ns"
           }
         ]
