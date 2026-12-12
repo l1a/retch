@@ -1046,7 +1046,7 @@ checksum = "dc897dd8d9e8bd1ed8cdad82b5966c3e0ecae09fb1907d58efaa013543185d0a"
 
 [[package]]
 name = "retch-cli"
-version = "0.28.10"
+version = "0.29.0"
 dependencies = [
  "anyhow",
  "base64",
@@ -1069,7 +1069,7 @@ dependencies = [
 
 [[package]]
 name = "retch-sysinfo"
-version = "0.1.118"
+version = "0.1.119"
 dependencies = [
  "anyhow",
  "dirs",

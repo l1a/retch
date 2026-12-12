@@ -125,6 +125,7 @@ fn insert_json_field(entries: &mut Vec<(String, Value)>, key: &str, info: &Syste
         "tpm" => push_opt_str(entries, key, info.tpm.as_deref()),
         "security" => push_opt_str(entries, key, info.security.as_deref()),
         "gpu" => push_vec(entries, key, &info.gpu),
+        "gpu-usage" => push_vec(entries, key, &info.gpu_usage),
         "display" => push_vec(entries, key, &info.displays),
         "vulkan" => push_opt_str(entries, key, info.vulkan.as_deref()),
         "opengl" => push_opt_str(entries, key, info.opengl.as_deref()),
@@ -140,6 +141,7 @@ fn insert_json_field(entries: &mut Vec<(String, Value)>, key: &str, info: &Syste
         "bluetooth" => push_opt_str(entries, key, info.bluetooth.as_deref()),
         "battery" => push_opt_str(entries, key, info.battery.as_deref()),
         "power-adapter" => push_opt_str(entries, key, info.power_adapter.as_deref()),
+        "power-profile" => push_opt_str(entries, key, info.power_profile.as_deref()),
         "memory" => push_str(entries, key, &info.memory),
         "phys-mem" => push_opt_str(entries, key, info.physical_memory.as_deref()),
         "swap" => push_str(entries, key, &info.swap),
@@ -338,6 +340,8 @@ mod tests {
             datetime: Some("2026-12-03 09:11:28 -08:00".to_string()),
             top: vec!["firefox (100) - 12.5% CPU, 1.9 GiB".to_string()],
             codec: Some("Decode: H.264, VP9, AV1 | Encode: H.264, VP9".to_string()),
+            power_profile: Some("Balanced".to_string()),
+            gpu_usage: vec!["23% (VRAM: 2.2 / 8.0 GiB, 28%)".to_string()],
         }
     }
 

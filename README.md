@@ -44,7 +44,7 @@ Licensed **GPL-3.0-or-later**.
 - **Concurrent Execution**: Scoped multi-threading (`std::thread::scope`) fetches slow system properties (GPUs, packages, network, displays, audio, Bluetooth, etc.) concurrently to keep execution blazing fast.
 - **Cross-Platform**: First-class support for Linux (Fedora, Ubuntu, Arch, etc.), macOS (Darwin), and Windows (Win32).
 - **Rich Hardware Detection**:
-  - **Multi-GPU & VRAM**: Detects multiple graphics cards (supports AMD/NVIDIA/Apple Silicon; translates AMD codenames like Phoenix1 to marketing names).
+  - **Multi-GPU, Utilization & VRAM**: Detects multiple graphics cards (AMD, NVIDIA, Intel, Apple Silicon) plus live GPU utilization and VRAM usage (`gpu-usage`: Linux sysfs/NVML with D3cold suspend safety, macOS IOKit, Windows NVML).
   - **Displays**: Raw EDID parser reads monitor vendor/model names, preferred resolutions, refresh rates (via Detailed Timing Descriptors), and generates unique serial ID suffixes for identical models.
   - **Motherboard & BIOS**: Parses motherboard manufacturer/model and BIOS version/vendor details.
   - **Camera/Webcam**: Queries connected webcam and camera device names.
@@ -52,7 +52,7 @@ Licensed **GPL-3.0-or-later**.
   - **Keyboard & Mouse** (Linux, macOS, Windows): Lists connected keyboards and pointing devices, de-duplicated by name. Linux reads `/proc/bus/input/devices`; macOS enumerates IOKit `IOHIDDevice` interfaces on HID usage page 1; Windows enumerates `Keyboard` and `Mouse` PnP device classes via `SetupAPI` (preferring the USB/HID `DEVPKEY_Device_BusReportedDeviceDesc` product string over generic `HID Keyboard Device` / `HID-compliant mouse` descriptions when available). On Linux, classification is exclusive and conservative: a peripheral paired through a Logitech Unifying/Bolt receiver is presented by the kernel with a *merged* capability set that is identical for a keyboard and a mouse (same handlers, same `rel`/`key` bitmaps, same udev tags, same HID report descriptor), so retch resolves those via the HID++ driver's battery model name and otherwise lists the device in **neither** field rather than asserting the wrong one. macOS and Windows do not present that ambiguity: macOS publishes one HID interface per role and Windows separates `GUID_DEVCLASS_KEYBOARD` and `GUID_DEVCLASS_MOUSE`, so the OS states the class directly.
   - **TPM**: Reports the Trusted Platform Module specification version (`2.0`, `1.2`) from `/sys/class/tpm` (Linux) or `Tbsi_GetDeviceInfo` in `tbs.dll` (Windows), and Secure Enclave presence via `AppleSEPManager` (`Apple Silicon Security` / `Apple T2 Security`) on macOS.
   - **Virtualization**: Detects hypervisors/VMs (`KVM/QEMU`, `VMware`, `VirtualBox`, `Hyper-V`, `Parallels`, `Apple Virtualization`), WSL1/WSL2, containers (`Podman`, `Docker`, `Toolbox`, `Distrobox`, `LXC`, `systemd-nspawn`), and Flatpak sandboxes cleanly without subprocesses.
-  - **Security Posture**: Reports UEFI Secure Boot + SELinux/AppArmor mode (Linux), SIP (`csrutil`) and FileVault (`fdesetup`) (macOS), and unprivileged Secure Boot / HVCI / BitLocker BootStatus from the registry (Windows).
+  - **Security Posture**: Reports UEFI Secure Boot, SELinux/AppArmor mode, and root LUKS/dm-crypt encryption (Linux), SIP (`csrutil`) and FileVault (`fdesetup`) (macOS), and unprivileged Secure Boot / HVCI / BitLocker BootStatus from the registry (Windows).
   - **Audio Devices**: Detects active audio servers (PipeWire, PulseAudio, ALSA on Linux; CoreAudio on macOS; Windows Audio on Windows).
   - **Disks & Temp**: Measures active disk mounts (hiding loopback/temporary volumes) and temperature sensors.
   - **Disk & Network Throughput**: `disk-io` and `net-io` rates, measured over the run's own collection window rather than a dedicated sleep (Linux, Windows, macOS).
@@ -248,7 +248,7 @@ retch --long --private    # redact/omit host, user, IPs, SSID, domains, and weat
 retch --watch 2 --short   # refresh live every 2s (minimum 0.5s; Ctrl+C restores screen)
 ```
 
-Combine any mode with `--fields` (displaying only those fields, in that order) or `--exclude-fields` while keeping that mode's detail level (for example `retch --long --fields temp,disk,net` or `retch --long --exclude-fields public-ip,dns`), pass `--bars` for percentage progress bars on `memory`, `swap`, `disk`, `battery`, and `cpu-usage`, and pass `--temp-unit fahrenheit` (or `celsius`) for hardware sensor readings. Run `retch --list-fields` to list all supported field keys and their default modes.
+Combine any mode with `--fields` (displaying only those fields, in that order) or `--exclude-fields` while keeping that mode's detail level (for example `retch --long --fields temp,disk,net` or `retch --long --exclude-fields public-ip,dns`), pass `--bars` for percentage progress bars on `memory`, `swap`, `disk`, `battery`, `cpu-usage`, and `gpu-usage`, and pass `--temp-unit fahrenheit` (or `celsius`) for hardware sensor readings. Run `retch --list-fields` to list all supported field keys and their default modes.
 
 Force the ASCII logo (even where graphical logos are supported):
 
@@ -407,7 +407,7 @@ logo = "pop"
 # Logo placement relative to system information: "right" (default), "left", or "top" (CLI: --logo-position)
 # logo_position = "right"
 
-# Show inline percentage progress bars on memory, swap, disk, battery, and cpu-usage (CLI: --bars)
+# Show inline percentage progress bars on memory, swap, disk, battery, cpu-usage, and gpu-usage (CLI: --bars)
 # show_bars = false
 
 # Default output mode ("short", "standard"/"default", "long", or "full")
@@ -449,12 +449,12 @@ separator_color = "bright_black"
 #       created hidden and never shown, macOS uses CGL and needs no window at all.
 fields = [
     "os", "kernel", "host", "domain", "domain-search", "chassis", "virtualization", "init", "locale",
-    "arch", "cpu", "cpu-freq", "cpu-cache", "cpu-usage", "gpu",
+    "arch", "cpu", "cpu-freq", "cpu-cache", "cpu-usage", "gpu", "gpu-usage",
     "motherboard", "bios", "bootmgr", "tpm", "security", "display", "brightness", "audio", "camera", "gamepad",
     "keyboard", "mouse",
     "memory", "phys-mem", "swap", "uptime", "datetime", "procs", "load", "top",
     "disk", "phys-disk", "disk-io", "btrfs", "zpool", "temp",
-    "net", "net-io", "public-ip", "wifi", "dns", "bluetooth", "battery", "power-adapter",
+    "net", "net-io", "public-ip", "wifi", "dns", "bluetooth", "battery", "power-adapter", "power-profile",
     "shell", "editor", "terminal", "terminal-font", "terminal-size", "desktop", "wm", "login-manager",
     "player", "media",
     "vulkan", "opengl", "opencl", "codec",

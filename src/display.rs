@@ -332,7 +332,7 @@ fn extract_bar_percentage(label: &str, raw_value: &str) -> Option<(PctKind, f64)
         "Memory Usage" | "Swap" | "Disk" => find_percentage_tokens(raw_value, false)
             .last()
             .map(|&(_, _, val)| (PctKind::Usage, val)),
-        "CPU Usage" => find_percentage_tokens(raw_value, true)
+        "CPU Usage" | "GPU Usage" => find_percentage_tokens(raw_value, true)
             .first()
             .map(|&(_, _, val)| (PctKind::Usage, val)),
         "Battery" => find_percentage_tokens(raw_value, true)
@@ -618,7 +618,7 @@ fn colorize_security_value(s: &str) -> String {
 /// highlight), and [`strip_sgr`] strips all SGR codes cleanly when color is disabled.
 fn colorize_field_value(label: &str, value: &str) -> String {
     match label {
-        "CPU Usage" => colorize_percentages(value, PctKind::Usage, true),
+        "CPU Usage" | "GPU Usage" => colorize_percentages(value, PctKind::Usage, true),
         "Memory Usage" | "Swap" | "Disk" => colorize_percentages(value, PctKind::Usage, false),
         "Battery" => colorize_battery_value(value),
         "Wi-Fi" | "Wi-Fi Link" | "Gamepad" => {
@@ -1230,6 +1230,7 @@ pub(crate) const CANONICAL_DISPLAY_ORDER: &[&str] = &[
     "tpm",
     "security",
     "gpu",
+    "gpu-usage",
     "display",
     "vulkan",
     "opengl",
@@ -1245,6 +1246,7 @@ pub(crate) const CANONICAL_DISPLAY_ORDER: &[&str] = &[
     "bluetooth",
     "battery",
     "power-adapter",
+    "power-profile",
     "memory",
     "phys-mem",
     "swap",
@@ -1455,6 +1457,11 @@ fn emit_field_lines(key: &str, info: &SystemInfo, mode: Mode, emit: &mut impl Fn
                 emit("GPU", gpu);
             }
         }
+        "gpu-usage" => {
+            for usage in &info.gpu_usage {
+                emit("GPU Usage", usage);
+            }
+        }
         "display" => {
             for display in &info.displays {
                 emit("Display", display);
@@ -1534,6 +1541,11 @@ fn emit_field_lines(key: &str, info: &SystemInfo, mode: Mode, emit: &mut impl Fn
         "power-adapter" => {
             if let Some(power) = &info.power_adapter {
                 emit("Power Adapter", power);
+            }
+        }
+        "power-profile" => {
+            if let Some(profile) = &info.power_profile {
+                emit("Power Profile", profile);
             }
         }
         "memory" => emit("Memory Usage", &info.memory),
@@ -3376,6 +3388,14 @@ mod tests {
         let bat = extract_bar_percentage("Battery", "85% (discharging, 96% health)").unwrap();
         assert!(matches!(bat.0, PctKind::HealthOrSignal));
         assert!((bat.1 - 85.0).abs() < 1e-6);
+
+        let gpu_u = extract_bar_percentage("GPU Usage", "42% (VRAM: 2.0 / 8.0 GiB, 25%)").unwrap();
+        assert!(matches!(gpu_u.0, PctKind::Usage));
+        assert!((gpu_u.1 - 42.0).abs() < 1e-6);
+
+        let gpu_vram = extract_bar_percentage("GPU Usage", "VRAM: 2.0 / 16.0 GiB (13%)").unwrap();
+        assert!(matches!(gpu_vram.0, PctKind::Usage));
+        assert!((gpu_vram.1 - 13.0).abs() < 1e-6);
 
         assert!(extract_bar_percentage("OS", "Fedora Linux").is_none());
 

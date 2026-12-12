@@ -9,6 +9,8 @@
 //   user: fastfetch folds username into its Title line
 //   cpu-freq: fastfetch folds the frequency into its CPU line
 //   security: no fastfetch module reports Secure Boot, SELinux/AppArmor, SIP, or FileVault
+//   gpu-usage: no fastfetch module reports live GPU utilization and VRAM usage
+//   power-profile: no fastfetch module reports OS power profiles
 {
   "logo": {
     "type": "none"

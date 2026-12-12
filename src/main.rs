@@ -275,7 +275,7 @@ fn default_config_content() -> String {
 # Logo placement relative to system information: "right" (default), "left", or "top" (CLI: --logo-position)
 # logo_position = "right"
 
-# Show inline percentage progress bars on memory, swap, disk, battery, and cpu-usage (CLI: --bars)
+# Show inline percentage progress bars on memory, swap, disk, battery, cpu-usage, and gpu-usage (CLI: --bars)
 # show_bars = false
 
 # Default output mode: "short", "standard" (default), "long", or "full"
