@@ -1,4 +1,4 @@
-# yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.10.0.schema.json
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.28.0.schema.json
 PackageIdentifier: l1a.retch
 PackageVersion: @VERSION@
 PackageLocale: en-US
@@ -20,4 +20,4 @@ Tags:
   - terminal
 ReleaseNotesUrl: https://github.com/l1a/retch/releases/tag/v@VERSION@
 ManifestType: defaultLocale
-ManifestVersion: 1.10.0
+ManifestVersion: 1.28.0
