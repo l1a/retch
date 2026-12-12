@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797053156710,
+  "lastUpdate": 1797056925474,
   "repoUrl": "https://github.com/l1a/retch",
   "entries": {
     "Local - Linux x64 (real hardware)": [
@@ -3744,6 +3744,78 @@ window.BENCHMARK_DATA = {
             "unit": "ns",
             "value": 822843324.0000001,
             "extra": "v0.28.10; AC"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "634380+l1a@users.noreply.github.com",
+            "name": "Ken Tobias",
+            "username": "l1a"
+          },
+          "committer": {
+            "email": "634380+l1a@users.noreply.github.com",
+            "name": "Ken Tobias",
+            "username": "l1a"
+          },
+          "distinct": true,
+          "id": "b57fc1ebe1ccc037e41e17bd0327680b4935fb84",
+          "message": "Add LUKS, power-profile, and gpu-usage probes (#378)\n\nAdd native cross-platform detection for Linux root LUKS/dm-crypt in\n`security`, `power-profile`, and `gpu-usage` (with `--bars` support),\nand bump versions to retch-cli 0.29.0 / retch-sysinfo 0.1.119.\n\nAssisted-By: Gemini 4 Neon",
+          "timestamp": "2026-12-11T22:28:04-08:00",
+          "tree_id": "187542dfe511a81ace9736753b20740468529031",
+          "url": "https://github.com/l1a/retch/commit/b57fc1ebe1ccc037e41e17bd0327680b4935fb84"
+        },
+        "date": 1797056925474,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "CLI execution - retch",
+            "unit": "ns",
+            "value": 5460284.5,
+            "extra": "v0.29.0; AC"
+          },
+          {
+            "name": "CLI execution - fastfetch (default)",
+            "unit": "ns",
+            "value": 18978112.2,
+            "extra": "v0.29.0; AC"
+          },
+          {
+            "name": "CLI execution - retch --short",
+            "unit": "ns",
+            "value": 2383541.1,
+            "extra": "v0.29.0; AC"
+          },
+          {
+            "name": "CLI execution - fastfetch (short)",
+            "unit": "ns",
+            "value": 9612236.300000003,
+            "extra": "v0.29.0; AC"
+          },
+          {
+            "name": "CLI execution - retch --long",
+            "unit": "ns",
+            "value": 244566336.2,
+            "extra": "v0.29.0; AC"
+          },
+          {
+            "name": "CLI execution - fastfetch (long)",
+            "unit": "ns",
+            "value": 640135264.6000001,
+            "extra": "v0.29.0; AC"
+          },
+          {
+            "name": "CLI execution - retch --full",
+            "unit": "ns",
+            "value": 460692178.7,
+            "extra": "v0.29.0; AC"
+          },
+          {
+            "name": "CLI execution - fastfetch (full)",
+            "unit": "ns",
+            "value": 823379535.4,
+            "extra": "v0.29.0; AC"
           }
         ]
       }
