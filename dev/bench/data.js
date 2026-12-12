@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797012371423,
+  "lastUpdate": 1797053156710,
   "repoUrl": "https://github.com/l1a/retch",
   "entries": {
     "Local - Linux x64 (real hardware)": [
@@ -3672,6 +3672,78 @@ window.BENCHMARK_DATA = {
             "unit": "ns",
             "value": 948803921.5999999,
             "extra": "v0.28.9; AC"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "634380+l1a@users.noreply.github.com",
+            "name": "Ken Tobias",
+            "username": "l1a"
+          },
+          "committer": {
+            "email": "634380+l1a@users.noreply.github.com",
+            "name": "Ken Tobias",
+            "username": "l1a"
+          },
+          "distinct": true,
+          "id": "fdaaea39d14914e69c12e46ed390274a5be07e64",
+          "message": "Bump WinGet manifest schema to 1.28.0 (0.28.10) (#377)\n\nUpdate packaging/winget/* templates and scripts/winget_check.py from\nWinGet manifest schema 1.10.0 to 1.28.0, upgrade winget via direct\nAdd-AppxPackage in packaging.yml when preinstalled below 1.28.0, bump\nretch-cli to 0.28.10, refresh Cargo.lock, update NOTES.md, and\nregenerate docs/retch.1.\n\nAssisted-By: Gemini 4 Neon",
+          "timestamp": "2026-12-11T21:25:10-08:00",
+          "tree_id": "9a7f7e815a22c7753763fa4868e6988025878ecb",
+          "url": "https://github.com/l1a/retch/commit/fdaaea39d14914e69c12e46ed390274a5be07e64"
+        },
+        "date": 1797053156710,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "CLI execution - retch",
+            "unit": "ns",
+            "value": 3517296.0000000005,
+            "extra": "v0.28.10; AC"
+          },
+          {
+            "name": "CLI execution - fastfetch (default)",
+            "unit": "ns",
+            "value": 14617771.000000002,
+            "extra": "v0.28.10; AC"
+          },
+          {
+            "name": "CLI execution - retch --short",
+            "unit": "ns",
+            "value": 2195189.8,
+            "extra": "v0.28.10; AC"
+          },
+          {
+            "name": "CLI execution - fastfetch (short)",
+            "unit": "ns",
+            "value": 4485061.899999999,
+            "extra": "v0.28.10; AC"
+          },
+          {
+            "name": "CLI execution - retch --long",
+            "unit": "ns",
+            "value": 250037333.00000003,
+            "extra": "v0.28.10; AC"
+          },
+          {
+            "name": "CLI execution - fastfetch (long)",
+            "unit": "ns",
+            "value": 645097072.4000001,
+            "extra": "v0.28.10; AC"
+          },
+          {
+            "name": "CLI execution - retch --full",
+            "unit": "ns",
+            "value": 432661783.7000001,
+            "extra": "v0.28.10; AC"
+          },
+          {
+            "name": "CLI execution - fastfetch (full)",
+            "unit": "ns",
+            "value": 822843324.0000001,
+            "extra": "v0.28.10; AC"
           }
         ]
       }
