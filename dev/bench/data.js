@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797103363615,
+  "lastUpdate": 1797103364017,
   "repoUrl": "https://github.com/l1a/retch",
   "entries": {
     "Local - Linux x64 (real hardware)": [
@@ -46261,6 +46261,118 @@ window.BENCHMARK_DATA = {
           {
             "name": "systeminfo__collect",
             "value": 702949790,
+            "unit": "ns"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "634380+l1a@users.noreply.github.com",
+            "name": "Ken Tobias",
+            "username": "l1a"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "3b0a2a459b83e7b8489f34dba0fdc8be94f2be7f",
+          "message": "Self-host Chart.js on benchmark dashboard (#381)\n\n- Serve Chart.js 4.4.4 (`chart.umd.js`) and 2.9.2 (`Chart.min.js`) locally from `gh-pages` via SHA-256-verified npm tarball extraction in `scripts/publish_bench_page.py` so `dev/bench/` and `dev/bench/archive/` no longer break when `cdn.jsdelivr.net` fails or is blocked\n- Track `benches/dashboard/archive-index.html` (with null-safe `Chart`/`BENCHMARK_DATA` guard and `noopener,noreferrer` on `window.open`) and `benches/dashboard/root-index.html` (`/retch/` -> `dev/bench/` redirect)\n- Add offline `--self-test` and CDN-regression guard to `scripts/publish_bench_page.py` and wire into `Justfile` `bench-check` and CI `Offline Repository Guards`\n- Bump `retch-cli` to `0.31.1`, regenerate `docs/retch.1`, and update `NOTES.md`\n\nAssisted-By: Gemini 4 Neon",
+          "timestamp": "2026-12-12T11:14:08-08:00",
+          "tree_id": "b15db1129e494dce8e8c4b58f640827ac89504b4",
+          "url": "https://github.com/l1a/retch/commit/3b0a2a459b83e7b8489f34dba0fdc8be94f2be7f"
+        },
+        "date": 1797103363948,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "CLI execution - fastfetch (default)",
+            "value": 31716700,
+            "unit": "ns",
+            "extra": "v0.31.1"
+          },
+          {
+            "name": "CLI execution - fastfetch (full)",
+            "value": 2535355129.9999995,
+            "unit": "ns",
+            "extra": "v0.31.1"
+          },
+          {
+            "name": "CLI execution - fastfetch (long)",
+            "value": 1343665769.9999998,
+            "unit": "ns",
+            "extra": "v0.31.1"
+          },
+          {
+            "name": "CLI execution - fastfetch (short)",
+            "value": 31267940,
+            "unit": "ns",
+            "extra": "v0.31.1"
+          },
+          {
+            "name": "CLI execution - retch",
+            "value": 24267240,
+            "unit": "ns",
+            "extra": "v0.31.1"
+          },
+          {
+            "name": "CLI execution - retch --full",
+            "value": 730153239.9999999,
+            "unit": "ns",
+            "extra": "v0.31.1"
+          },
+          {
+            "name": "CLI execution - retch --long",
+            "value": 325842270.00000006,
+            "unit": "ns",
+            "extra": "v0.31.1"
+          },
+          {
+            "name": "CLI execution - retch --short",
+            "value": 26632500.000000004,
+            "unit": "ns",
+            "extra": "v0.31.1"
+          },
+          {
+            "name": "display__parse_monitor_name_from_edid",
+            "value": 253.73736479308636,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_refresh_rate_from_edid",
+            "value": 2.9478813468188925,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_serial_number_from_edid",
+            "value": 171.5462964244188,
+            "unit": "ns"
+          },
+          {
+            "name": "fetch__format_cpu_cores",
+            "value": 1313.9428461698913,
+            "unit": "ns"
+          },
+          {
+            "name": "gpu__detect_gpus",
+            "value": 47014.5117644616,
+            "unit": "ns"
+          },
+          {
+            "name": "network__parse_iw_link_output",
+            "value": 633.097046600217,
+            "unit": "ns"
+          },
+          {
+            "name": "network__parse_netsh_output",
+            "value": 675.25298591614,
+            "unit": "ns"
+          },
+          {
+            "name": "systeminfo__collect",
+            "value": 620778870,
             "unit": "ns"
           }
         ]
