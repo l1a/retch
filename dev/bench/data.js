@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797201505550,
+  "lastUpdate": 1797201505954,
   "repoUrl": "https://github.com/l1a/retch",
   "entries": {
     "Local - Linux x64 (real hardware)": [
@@ -49277,6 +49277,118 @@ window.BENCHMARK_DATA = {
           {
             "name": "systeminfo__collect",
             "value": 645084095,
+            "unit": "ns"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "634380+l1a@users.noreply.github.com",
+            "name": "Ken Tobias",
+            "username": "l1a"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "a6bce0cf68d5eb2cde2cefc4802060649d671176",
+          "message": "Add native NPU detection across platforms (#385)\n\nAssisted-By: Gemini 4 Neon",
+          "timestamp": "2026-12-13T14:29:09-08:00",
+          "tree_id": "99bf3a14388cc5cc1b7cf69f0775966433c632e3",
+          "url": "https://github.com/l1a/retch/commit/a6bce0cf68d5eb2cde2cefc4802060649d671176"
+        },
+        "date": 1797201505882,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "CLI execution - fastfetch (default)",
+            "value": 31305790.000000007,
+            "unit": "ns",
+            "extra": "v0.33.0"
+          },
+          {
+            "name": "CLI execution - fastfetch (full)",
+            "value": 2430869779.9999995,
+            "unit": "ns",
+            "extra": "v0.33.0"
+          },
+          {
+            "name": "CLI execution - fastfetch (long)",
+            "value": 1367806679.9999998,
+            "unit": "ns",
+            "extra": "v0.33.0"
+          },
+          {
+            "name": "CLI execution - fastfetch (short)",
+            "value": 15084930.000000002,
+            "unit": "ns",
+            "extra": "v0.33.0"
+          },
+          {
+            "name": "CLI execution - retch",
+            "value": 19111410,
+            "unit": "ns",
+            "extra": "v0.33.0"
+          },
+          {
+            "name": "CLI execution - retch --full",
+            "value": 388056560,
+            "unit": "ns",
+            "extra": "v0.33.0"
+          },
+          {
+            "name": "CLI execution - retch --long",
+            "value": 285799910.00000006,
+            "unit": "ns",
+            "extra": "v0.33.0"
+          },
+          {
+            "name": "CLI execution - retch --short",
+            "value": 16100750.000000004,
+            "unit": "ns",
+            "extra": "v0.33.0"
+          },
+          {
+            "name": "display__parse_monitor_name_from_edid",
+            "value": 174.0903676306138,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_refresh_rate_from_edid",
+            "value": 1.7420872121212565,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_serial_number_from_edid",
+            "value": 120.875267529907,
+            "unit": "ns"
+          },
+          {
+            "name": "fetch__format_cpu_cores",
+            "value": 965.5849985279272,
+            "unit": "ns"
+          },
+          {
+            "name": "gpu__detect_gpus",
+            "value": 32034.110566112467,
+            "unit": "ns"
+          },
+          {
+            "name": "network__parse_iw_link_output",
+            "value": 394.8251206508383,
+            "unit": "ns"
+          },
+          {
+            "name": "network__parse_netsh_output",
+            "value": 479.647078599609,
+            "unit": "ns"
+          },
+          {
+            "name": "systeminfo__collect",
+            "value": 327246090,
             "unit": "ns"
           }
         ]
