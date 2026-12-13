@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797200015387,
+  "lastUpdate": 1797200015663,
   "repoUrl": "https://github.com/l1a/retch",
   "entries": {
     "Local - Linux x64 (real hardware)": [
@@ -48595,6 +48595,118 @@ window.BENCHMARK_DATA = {
           {
             "name": "systeminfo__collect",
             "value": 312839710,
+            "unit": "ns"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "634380+l1a@users.noreply.github.com",
+            "name": "Ken Tobias",
+            "username": "l1a"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "b588ac40eab8d684e23ef7b096e9b0d64bd87a93",
+          "message": "Add watch cross-tick baselines and controls (#384)\n\nCarry CPU, process, disk-I/O, and net-I/O baselines across --watch ticks via CollectState, add interactive p/r/m/q controls with TTY text footer, and append 8-sample Unicode sparklines alongside --bars in watch mode. Bump retch-cli to 0.32.0 and retch-sysinfo to 0.1.123.\n\nAssisted-By: Gemini 4 Neon",
+          "timestamp": "2026-12-13T14:04:25-08:00",
+          "tree_id": "3b1b4fced7b283487a5f6a0f7770f7903214ede5",
+          "url": "https://github.com/l1a/retch/commit/b588ac40eab8d684e23ef7b096e9b0d64bd87a93"
+        },
+        "date": 1797200015612,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "CLI execution - fastfetch (default)",
+            "value": 47323510.00000001,
+            "unit": "ns",
+            "extra": "v0.32.0"
+          },
+          {
+            "name": "CLI execution - fastfetch (full)",
+            "value": 2546939250,
+            "unit": "ns",
+            "extra": "v0.32.0"
+          },
+          {
+            "name": "CLI execution - fastfetch (long)",
+            "value": 1344626350,
+            "unit": "ns",
+            "extra": "v0.32.0"
+          },
+          {
+            "name": "CLI execution - fastfetch (short)",
+            "value": 22783530,
+            "unit": "ns",
+            "extra": "v0.32.0"
+          },
+          {
+            "name": "CLI execution - retch",
+            "value": 26318229.999999996,
+            "unit": "ns",
+            "extra": "v0.32.0"
+          },
+          {
+            "name": "CLI execution - retch --full",
+            "value": 782883060.0000002,
+            "unit": "ns",
+            "extra": "v0.32.0"
+          },
+          {
+            "name": "CLI execution - retch --long",
+            "value": 344664940.00000006,
+            "unit": "ns",
+            "extra": "v0.32.0"
+          },
+          {
+            "name": "CLI execution - retch --short",
+            "value": 23537710.000000004,
+            "unit": "ns",
+            "extra": "v0.32.0"
+          },
+          {
+            "name": "display__parse_monitor_name_from_edid",
+            "value": 253.2235893520342,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_refresh_rate_from_edid",
+            "value": 2.9485507738139174,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_serial_number_from_edid",
+            "value": 171.91211138250353,
+            "unit": "ns"
+          },
+          {
+            "name": "fetch__format_cpu_cores",
+            "value": 1325.7219405692813,
+            "unit": "ns"
+          },
+          {
+            "name": "gpu__detect_gpus",
+            "value": 49273.77932643819,
+            "unit": "ns"
+          },
+          {
+            "name": "network__parse_iw_link_output",
+            "value": 642.6111609974494,
+            "unit": "ns"
+          },
+          {
+            "name": "network__parse_netsh_output",
+            "value": 682.5128971038481,
+            "unit": "ns"
+          },
+          {
+            "name": "systeminfo__collect",
+            "value": 645084095,
             "unit": "ns"
           }
         ]
