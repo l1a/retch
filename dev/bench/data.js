@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797201505954,
+  "lastUpdate": 1797202901905,
   "repoUrl": "https://github.com/l1a/retch",
   "entries": {
     "Local - Linux x64 (real hardware)": [
@@ -4320,6 +4320,78 @@ window.BENCHMARK_DATA = {
             "unit": "ns",
             "value": 739352572.1,
             "extra": "v0.33.0; AC"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "634380+l1a@users.noreply.github.com",
+            "name": "Ken Tobias",
+            "username": "l1a"
+          },
+          "committer": {
+            "email": "634380+l1a@users.noreply.github.com",
+            "name": "Ken Tobias",
+            "username": "l1a"
+          },
+          "distinct": true,
+          "id": "5e48fb4521a175155aafdaf4d70dbbdfe2e26911",
+          "message": "Add config introspection and raw output format (#386)\n\nAssisted-By: Gemini 4 Neon",
+          "timestamp": "2026-12-13T15:01:05-08:00",
+          "tree_id": "581889f40a2c7caf7ca206c88db218e5adc6ca48",
+          "url": "https://github.com/l1a/retch/commit/5e48fb4521a175155aafdaf4d70dbbdfe2e26911"
+        },
+        "date": 1797202901905,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "CLI execution - retch",
+            "unit": "ns",
+            "value": 2238504.9,
+            "extra": "v0.34.0; AC"
+          },
+          {
+            "name": "CLI execution - fastfetch (default)",
+            "unit": "ns",
+            "value": 7594466.699999999,
+            "extra": "v0.34.0; AC"
+          },
+          {
+            "name": "CLI execution - retch --short",
+            "unit": "ns",
+            "value": 1395209.7,
+            "extra": "v0.34.0; AC"
+          },
+          {
+            "name": "CLI execution - fastfetch (short)",
+            "unit": "ns",
+            "value": 1470717.7000000002,
+            "extra": "v0.34.0; AC"
+          },
+          {
+            "name": "CLI execution - retch --long",
+            "unit": "ns",
+            "value": 241499119.70000005,
+            "extra": "v0.34.0; AC"
+          },
+          {
+            "name": "CLI execution - fastfetch (long)",
+            "unit": "ns",
+            "value": 623314799.5999999,
+            "extra": "v0.34.0; AC"
+          },
+          {
+            "name": "CLI execution - retch --full",
+            "unit": "ns",
+            "value": 446689504.1000001,
+            "extra": "v0.34.0; AC"
+          },
+          {
+            "name": "CLI execution - fastfetch (full)",
+            "unit": "ns",
+            "value": 739603437.4000001,
+            "extra": "v0.34.0; AC"
           }
         ]
       }
