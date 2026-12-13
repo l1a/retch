@@ -1902,3 +1902,32 @@ fn test_zellij_kitty_probe_consumes_reply_in_pty() {
         String::from_utf8_lossy(&no_out)
     );
 }
+
+#[test]
+fn test_cli_npu_field_and_list_fields() {
+    let (list_out, list_err, list_ok) = run_retch(&["--list-fields"]);
+    assert!(list_ok, "--list-fields failed: {list_err}");
+    assert!(
+        list_out
+            .lines()
+            .any(|line| line.split_whitespace().next() == Some("npu")),
+        "expected npu in --list-fields output:\n{list_out}"
+    );
+
+    let (text_out, text_err, text_ok) = run_retch(&["--fields", "os,npu", "--no-logo"]);
+    assert!(text_ok, "--fields os,npu failed: {text_err}");
+    assert!(text_err.is_empty(), "unexpected stderr: {text_err:?}");
+    assert!(
+        text_out.contains("OS:"),
+        "expected OS line in --fields os,npu output:\n{text_out}"
+    );
+
+    let (json_out, json_err, json_ok) = run_retch(&["--fields", "os,npu", "--json"]);
+    assert!(json_ok, "--fields os,npu --json failed: {json_err}");
+    assert!(json_err.is_empty(), "unexpected stderr: {json_err:?}");
+    let parsed: serde_json::Value = serde_json::from_str(&json_out).expect("valid JSON");
+    assert!(parsed.get("os").is_some(), "missing os key in {json_out}");
+    if let Some(npu) = parsed.get("npu") {
+        assert!(npu.is_array(), "npu JSON value must be an array: {npu}");
+    }
+}

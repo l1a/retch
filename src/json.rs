@@ -126,6 +126,7 @@ fn insert_json_field(entries: &mut Vec<(String, Value)>, key: &str, info: &Syste
         "security" => push_opt_str(entries, key, info.security.as_deref()),
         "gpu" => push_vec(entries, key, &info.gpu),
         "gpu-usage" => push_vec(entries, key, &info.gpu_usage),
+        "npu" => push_vec(entries, key, &info.npu),
         "display" => push_vec(entries, key, &info.displays),
         "vulkan" => push_opt_str(entries, key, info.vulkan.as_deref()),
         "opengl" => push_opt_str(entries, key, info.opengl.as_deref()),
@@ -361,6 +362,7 @@ pub(crate) mod tests {
             codec: Some("Decode: H.264, VP9, AV1 | Encode: H.264, VP9".to_string()),
             power_profile: Some("Balanced".to_string()),
             gpu_usage: vec!["23% (VRAM: 2.2 / 8.0 GiB, 28%)".to_string()],
+            npu: vec!["AMD NPU Strix Halo".to_string()],
         }
     }
 

@@ -153,6 +153,10 @@ const FIELDS: &[FieldDef] = &[
         key: "gpu-usage",
         min_mode: Mode::Long,
     },
+    FieldDef {
+        key: "npu",
+        min_mode: Mode::Standard,
+    },
     // Graphics/compute API versions. Full-mode: each opens a driver stack and, for
     // OpenGL, creates a context — measured at ~100 ms combined on this hardware, which
     // is too much to put in --long while NOTES.md §3 treats slower-than-fastfetch as
@@ -661,8 +665,8 @@ pub fn field_section(key: &str) -> &'static str {
             "System"
         }
         "cpu" | "cpu-freq" | "cpu-cache" | "cpu-usage" | "motherboard" | "bios" | "bootmgr"
-        | "tpm" | "security" | "gpu" | "gpu-usage" | "display" | "vulkan" | "opengl" | "opencl"
-        | "codec" => "Hardware",
+        | "tpm" | "security" | "gpu" | "gpu-usage" | "npu" | "display" | "vulkan" | "opengl"
+        | "opencl" | "codec" => "Hardware",
         "brightness" | "audio" | "camera" | "gamepad" | "keyboard" | "mouse" => "Peripherals",
         "battery" | "power-adapter" | "power-profile" => "Power",
         "memory" | "phys-mem" | "swap" => "Memory",
@@ -968,9 +972,9 @@ mod tests {
         // Golden counts pinning the current strata sizes (see NOTES.md §4).
         // A change here should be deliberate and accompany a docs/NOTES update.
         assert_eq!(fields_for(Mode::Short).len(), 8, "short field count");
-        assert_eq!(fields_for(Mode::Standard).len(), 18, "standard field count");
-        assert_eq!(fields_for(Mode::Long).len(), 63, "long field count");
-        assert_eq!(fields_for(Mode::Full).len(), 77, "full field count");
+        assert_eq!(fields_for(Mode::Standard).len(), 19, "standard field count");
+        assert_eq!(fields_for(Mode::Long).len(), 64, "long field count");
+        assert_eq!(fields_for(Mode::Full).len(), 78, "full field count");
     }
 
     #[test]
@@ -991,6 +995,7 @@ mod tests {
         let standard: HashSet<_> = fields_for(Mode::Standard).into_iter().collect();
         assert!(standard.contains("phys-mem"));
         assert!(standard.contains("cpu-cache"));
+        assert!(standard.contains("npu"));
         assert!(!standard.contains("bios"), "bios is long+, not standard");
         // cpu-usage costs a fixed 200 ms sampling sleep on Unix, so it must stay out of
         // the default mode (see the FIELDS entry).

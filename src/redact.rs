@@ -295,6 +295,7 @@ mod tests {
             codec: None,
             power_profile: None,
             gpu_usage: vec![],
+            npu: vec![],
         };
 
         redact_info(&mut info);
