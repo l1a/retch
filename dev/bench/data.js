@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797199504719,
+  "lastUpdate": 1797200014553,
   "repoUrl": "https://github.com/l1a/retch",
   "entries": {
     "Local - Linux x64 (real hardware)": [
@@ -4234,7 +4234,7 @@ window.BENCHMARK_DATA = {
           {
             "name": "CLI execution - fastfetch (long)",
             "unit": "ns",
-            "value": 626799080.0,
+            "value": 626799080,
             "extra": "v0.32.0; AC"
           },
           {
@@ -15341,6 +15341,138 @@ window.BENCHMARK_DATA = {
           {
             "name": "network__parse_proc_net_route",
             "value": 251.65041535318863,
+            "unit": "ns"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "634380+l1a@users.noreply.github.com",
+            "name": "Ken Tobias",
+            "username": "l1a"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "b588ac40eab8d684e23ef7b096e9b0d64bd87a93",
+          "message": "Add watch cross-tick baselines and controls (#384)\n\nCarry CPU, process, disk-I/O, and net-I/O baselines across --watch ticks via CollectState, add interactive p/r/m/q controls with TTY text footer, and append 8-sample Unicode sparklines alongside --bars in watch mode. Bump retch-cli to 0.32.0 and retch-sysinfo to 0.1.123.\n\nAssisted-By: Gemini 4 Neon",
+          "timestamp": "2026-12-13T14:04:25-08:00",
+          "tree_id": "3b1b4fced7b283487a5f6a0f7770f7903214ede5",
+          "url": "https://github.com/l1a/retch/commit/b588ac40eab8d684e23ef7b096e9b0d64bd87a93"
+        },
+        "date": 1797200014486,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "CLI execution - fastfetch (default)",
+            "value": 3021292.4000000004,
+            "unit": "ns",
+            "extra": "v0.32.0"
+          },
+          {
+            "name": "CLI execution - fastfetch (full)",
+            "value": 253713600.50000003,
+            "unit": "ns",
+            "extra": "v0.32.0"
+          },
+          {
+            "name": "CLI execution - fastfetch (long)",
+            "value": 253231092.39999998,
+            "unit": "ns",
+            "extra": "v0.32.0"
+          },
+          {
+            "name": "CLI execution - fastfetch (short)",
+            "value": 1526898.3,
+            "unit": "ns",
+            "extra": "v0.32.0"
+          },
+          {
+            "name": "CLI execution - retch",
+            "value": 2800608.9000000004,
+            "unit": "ns",
+            "extra": "v0.32.0"
+          },
+          {
+            "name": "CLI execution - retch --full",
+            "value": 421676753.3,
+            "unit": "ns",
+            "extra": "v0.32.0"
+          },
+          {
+            "name": "CLI execution - retch --long",
+            "value": 212929881.9,
+            "unit": "ns",
+            "extra": "v0.32.0"
+          },
+          {
+            "name": "CLI execution - retch --short",
+            "value": 1747688.9999999998,
+            "unit": "ns",
+            "extra": "v0.32.0"
+          },
+          {
+            "name": "SystemInfo__collect",
+            "value": 428029632.475,
+            "unit": "ns"
+          },
+          {
+            "name": "audio__parse_asound_cards",
+            "value": 1965.714716202236,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_monitor_name_from_edid",
+            "value": 129.27422634325941,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_refresh_rate_from_edid",
+            "value": 5.867026486407271,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_serial_number_from_edid",
+            "value": 76.49653799518119,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_xrandr_displays",
+            "value": 18282.07180559042,
+            "unit": "ns"
+          },
+          {
+            "name": "fetch__detect_cpu_cache",
+            "value": 448310.33538578154,
+            "unit": "ns"
+          },
+          {
+            "name": "fetch__detect_cpu_freq_range",
+            "value": 12678.268569298853,
+            "unit": "ns"
+          },
+          {
+            "name": "fetch__format_cpu_cores",
+            "value": 8838.312396749077,
+            "unit": "ns"
+          },
+          {
+            "name": "gpu__detect_gpus",
+            "value": 123361.72246642175,
+            "unit": "ns"
+          },
+          {
+            "name": "network__parse_iw_link_output",
+            "value": 471.030387566337,
+            "unit": "ns"
+          },
+          {
+            "name": "network__parse_proc_net_route",
+            "value": 268.05577446645873,
             "unit": "ns"
           }
         ]
