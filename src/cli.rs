@@ -47,7 +47,7 @@ pub struct Cli {
     #[arg(long)]
     pub chafa_logo: bool,
 
-    /// Show inline percentage progress bars on memory, swap, disk, battery, cpu-usage, and gpu-usage
+    /// Show inline percentage progress bars on resource/battery lines (and history sparklines in --watch)
     #[arg(long)]
     pub bars: bool,
 
@@ -135,7 +135,7 @@ pub struct Cli {
     #[arg(long, visible_alias = "redact")]
     pub private: bool,
 
-    /// Continuously refresh output every SECS seconds (default: 2, minimum: 0.5; press q or Ctrl+C to quit)
+    /// Continuously refresh output every SECS seconds (default: 2, minimum: 0.5; keys: p pause, r refresh, m mode, q/Ctrl+C quit)
     #[arg(short = 'w', long, value_name = "SECS", num_args = 0..=1, default_missing_value = "2", allow_negative_numbers = true)]
     pub watch: Option<f64>,
 

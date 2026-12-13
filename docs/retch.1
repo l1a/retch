@@ -1,4 +1,4 @@
-.TH "RETCH" "1" "" "retch 0.31.3" "System Information Fetcher"
+.TH "RETCH" "1" "" "retch 0.32.0" "System Information Fetcher"
 
 .SH "NAME"
 .PP
@@ -39,7 +39,7 @@ Force Chafa symbols output, disabling high\-res graphical protocols (Kitty, Sixe
 .RE
 \fB\-\-bars\fP
 .RS
-Show inline percentage progress bars on `\f[CR]memory\fP`, `\f[CR]swap\fP`, `\f[CR]disk\fP`, `\f[CR]battery\fP`, `\f[CR]cpu\-usage\fP`, and `\f[CR]gpu\-usage\fP`\.
+Show inline percentage progress bars on `\f[CR]memory\fP`, `\f[CR]swap\fP`, `\f[CR]disk\fP`, `\f[CR]battery\fP`, `\f[CR]cpu\-usage\fP`, and `\f[CR]gpu\-usage\fP` (and rolling 8\-sample Unicode history sparklines on percentage fields, `\f[CR]disk\-io\fP`, and `\f[CR]net\-io\fP` when combined with `\f[CR]\-\-watch\fP`)\.
 .RE
 \fB\-\-no\-logo\fP
 .RS
@@ -139,7 +139,7 @@ Omit `\f[CR]public\-ip\fP`, `\f[CR]domain\fP`, `\f[CR]domain\-search\fP`, and `\
 .RE
 \fB\-w, \-\-watch\fP [\fISECS\fP]\fP
 .RS
-Continuously refresh output every \fISECS\fP seconds (default: `\f[CR]2\fP`, minimum: `\f[CR]0\.5\fP`)\. When invoked without an explicit mode or field list (`\f[CR]\-\-fields\fP`, `\f[CR]\-\-short\fP`/`\f[CR]\-\-long\fP`/`\f[CR]\-\-full\fP`/`\f[CR]\-\-mode\fP`, `\f[CR]config\.fields\fP`, or `\f[CR]config\.mode\fP`), defaults to a curated 17\-field live telemetry set (`\f[CR]host\fP`, `\f[CR]os\fP`, `\f[CR]uptime\fP`, `\f[CR]datetime\fP`, `\f[CR]cpu\-usage\fP`, `\f[CR]cpu\-freq\fP`, `\f[CR]gpu\-usage\fP`, `\f[CR]battery\fP`, `\f[CR]power\-profile\fP`, `\f[CR]memory\fP`, `\f[CR]swap\fP`, `\f[CR]procs\fP`, `\f[CR]load\fP`, `\f[CR]top\fP`, `\f[CR]disk\-io\fP`, `\f[CR]temp\fP`, `\f[CR]net\-io\fP`), while still honoring `\f[CR]\-\-exclude\-fields\fP` and `\f[CR]config\.exclude_fields\fP`\. Caches static hardware and network fields (`\f[CR]weather\fP`, `\f[CR]public\-ip\fP`) across ticks while refreshing live metrics\. When stdout is a TTY in text or Markdown mode, enters the alternate terminal screen, renders each complete frame before touching the terminal, wraps updates in DEC Mode 2026 synchronized output, and exits cleanly on `\f[CR]q\fP`/`\f[CR]Q\fP` (when stdin is an interactive terminal), `\f[CR]Ctrl+C\fP`, or `\f[CR]SIGTERM\fP`, restoring cursor, screen, and input state\. With `\f[CR]\-\-json\fP` or `\f[CR]\-\-format jsonl\fP`, streams one compact NDJSON line per tick without alternate\-screen switching\.
+Continuously refresh output every \fISECS\fP seconds (default: `\f[CR]2\fP`, minimum: `\f[CR]0\.5\fP`)\. When invoked without an explicit mode or field list (`\f[CR]\-\-fields\fP`, `\f[CR]\-\-short\fP`/`\f[CR]\-\-long\fP`/`\f[CR]\-\-full\fP`/`\f[CR]\-\-mode\fP`, `\f[CR]config\.fields\fP`, or `\f[CR]config\.mode\fP`), defaults to a curated 17\-field live telemetry set (`\f[CR]host\fP`, `\f[CR]os\fP`, `\f[CR]uptime\fP`, `\f[CR]datetime\fP`, `\f[CR]cpu\-usage\fP`, `\f[CR]cpu\-freq\fP`, `\f[CR]gpu\-usage\fP`, `\f[CR]battery\fP`, `\f[CR]power\-profile\fP`, `\f[CR]memory\fP`, `\f[CR]swap\fP`, `\f[CR]procs\fP`, `\f[CR]load\fP`, `\f[CR]top\fP`, `\f[CR]disk\-io\fP`, `\f[CR]temp\fP`, `\f[CR]net\-io\fP`), while still honoring `\f[CR]\-\-exclude\-fields\fP` and `\f[CR]config\.exclude_fields\fP`\. Caches static hardware and network fields (`\f[CR]weather\fP`, `\f[CR]public\-ip\fP`) across ticks and carries CPU, process (`\f[CR]top\fP`), disk\-I/O, and network\-I/O counter baselines from tick to tick for full\-interval averages without repeated baseline waits\. When stdout is a TTY in text mode, enters the alternate terminal screen, wraps updates in DEC Mode 2026 synchronized output, displays a status footer, and handles interactive keys on stdin: `\f[CR]p\fP` (pause/resume), `\f[CR]r\fP` (force full refresh), `\f[CR]m\fP` (cycle display mode), and `\f[CR]q\fP`/`\f[CR]Q\fP`/`\f[CR]Ctrl+C\fP` (quit), restoring cursor, screen, and input state on exit\. In Markdown TTY mode, uses synchronized alternate\-screen updates with `\f[CR]q\fP`/`\f[CR]Q\fP`/`\f[CR]Ctrl+C\fP` exit\. With `\f[CR]\-\-json\fP` or `\f[CR]\-\-format jsonl\fP`, streams one compact NDJSON line per tick without alternate\-screen switching\.
 .RE
 \fB\-\-temp\-unit\fP \fIUNIT\fP
 .RS
@@ -226,7 +226,7 @@ retch \-\-write\-config
 .IP \(bu 4
 \fBlogo_position\fP: Logo placement relative to system information: `\f[CR]"right"\fP` (default), `\f[CR]"left"\fP`, or `\f[CR]"top"\fP`\. Overridden by `\f[CR]\-\-logo\-position\fP`\.
 .IP \(bu 4
-\fBshow_bars\fP: Boolean: show inline percentage progress bars on `\f[CR]memory\fP`, `\f[CR]swap\fP`, `\f[CR]disk\fP`, `\f[CR]battery\fP`, `\f[CR]cpu\-usage\fP`, and `\f[CR]gpu\-usage\fP` (`\f[CR]false\fP` by default)\. Overridden on by `\f[CR]\-\-bars\fP`\.
+\fBshow_bars\fP: Boolean: show inline percentage progress bars on `\f[CR]memory\fP`, `\f[CR]swap\fP`, `\f[CR]disk\fP`, `\f[CR]battery\fP`, `\f[CR]cpu\-usage\fP`, and `\f[CR]gpu\-usage\fP`, plus rolling sparklines in `\f[CR]\-\-watch\fP` (`\f[CR]false\fP` by default)\. Overridden on by `\f[CR]\-\-bars\fP`\.
 .IP \(bu 4
 \fBweather_location\fP: Location for weather lookup\. Accepts a city name (`\f[CR]"London"\fP`, `\f[CR]"Thousand Oaks, CA"\fP`), US ZIP code (`\f[CR]"10001"\fP`), airport code (`\f[CR]"SFO"\fP`), lat/lon coordinates (`\f[CR]"48\.8566,2\.3522"\fP`) or a landmark (`\f[CR]"~Eiffel Tower"\fP`), and is shown as written\. If unset, wttr\.in locates you from your outbound IP and the location is shown as city and state (US) or city and country\.
 .IP \(bu 4

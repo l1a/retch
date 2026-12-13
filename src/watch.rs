@@ -3,9 +3,15 @@
 
 //! Live refresh loop (`-w` / `--watch`) with clean terminal restoration on interrupt.
 
+use std::collections::{HashMap, VecDeque};
 use std::io::{IsTerminal, Write};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
+
+/// Number of recent `--watch` ticks retained per series for sparklines.
+pub const SPARKLINE_LEN: usize = 8;
+
+const SPARK_BLOCKS: [char; 8] = ['▁', '▂', '▃', '▄', '▅', '▆', '▇', '█'];
 
 static STOP_REQUESTED: AtomicBool = AtomicBool::new(false);
 #[cfg(unix)]
@@ -140,12 +146,61 @@ extern "system" {
     ) -> i32;
 }
 
-/// Stateful escape-sequence scanner for Unix `--watch` quit key detection (`q`, `Q`, or `Ctrl+C`
-/// / `0x03`).
+/// Interactive key commands recognized during `--watch` sessions.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum WatchKey {
+    /// `q`, `Q`, or `Ctrl+C` (`0x03`): exit watch mode.
+    Quit,
+    /// `p` or `P`: pause or resume automatic tick refreshes.
+    TogglePause,
+    /// `r` or `R`: invalidate cached static fields and immediately re-collect.
+    ForceRefresh,
+    /// `m` or `M`: cycle active display mode/field view.
+    CycleMode,
+}
+
+/// Event delivered to the `--watch` frame callback.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum WatchEvent {
+    /// Scheduled interval tick (or initial frame).
+    Tick,
+    /// User pressed `r`/`R`: invalidate cached static fields and re-collect immediately.
+    ForceRefresh,
+    /// User pressed `p`/`P`: pause state toggled (`true` = paused, `false` = resumed).
+    PauseChanged(bool),
+    /// User pressed `m`/`M`: cycle active display mode/field view.
+    CycleMode,
+    /// Terminal resumed after suspend (`Ctrl+Z` / `SIGCONT`): redraw immediately.
+    Redraw,
+}
+
+/// Format `interval` concisely for the `--watch` footer (e.g. `2s`, `0.5s`, `1.25s`).
+pub fn format_watch_interval(interval: Duration) -> String {
+    let millis = interval.as_millis();
+    if millis.is_multiple_of(1000) {
+        return format!("{}s", millis / 1000);
+    }
+    let formatted = format!("{:.3}", interval.as_secs_f64());
+    let trimmed = formatted.trim_end_matches('0').trim_end_matches('.');
+    format!("{trimmed}s")
+}
+
+/// Format the single-line interactive status footer rendered below `--watch` TTY frames.
+pub fn format_watch_footer(interval: Duration, mode_label: &str, paused: bool) -> String {
+    let iv = format_watch_interval(interval);
+    if paused {
+        format!("watch {iv} · {mode_label} · PAUSED · [p]resume [r]efresh [m]ode [q]uit")
+    } else {
+        format!("watch {iv} · {mode_label} · [p]ause [r]efresh [m]ode [q]uit")
+    }
+}
+
+/// Stateful escape-sequence scanner for Unix `--watch` key detection (`q`/`Q`/`Ctrl+C`, `p`/`P`,
+/// `r`/`R`, and `m`/`M`).
 ///
 /// Tracks incomplete SS3 (`ESC O`) and CSI (`ESC [ ...`) sequences across separate `read()` calls
-/// and 64-byte buffer boundaries so a split F2 (`\x1bOQ`) or `\x1b[1;2Q` keystroke never leaks a
-/// trailing `Q` as a quit command.
+/// and 64-byte buffer boundaries so function keys (`\x1bOP`, `\x1bOQ`, `\x1bOR`) and mouse/CSI
+/// sequences (`\x1b[1;2P`, `\x1b[1;2Q`, `\x1b[<64;10;20M`) never trigger commands spuriously.
 #[cfg(any(unix, test))]
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 enum EscState {
@@ -158,22 +213,40 @@ enum EscState {
 
 #[cfg(any(unix, test))]
 #[derive(Debug, Default)]
-pub(crate) struct QuitKeyParser {
+pub(crate) struct WatchKeyParser {
     state: EscState,
+    pending: VecDeque<WatchKey>,
 }
 
 #[cfg(any(unix, test))]
-impl QuitKeyParser {
+impl WatchKeyParser {
     pub(crate) fn reset(&mut self) {
         self.state = EscState::Ground;
+        self.pending.clear();
     }
 
-    pub(crate) fn feed(&mut self, bytes: &[u8]) -> bool {
+    pub(crate) fn pop_pending(&mut self) -> Option<WatchKey> {
+        self.pending.pop_front()
+    }
+
+    pub(crate) fn feed(&mut self, bytes: &[u8]) -> Option<WatchKey> {
         for &b in bytes {
             match self.state {
                 EscState::Ground => match b {
                     0x1b => self.state = EscState::Esc,
-                    b'q' | b'Q' | 0x03 => return true,
+                    b'q' | b'Q' | 0x03 => {
+                        self.pending.clear();
+                        return Some(WatchKey::Quit);
+                    }
+                    b'p' | b'P' => {
+                        self.pending.push_back(WatchKey::TogglePause);
+                    }
+                    b'r' | b'R' => {
+                        self.pending.push_back(WatchKey::ForceRefresh);
+                    }
+                    b'm' | b'M' => {
+                        self.pending.push_back(WatchKey::CycleMode);
+                    }
                     _ => {}
                 },
                 EscState::Esc => match b {
@@ -182,7 +255,8 @@ impl QuitKeyParser {
                     0x1b => self.state = EscState::Esc,
                     0x03 => {
                         self.state = EscState::Ground;
-                        return true;
+                        self.pending.clear();
+                        return Some(WatchKey::Quit);
                     }
                     _ => self.state = EscState::Ground,
                 },
@@ -190,7 +264,8 @@ impl QuitKeyParser {
                     0x1b => self.state = EscState::Esc,
                     0x03 => {
                         self.state = EscState::Ground;
-                        return true;
+                        self.pending.clear();
+                        return Some(WatchKey::Quit);
                     }
                     _ => self.state = EscState::Ground,
                 },
@@ -200,13 +275,14 @@ impl QuitKeyParser {
                     0x1b => self.state = EscState::Esc,
                     0x03 => {
                         self.state = EscState::Ground;
-                        return true;
+                        self.pending.clear();
+                        return Some(WatchKey::Quit);
                     }
                     _ => self.state = EscState::Ground,
                 },
             }
         }
-        false
+        self.pending.pop_front()
     }
 }
 
@@ -217,7 +293,7 @@ impl QuitKeyParser {
 /// ending in `Q` do not quit watch mode, while a subsequent `q`/`Q` in the same read still does.
 #[cfg(test)]
 pub(crate) fn is_quit_key_bytes(bytes: &[u8]) -> bool {
-    QuitKeyParser::default().feed(bytes)
+    WatchKeyParser::default().feed(bytes) == Some(WatchKey::Quit)
 }
 
 #[cfg(any(windows, test))]
@@ -244,19 +320,32 @@ pub(crate) struct InputRecord {
 }
 
 #[cfg(any(windows, test))]
-pub(crate) fn is_windows_quit_key_event(rec: &InputRecord) -> bool {
+pub(crate) fn windows_watch_key_event(rec: &InputRecord) -> Option<WatchKey> {
     const KEY_EVENT: u16 = 0x0001;
     // RIGHT_ALT_PRESSED | LEFT_ALT_PRESSED | RIGHT_CTRL_PRESSED | LEFT_CTRL_PRESSED
     const CTRL_OR_ALT_MASK: u32 = 0x0001 | 0x0002 | 0x0004 | 0x0008;
 
     if rec.event_type != KEY_EVENT || rec.key_event.b_key_down == 0 {
-        return false;
+        return None;
     }
     if rec.key_event.unicode_char == 0x0003 {
-        return true;
+        return Some(WatchKey::Quit);
     }
-    (rec.key_event.unicode_char == u16::from(b'q') || rec.key_event.unicode_char == u16::from(b'Q'))
-        && (rec.key_event.dw_control_key_state & CTRL_OR_ALT_MASK) == 0
+    if (rec.key_event.dw_control_key_state & CTRL_OR_ALT_MASK) != 0 {
+        return None;
+    }
+    match rec.key_event.unicode_char {
+        ch if ch == u16::from(b'q') || ch == u16::from(b'Q') => Some(WatchKey::Quit),
+        ch if ch == u16::from(b'p') || ch == u16::from(b'P') => Some(WatchKey::TogglePause),
+        ch if ch == u16::from(b'r') || ch == u16::from(b'R') => Some(WatchKey::ForceRefresh),
+        ch if ch == u16::from(b'm') || ch == u16::from(b'M') => Some(WatchKey::CycleMode),
+        _ => None,
+    }
+}
+
+#[cfg(test)]
+pub(crate) fn is_windows_quit_key_event(rec: &InputRecord) -> bool {
+    windows_watch_key_event(rec) == Some(WatchKey::Quit)
 }
 
 #[cfg(unix)]
@@ -268,7 +357,7 @@ fn is_foreground_tty(fd: libc::c_int) -> bool {
     }
 }
 
-/// RAII guard for non-blocking interactive quit-key polling (`q`/`Q`) on stdin during `--watch`.
+/// RAII guard for non-blocking interactive key polling on stdin during `--watch`.
 #[cfg(unix)]
 struct WatchInputGuard {
     fd: libc::c_int,
@@ -276,7 +365,7 @@ struct WatchInputGuard {
     active: bool,
     stdin_is_tty: bool,
     eof_or_err: bool,
-    parser: QuitKeyParser,
+    parser: WatchKeyParser,
 }
 
 #[cfg(unix)]
@@ -288,7 +377,7 @@ impl WatchInputGuard {
             active: false,
             stdin_is_tty: std::io::stdin().is_terminal(),
             eof_or_err: false,
-            parser: QuitKeyParser::default(),
+            parser: WatchKeyParser::default(),
         };
         guard.try_activate();
         guard
@@ -328,18 +417,21 @@ impl WatchInputGuard {
         true
     }
 
-    fn poll_quit(&mut self, timeout: Duration) -> bool {
+    fn poll_key(&mut self, timeout: Duration) -> Option<WatchKey> {
         if !self.active && !self.try_activate() {
             if !timeout.is_zero() {
                 std::thread::sleep(timeout);
             }
-            return false;
+            return None;
         }
         if !is_foreground_tty(self.fd) {
             if !timeout.is_zero() {
                 std::thread::sleep(timeout);
             }
-            return false;
+            return None;
+        }
+        if let Some(key) = self.parser.pop_pending() {
+            return Some(key);
         }
 
         let timeout_ms = if timeout.is_zero() {
@@ -359,22 +451,22 @@ impl WatchInputGuard {
                 self.eof_or_err = true;
                 self.active = false;
             }
-            return false;
+            return None;
         }
         if ready == 0 {
             // Standalone `Esc` without a quick follow-up byte clears partial escape state so a
-            // stray Esc tap does not swallow the next `q`.
+            // stray Esc tap does not swallow the next command key.
             if timeout >= Duration::from_millis(25) {
                 self.parser.reset();
             }
-            return false;
+            return None;
         }
         if (pfd.revents & (libc::POLLHUP | libc::POLLERR | libc::POLLNVAL)) != 0
             && (pfd.revents & libc::POLLIN) == 0
         {
             self.eof_or_err = true;
             self.active = false;
-            return false;
+            return None;
         }
         if (pfd.revents & libc::POLLIN) != 0 {
             let mut buf = [0u8; 64];
@@ -386,7 +478,7 @@ impl WatchInputGuard {
             if n == 0 {
                 self.eof_or_err = true;
                 self.active = false;
-                return false;
+                return None;
             }
             let err = std::io::Error::last_os_error();
             if !matches!(
@@ -397,7 +489,7 @@ impl WatchInputGuard {
                 self.active = false;
             }
         }
-        false
+        None
     }
 }
 
@@ -450,13 +542,13 @@ impl WatchInputGuard {
         }
     }
 
-    fn poll_quit(&mut self, timeout: Duration) -> bool {
+    fn poll_key(&mut self, timeout: Duration) -> Option<WatchKey> {
         const WAIT_OBJECT_0: u32 = 0;
         if !self.active {
             if !timeout.is_zero() {
                 std::thread::sleep(timeout);
             }
-            return false;
+            return None;
         }
         let timeout_ms = if timeout.is_zero() {
             0
@@ -465,7 +557,7 @@ impl WatchInputGuard {
         };
         // SAFETY: `self.handle` is a valid console input handle confirmed by `GetConsoleMode`.
         if unsafe { WaitForSingleObject(self.handle, timeout_ms) } != WAIT_OBJECT_0 {
-            return false;
+            return None;
         }
 
         for _ in 0..64 {
@@ -492,11 +584,11 @@ impl WatchInputGuard {
             if unsafe { ReadConsoleInputW(self.handle, &mut rec, 1, &mut read) } == 0 || read == 0 {
                 break;
             }
-            if is_windows_quit_key_event(&rec) {
-                return true;
+            if let Some(key) = windows_watch_key_event(&rec) {
+                return Some(key);
             }
         }
-        false
+        None
     }
 }
 
@@ -509,11 +601,11 @@ impl WatchInputGuard {
         Self
     }
 
-    fn poll_quit(&mut self, timeout: Duration) -> bool {
+    fn poll_key(&mut self, timeout: Duration) -> Option<WatchKey> {
         if !timeout.is_zero() {
             std::thread::sleep(timeout);
         }
-        false
+        None
     }
 }
 
@@ -582,7 +674,91 @@ enum WaitAction {
     Continue,
     #[cfg_attr(not(any(unix, test)), allow(dead_code))]
     Redraw,
-    Quit,
+    Key(WatchKey),
+}
+
+fn run_watch_loop_interactive_inner(
+    interval: Duration,
+    max_ticks: Option<usize>,
+    stop: &AtomicBool,
+    on_event: &mut dyn FnMut(WatchEvent) -> anyhow::Result<()>,
+    wait: &mut dyn FnMut(Duration) -> WaitAction,
+) -> anyhow::Result<()> {
+    const SLEEP_SLICE: Duration = Duration::from_millis(50);
+    let mut count = 0usize;
+    let mut paused = false;
+    let mut next_event = WatchEvent::Tick;
+
+    while !stop.load(Ordering::Relaxed) {
+        if matches!(next_event, WatchEvent::Tick) && max_ticks.is_some_and(|max| count >= max) {
+            break;
+        }
+        on_event(next_event)?;
+        if matches!(next_event, WatchEvent::Tick) {
+            count += 1;
+        }
+
+        if max_ticks.is_some_and(|max| count >= max) || stop.load(Ordering::Relaxed) {
+            break;
+        }
+        let started = Instant::now();
+        match wait(Duration::ZERO) {
+            WaitAction::Key(WatchKey::Quit) => return Ok(()),
+            WaitAction::Key(WatchKey::TogglePause) => {
+                paused = !paused;
+                next_event = WatchEvent::PauseChanged(paused);
+                continue;
+            }
+            WaitAction::Key(WatchKey::ForceRefresh) => {
+                next_event = WatchEvent::ForceRefresh;
+                continue;
+            }
+            WaitAction::Key(WatchKey::CycleMode) => {
+                next_event = WatchEvent::CycleMode;
+                continue;
+            }
+            WaitAction::Redraw => {
+                next_event = WatchEvent::Redraw;
+                continue;
+            }
+            WaitAction::Continue => {}
+        }
+
+        while !stop.load(Ordering::Relaxed) {
+            let slice = if paused {
+                SLEEP_SLICE
+            } else {
+                let elapsed = started.elapsed();
+                if elapsed >= interval {
+                    next_event = WatchEvent::Tick;
+                    break;
+                }
+                (interval - elapsed).min(SLEEP_SLICE)
+            };
+            match wait(slice) {
+                WaitAction::Key(WatchKey::Quit) => return Ok(()),
+                WaitAction::Key(WatchKey::TogglePause) => {
+                    paused = !paused;
+                    next_event = WatchEvent::PauseChanged(paused);
+                    break;
+                }
+                WaitAction::Key(WatchKey::ForceRefresh) => {
+                    next_event = WatchEvent::ForceRefresh;
+                    break;
+                }
+                WaitAction::Key(WatchKey::CycleMode) => {
+                    next_event = WatchEvent::CycleMode;
+                    break;
+                }
+                WaitAction::Redraw => {
+                    next_event = WatchEvent::Redraw;
+                    break;
+                }
+                WaitAction::Continue => {}
+            }
+        }
+    }
+    Ok(())
 }
 
 fn run_watch_loop_inner(
@@ -592,42 +768,18 @@ fn run_watch_loop_inner(
     tick: &mut dyn FnMut() -> anyhow::Result<()>,
     wait: &mut dyn FnMut(Duration) -> WaitAction,
 ) -> anyhow::Result<()> {
-    const SLEEP_SLICE: Duration = Duration::from_millis(50);
-    let mut count = 0usize;
-
-    while !stop.load(Ordering::Relaxed) {
-        if max_ticks.is_some_and(|max| count >= max) {
-            break;
-        }
-        let started = Instant::now();
-        tick()?;
-        count += 1;
-
-        if max_ticks.is_some_and(|max| count >= max) {
-            break;
-        }
-        if stop.load(Ordering::Relaxed) {
-            break;
-        }
-        match wait(Duration::ZERO) {
-            WaitAction::Quit => break,
-            WaitAction::Redraw => continue,
-            WaitAction::Continue => {}
-        }
-
-        while !stop.load(Ordering::Relaxed) {
-            let elapsed = started.elapsed();
-            if elapsed >= interval {
-                break;
+    run_watch_loop_interactive_inner(
+        interval,
+        max_ticks,
+        stop,
+        &mut |event| match event {
+            WatchEvent::Tick | WatchEvent::Redraw => tick(),
+            WatchEvent::ForceRefresh | WatchEvent::PauseChanged(_) | WatchEvent::CycleMode => {
+                Ok(())
             }
-            match wait((interval - elapsed).min(SLEEP_SLICE)) {
-                WaitAction::Quit => return Ok(()),
-                WaitAction::Redraw => break,
-                WaitAction::Continue => {}
-            }
-        }
-    }
-    Ok(())
+        },
+        wait,
+    )
 }
 
 /// Core watch loop, parameterized over `max_ticks`, `stop`, and an interruptible waiter
@@ -641,7 +793,7 @@ pub fn run_watch_loop_with_wait(
 ) -> anyhow::Result<()> {
     run_watch_loop_inner(interval, max_ticks, stop, tick, &mut |wait| {
         if wait_or_quit(wait) {
-            WaitAction::Quit
+            WaitAction::Key(WatchKey::Quit)
         } else {
             WaitAction::Continue
         }
@@ -663,15 +815,18 @@ pub fn run_watch_loop(
     })
 }
 
-/// Run `next_frame` repeatedly every `interval` until interrupted (`q`/`Q`, `Ctrl+C`, `SIGTERM`,
+/// Run `next_frame` on every [`WatchEvent`] until interrupted (`q`/`Q`, `Ctrl+C`, `SIGTERM`,
 /// or `SIGQUIT`; supports `Ctrl+Z` suspend/resume cleanly on Unix).
 ///
-/// Renders each complete frame into memory *before* writing to stdout, eliminating pre-probe
-/// blank flashes in `--watch` mode.
-pub fn run_watch(
+/// When `interactive_controls` is `true`, `p`/`P` (pause/resume), `r`/`R` (force refresh), and
+/// `m`/`M` (cycle display mode) are dispatched alongside `q`/`Q`/`Ctrl+C`; otherwise only quit
+/// keys are honored. Renders each complete frame into memory *before* writing to stdout,
+/// eliminating pre-probe blank flashes.
+pub fn run_watch_interactive(
     interval: Duration,
     use_alt_screen: bool,
-    mut next_frame: impl FnMut() -> anyhow::Result<(Vec<u8>, bool, bool)>,
+    interactive_controls: bool,
+    mut next_frame: impl FnMut(WatchEvent) -> anyhow::Result<Option<(Vec<u8>, bool, bool)>>,
 ) -> anyhow::Result<()> {
     let stdout_is_tty = std::io::stdout().is_terminal();
     install_stop_handler();
@@ -681,12 +836,14 @@ pub fn run_watch(
     let screen_guard: std::cell::RefCell<Option<WatchScreenGuard>> = std::cell::RefCell::new(None);
     let input_guard: std::cell::RefCell<Option<WatchInputGuard>> = std::cell::RefCell::new(None);
 
-    run_watch_loop_inner(
+    run_watch_loop_interactive_inner(
         interval,
         None,
         &STOP_REQUESTED,
-        &mut || {
-            let (frame_bytes, is_graphical, is_kitty) = next_frame()?;
+        &mut |event| {
+            let Some((frame_bytes, is_graphical, is_kitty)) = next_frame(event)? else {
+                return Ok(());
+            };
             if screen_guard.borrow().is_none() {
                 if STOP_REQUESTED.load(Ordering::Relaxed) {
                     return Ok(());
@@ -710,20 +867,207 @@ pub fn run_watch(
             if handle_pending_suspend(&screen_guard, &input_guard) {
                 return WaitAction::Redraw;
             }
-            if let Some(ref mut guard) = *input_guard.borrow_mut() {
-                if guard.poll_quit(wait) {
-                    return WaitAction::Quit;
+            let key = if let Some(ref mut guard) = *input_guard.borrow_mut() {
+                guard.poll_key(wait)
+            } else {
+                if !wait.is_zero() {
+                    std::thread::sleep(wait);
                 }
-            } else if !wait.is_zero() {
-                std::thread::sleep(wait);
-            }
+                None
+            };
             #[cfg(unix)]
             if handle_pending_suspend(&screen_guard, &input_guard) {
                 return WaitAction::Redraw;
             }
-            WaitAction::Continue
+            match key {
+                Some(WatchKey::Quit) => WaitAction::Key(WatchKey::Quit),
+                Some(other) if interactive_controls => WaitAction::Key(other),
+                _ => WaitAction::Continue,
+            }
         },
     )
+}
+
+/// Run `next_frame` repeatedly every `interval` until interrupted (`q`/`Q`, `Ctrl+C`, `SIGTERM`,
+/// or `SIGQUIT`; supports `Ctrl+Z` suspend/resume cleanly on Unix).
+///
+/// Renders each complete frame into memory *before* writing to stdout, eliminating pre-probe
+/// blank flashes in `--watch` mode.
+pub fn run_watch(
+    interval: Duration,
+    use_alt_screen: bool,
+    mut next_frame: impl FnMut() -> anyhow::Result<(Vec<u8>, bool, bool)>,
+) -> anyhow::Result<()> {
+    run_watch_interactive(interval, use_alt_screen, false, |event| match event {
+        WatchEvent::Tick | WatchEvent::Redraw => Ok(Some(next_frame()?)),
+        WatchEvent::ForceRefresh | WatchEvent::PauseChanged(_) | WatchEvent::CycleMode => Ok(None),
+    })
+}
+
+/// Stable per-mount sparkline key for `disk` entries across `--watch` mode switches.
+pub(crate) fn disk_series_key(clean_value: &str, idx: usize) -> String {
+    if let Some((mount_fs, _)) = clean_value.rsplit_once("): ") {
+        format!("disk:{mount_fs})")
+    } else {
+        format!("disk:{idx}")
+    }
+}
+
+/// Parse `"<device> R: <rate> W: <rate>"` or `"<iface> RX: <rate> TX: <rate>"` into
+/// `(device, combined_bytes_per_sec)`.
+pub fn parse_io_total_rate(line: &str) -> Option<(String, f64)> {
+    for (read_tag, write_tag) in [(" RX: ", " TX: "), (" R: ", " W: ")] {
+        let Some((before_write, write_str)) = line.rsplit_once(write_tag) else {
+            continue;
+        };
+        let Some((device, read_str)) = before_write.rsplit_once(read_tag) else {
+            continue;
+        };
+        let device = device.trim();
+        if device.is_empty() {
+            continue;
+        }
+        let read_bps = parse_rate_bps(read_str.trim())?;
+        let write_bps = parse_rate_bps(write_str.trim())?;
+        return Some((device.to_string(), read_bps + write_bps));
+    }
+    None
+}
+
+fn parse_rate_bps(s: &str) -> Option<f64> {
+    let mut parts = s.split_whitespace();
+    let num_str = parts.next()?;
+    let unit_str = parts.next()?;
+    if parts.next().is_some() {
+        return None;
+    }
+    let val: f64 = num_str.parse().ok()?;
+    if !val.is_finite() || val < 0.0 {
+        return None;
+    }
+    let mult = match unit_str {
+        "B/s" => 1.0,
+        "KB/s" | "KiB/s" => 1024.0,
+        "MB/s" | "MiB/s" => 1024.0 * 1024.0,
+        "GB/s" | "GiB/s" => 1024.0 * 1024.0 * 1024.0,
+        "TB/s" | "TiB/s" => 1024.0 * 1024.0 * 1024.0 * 1024.0,
+        _ => return None,
+    };
+    Some(val * mult)
+}
+
+/// Rolling sample buffer for Unicode sparklines (`▁▂▃▄▅▆▇█`) rendered beside `--bars` in `--watch`.
+#[derive(Debug, Default, Clone)]
+pub struct WatchHistory {
+    series: HashMap<String, VecDeque<f64>>,
+}
+
+impl WatchHistory {
+    /// Push a finite sample onto `key`, retaining at most [`SPARKLINE_LEN`] recent values.
+    pub fn push(&mut self, key: &str, value: f64) {
+        if !value.is_finite() {
+            return;
+        }
+        let entry = self
+            .series
+            .entry(key.to_string())
+            .or_insert_with(|| VecDeque::with_capacity(SPARKLINE_LEN));
+        if entry.len() == SPARKLINE_LEN {
+            entry.pop_front();
+        }
+        entry.push_back(value);
+    }
+
+    /// Extract and append current telemetry samples from `info` for `--watch` sparklines.
+    pub fn record_snapshot(&mut self, info: &crate::fetch::SystemInfo) {
+        if let Some(usage) = &info.cpu_usage {
+            let clean = crate::display::sanitize_terminal_text(usage);
+            if let Some((_, pct)) = crate::display::extract_bar_percentage("CPU Usage", &clean) {
+                self.push("cpu-usage", pct);
+            }
+        }
+        for (idx, usage) in info.gpu_usage.iter().enumerate() {
+            let clean = crate::display::sanitize_terminal_text(usage);
+            if let Some((_, pct)) = crate::display::extract_bar_percentage("GPU Usage", &clean) {
+                self.push(&format!("gpu-usage:{idx}"), pct);
+            }
+        }
+        let mem_clean = crate::display::sanitize_terminal_text(&info.memory);
+        if let Some((_, pct)) = crate::display::extract_bar_percentage("Memory Usage", &mem_clean) {
+            self.push("memory", pct);
+        }
+        let swap_clean = crate::display::sanitize_terminal_text(&info.swap);
+        if let Some((_, pct)) = crate::display::extract_bar_percentage("Swap", &swap_clean) {
+            self.push("swap", pct);
+        }
+        for (idx, disk) in info.disks.iter().enumerate() {
+            let clean = crate::display::sanitize_terminal_text(disk);
+            if let Some((_, pct)) = crate::display::extract_bar_percentage("Disk", &clean) {
+                self.push(&disk_series_key(&clean, idx), pct);
+            }
+        }
+        if let Some(bat) = &info.battery {
+            let clean = crate::display::sanitize_terminal_text(bat);
+            if let Some((_, pct)) = crate::display::extract_bar_percentage("Battery", &clean) {
+                self.push("battery", pct);
+            }
+        }
+        for line in &info.disk_io {
+            let clean = crate::display::strip_sgr(&crate::display::sanitize_terminal_text(line));
+            if let Some((dev, total)) = parse_io_total_rate(&clean) {
+                self.push(&format!("disk-io:{dev}"), total);
+            }
+        }
+        for line in &info.net_io {
+            let clean = crate::display::strip_sgr(&crate::display::sanitize_terminal_text(line));
+            if let Some((iface, total)) = parse_io_total_rate(&clean) {
+                self.push(&format!("net-io:{iface}"), total);
+            }
+        }
+    }
+
+    /// Render a fixed `0..=100%` sparkline for `key`, or `None` if fewer than 2 samples exist.
+    pub fn render_fixed(&self, key: &str) -> Option<String> {
+        let q = self.series.get(key)?;
+        if q.len() < 2 {
+            return None;
+        }
+        Some(
+            q.iter()
+                .map(|&v| {
+                    let norm = (v.clamp(0.0, 100.0)) / 100.0;
+                    let idx = (norm * 7.0).round() as usize;
+                    SPARK_BLOCKS[idx.min(7)]
+                })
+                .collect(),
+        )
+    }
+
+    /// Render a window-scaled sparkline relative to the series maximum (minimum 2 samples).
+    pub fn render_auto(&self, key: &str) -> Option<String> {
+        let q = self.series.get(key)?;
+        if q.len() < 2 {
+            return None;
+        }
+        let max = q.iter().copied().fold(0.0_f64, f64::max);
+        if max <= 0.0 {
+            return Some("▁".repeat(q.len()));
+        }
+        Some(
+            q.iter()
+                .map(|&v| {
+                    let norm = (v.max(0.0) / max).clamp(0.0, 1.0);
+                    let idx = (norm * 7.0).round() as usize;
+                    SPARK_BLOCKS[idx.min(7)]
+                })
+                .collect(),
+        )
+    }
+
+    /// Clear all stored sparkline samples.
+    pub fn clear(&mut self) {
+        self.series.clear();
+    }
 }
 
 #[cfg(test)]
@@ -941,7 +1285,7 @@ mod tests {
                     assert!(wait > Duration::ZERO);
                     WaitAction::Redraw
                 } else {
-                    WaitAction::Quit
+                    WaitAction::Key(WatchKey::Quit)
                 }
             },
         )
@@ -952,30 +1296,186 @@ mod tests {
 
     #[test]
     fn quit_key_parser_handles_split_escape_sequences_and_reset() {
-        let mut parser = QuitKeyParser::default();
+        let mut parser = WatchKeyParser::default();
         // Split SS3 F2 (\x1b O Q) across three reads must not quit.
-        assert!(!parser.feed(b"\x1b"));
-        assert!(!parser.feed(b"O"));
-        assert!(!parser.feed(b"Q"));
-        assert!(parser.feed(b"q"));
+        assert_eq!(parser.feed(b"\x1b"), None);
+        assert_eq!(parser.feed(b"O"), None);
+        assert_eq!(parser.feed(b"Q"), None);
+        assert_eq!(parser.feed(b"q"), Some(WatchKey::Quit));
 
-        let mut csi = QuitKeyParser::default();
+        let mut csi = WatchKeyParser::default();
         // Split CSI (\x1b[1;2Q) across two reads must not quit.
-        assert!(!csi.feed(b"\x1b[1;"));
-        assert!(!csi.feed(b"2Q"));
+        assert_eq!(csi.feed(b"\x1b[1;"), None);
+        assert_eq!(csi.feed(b"2Q"), None);
+        // Function/CSI sequences ending in P/R/M must not trigger pause/refresh/mode.
+        assert_eq!(
+            csi.feed(b"\x1bOP\x1bOR\x1b[1;2P\x1b[1;2R\x1b[<64;10;20M"),
+            None
+        );
         // Back-to-back ESC + SS3 across reads must not quit.
-        assert!(!csi.feed(b"\x1b"));
-        assert!(!csi.feed(b"\x1bOQ"));
+        assert_eq!(csi.feed(b"\x1b"), None);
+        assert_eq!(csi.feed(b"\x1bOQ"), None);
         // Standalone ESC cleared by reset allows a following `q` to quit.
-        assert!(!csi.feed(b"\x1b"));
+        assert_eq!(csi.feed(b"\x1b"), None);
         csi.reset();
-        assert!(csi.feed(b"q"));
+        assert_eq!(csi.feed(b"q"), Some(WatchKey::Quit));
 
         // Ctrl+C quits even immediately after ESC or mid-CSI.
-        let mut ctrl = QuitKeyParser::default();
-        assert!(!ctrl.feed(b"\x1b"));
-        assert!(ctrl.feed(b"\x03"));
-        assert!(!ctrl.feed(b"\x1b[1"));
-        assert!(ctrl.feed(b"\x03"));
+        let mut ctrl = WatchKeyParser::default();
+        assert_eq!(ctrl.feed(b"\x1b"), None);
+        assert_eq!(ctrl.feed(b"\x03"), Some(WatchKey::Quit));
+        assert_eq!(ctrl.feed(b"\x1b[1"), None);
+        assert_eq!(ctrl.feed(b"\x03"), Some(WatchKey::Quit));
+    }
+
+    #[test]
+    fn watch_key_parser_distinguishes_interactive_commands() {
+        let mut parser = WatchKeyParser::default();
+        assert_eq!(parser.feed(b"p"), Some(WatchKey::TogglePause));
+        assert_eq!(parser.feed(b"P"), Some(WatchKey::TogglePause));
+        assert_eq!(parser.feed(b"r"), Some(WatchKey::ForceRefresh));
+        assert_eq!(parser.feed(b"R"), Some(WatchKey::ForceRefresh));
+        assert_eq!(parser.feed(b"m"), Some(WatchKey::CycleMode));
+        assert_eq!(parser.feed(b"M"), Some(WatchKey::CycleMode));
+        // Quit takes precedence if bundled in the same read after another command.
+        assert_eq!(parser.feed(b"pq"), Some(WatchKey::Quit));
+        assert_eq!(parser.pop_pending(), None);
+
+        // Multiple non-quit commands in one read remain queued in FIFO order.
+        assert_eq!(parser.feed(b"prm"), Some(WatchKey::TogglePause));
+        assert_eq!(parser.pop_pending(), Some(WatchKey::ForceRefresh));
+        assert_eq!(parser.pop_pending(), Some(WatchKey::CycleMode));
+        assert_eq!(parser.pop_pending(), None);
+
+        let mk_key = |ch: u16, state: u32| InputRecord {
+            event_type: 0x0001,
+            _pad: 0,
+            key_event: KeyEventRecord {
+                b_key_down: 1,
+                w_repeat_count: 1,
+                w_virtual_key_code: 0,
+                w_virtual_scan_code: 0,
+                unicode_char: ch,
+                dw_control_key_state: state,
+            },
+        };
+        assert_eq!(
+            windows_watch_key_event(&mk_key(b'p' as u16, 0)),
+            Some(WatchKey::TogglePause)
+        );
+        assert_eq!(
+            windows_watch_key_event(&mk_key(b'R' as u16, 0)),
+            Some(WatchKey::ForceRefresh)
+        );
+        assert_eq!(
+            windows_watch_key_event(&mk_key(b'm' as u16, 0)),
+            Some(WatchKey::CycleMode)
+        );
+        assert_eq!(windows_watch_key_event(&mk_key(b'p' as u16, 0x0008)), None);
+    }
+
+    #[test]
+    fn interactive_watch_loop_handles_pause_refresh_mode_and_quit() {
+        let stop = AtomicBool::new(false);
+        let mut events = Vec::new();
+        let mut wait_step = 0usize;
+        run_watch_loop_interactive_inner(
+            Duration::from_secs(60),
+            None,
+            &stop,
+            &mut |ev| {
+                events.push(ev);
+                Ok(())
+            },
+            &mut |wait| {
+                wait_step += 1;
+                match wait_step {
+                    1 => {
+                        assert_eq!(wait, Duration::ZERO);
+                        WaitAction::Continue
+                    }
+                    2 => WaitAction::Key(WatchKey::TogglePause),
+                    3 => {
+                        assert_eq!(wait, Duration::ZERO);
+                        WaitAction::Continue
+                    }
+                    // While paused, timed polls use SLEEP_SLICE and do not advance interval ticks.
+                    4 => {
+                        assert_eq!(wait, Duration::from_millis(50));
+                        WaitAction::Key(WatchKey::ForceRefresh)
+                    }
+                    5 => WaitAction::Key(WatchKey::CycleMode),
+                    6 => WaitAction::Key(WatchKey::TogglePause),
+                    7 => WaitAction::Key(WatchKey::Quit),
+                    _ => WaitAction::Key(WatchKey::Quit),
+                }
+            },
+        )
+        .unwrap();
+        assert_eq!(
+            events,
+            vec![
+                WatchEvent::Tick,
+                WatchEvent::PauseChanged(true),
+                WatchEvent::ForceRefresh,
+                WatchEvent::CycleMode,
+                WatchEvent::PauseChanged(false),
+            ]
+        );
+    }
+
+    #[test]
+    fn watch_footer_and_interval_formatting() {
+        assert_eq!(format_watch_interval(Duration::from_secs(2)), "2s");
+        assert_eq!(format_watch_interval(Duration::from_millis(500)), "0.5s");
+        assert_eq!(format_watch_interval(Duration::from_millis(1250)), "1.25s");
+        assert_eq!(
+            format_watch_footer(Duration::from_secs(2), "telemetry", false),
+            "watch 2s · telemetry · [p]ause [r]efresh [m]ode [q]uit"
+        );
+        assert_eq!(
+            format_watch_footer(Duration::from_millis(500), "long", true),
+            "watch 0.5s · long · PAUSED · [p]resume [r]efresh [m]ode [q]uit"
+        );
+    }
+
+    #[test]
+    fn watch_history_sparklines_and_io_rate_parsing() {
+        let (dev, bps) = parse_io_total_rate("nvme0n1 R: 1.0 MB/s W: 512 B/s").unwrap();
+        assert_eq!(dev, "nvme0n1");
+        assert!((bps - (1024.0 * 1024.0 + 512.0)).abs() < 1e-6);
+
+        let (iface, net_bps) =
+            parse_io_total_rate("Local Area Connection* 1 RX: 2.0 KB/s TX: 0 B/s").unwrap();
+        assert_eq!(iface, "Local Area Connection* 1");
+        assert!((net_bps - 2048.0).abs() < 1e-6);
+        assert!(parse_io_total_rate("malformed line").is_none());
+
+        let mut hist = WatchHistory::default();
+        hist.push("cpu-usage", 0.0);
+        // Single sample stays hidden so tick 1 never emits a 1-char stub.
+        assert_eq!(hist.render_fixed("cpu-usage"), None);
+        assert_eq!(hist.render_auto("disk-io:nvme0n1"), None);
+
+        hist.push("cpu-usage", 100.0);
+        assert_eq!(hist.render_fixed("cpu-usage").as_deref(), Some("▁█"));
+
+        for v in [10.0, 20.0, 30.0, 40.0, 50.0, 60.0, 70.0, 80.0, 90.0] {
+            hist.push("mem", v);
+        }
+        // Window is capped at SPARKLINE_LEN (8), dropping initial 0/10.
+        assert_eq!(
+            hist.render_fixed("mem").unwrap().chars().count(),
+            SPARKLINE_LEN
+        );
+
+        hist.push("io", 0.0);
+        hist.push("io", 0.0);
+        assert_eq!(hist.render_auto("io").as_deref(), Some("▁▁"));
+        hist.push("io", 1000.0);
+        assert_eq!(hist.render_auto("io").as_deref(), Some("▁▁█"));
+
+        hist.clear();
+        assert_eq!(hist.render_fixed("cpu-usage"), None);
     }
 }
