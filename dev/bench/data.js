@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797190461904,
+  "lastUpdate": 1797199504719,
   "repoUrl": "https://github.com/l1a/retch",
   "entries": {
     "Local - Linux x64 (real hardware)": [
@@ -4176,6 +4176,78 @@ window.BENCHMARK_DATA = {
             "unit": "ns",
             "value": 622667123.8,
             "extra": "v0.31.3; AC"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "634380+l1a@users.noreply.github.com",
+            "name": "Ken Tobias",
+            "username": "l1a"
+          },
+          "committer": {
+            "email": "634380+l1a@users.noreply.github.com",
+            "name": "Ken Tobias",
+            "username": "l1a"
+          },
+          "distinct": true,
+          "id": "b588ac40eab8d684e23ef7b096e9b0d64bd87a93",
+          "message": "Add watch cross-tick baselines and controls (#384)\n\nCarry CPU, process, disk-I/O, and net-I/O baselines across --watch ticks via CollectState, add interactive p/r/m/q controls with TTY text footer, and append 8-sample Unicode sparklines alongside --bars in watch mode. Bump retch-cli to 0.32.0 and retch-sysinfo to 0.1.123.\n\nAssisted-By: Gemini 4 Neon",
+          "timestamp": "2026-12-13T14:04:25-08:00",
+          "tree_id": "3b1b4fced7b283487a5f6a0f7770f7903214ede5",
+          "url": "https://github.com/l1a/retch/commit/b588ac40eab8d684e23ef7b096e9b0d64bd87a93"
+        },
+        "date": 1797199504719,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "CLI execution - retch",
+            "unit": "ns",
+            "value": 2122222.2,
+            "extra": "v0.32.0; AC"
+          },
+          {
+            "name": "CLI execution - fastfetch (default)",
+            "unit": "ns",
+            "value": 7452780.4,
+            "extra": "v0.32.0; AC"
+          },
+          {
+            "name": "CLI execution - retch --short",
+            "unit": "ns",
+            "value": 1181425.7000000002,
+            "extra": "v0.32.0; AC"
+          },
+          {
+            "name": "CLI execution - fastfetch (short)",
+            "unit": "ns",
+            "value": 1029818.3000000002,
+            "extra": "v0.32.0; AC"
+          },
+          {
+            "name": "CLI execution - retch --long",
+            "unit": "ns",
+            "value": 230622992.00000003,
+            "extra": "v0.32.0; AC"
+          },
+          {
+            "name": "CLI execution - fastfetch (long)",
+            "unit": "ns",
+            "value": 626799080.0,
+            "extra": "v0.32.0; AC"
+          },
+          {
+            "name": "CLI execution - retch --full",
+            "unit": "ns",
+            "value": 358625766.50000006,
+            "extra": "v0.32.0; AC"
+          },
+          {
+            "name": "CLI execution - fastfetch (full)",
+            "unit": "ns",
+            "value": 740006423.9,
+            "extra": "v0.32.0; AC"
           }
         ]
       }
