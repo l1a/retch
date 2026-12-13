@@ -10,7 +10,7 @@ Why the version: the stock dashboard labels points by commit hash, which says no
 reader. Every PR bumps the version, so on main a version is one merge, and the chart page
 (benches/dashboard/) plots by it.
 
-Why the power state, local runs only: on arrakis the same binary's `--short` moved by
+Why the power state, local runs only: on a laptop the same binary's `--short` moved by
 ~0.3 ms between AC and battery (thread wake-up is slower under the powersave governor), which
 is the whole size of the gap to fastfetch. A point without it cannot be compared with its
 neighbours. CI runners are always on AC and report nothing useful, so CI points omit it.
@@ -174,7 +174,7 @@ def _self_test():
                     fh.write(v + "\n")
         return root
 
-    # Verbatim layout from arrakis: AC0 Mains; BAT0 with NO scope file; two HID Device
+    # Verbatim layout from a Linux laptop: AC0 Mains; BAT0 with NO scope file; two HID Device
     # batteries (touchscreen pen, Logitech mouse) that must not count; and two USB-C port
     # supplies, one online -- which must not override AC0.
     laptop = {"AC0": {"type": "Mains", "online": "0"},

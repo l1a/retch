@@ -10,7 +10,7 @@ those three measured something other than what their labels said:
   - Plain `fastfetch` loads the USER's config. On a CI runner there is none, so it ran the
     built-in 20-module default -- the same thing `-c none` runs, which is why those two
     series always timed identically. On a developer machine it ran whatever that person had
-    configured: on arrakis ~75 modules including network calls, 529 ms, and "retch is faster"
+    configured: on one Linux laptop ~75 modules including network calls, 529 ms, and "retch is faster"
     was a statement about that config rather than about either tool.
   - Nothing compared `--full` at all.
 

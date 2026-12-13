@@ -18,8 +18,10 @@ Standing project state for **retch**: architecture, design decisions, output str
 ```
 retch/                          ← retch-cli crate (binary)
   src/
-    main.rs, cli.rs, config.rs, display.rs, logo.rs, markdown.rs, theme.rs, watch.rs
-    fields.rs                   ← single source of truth for fields + mode strata
+    main.rs, cli.rs, config.rs, fields.rs, introspect.rs, json.rs, markdown.rs, raw.rs,
+    redact.rs, theme.rs, watch.rs
+    display/                    ← terminal layout, colorization, frame composition
+    logo/                       ← embedded/external logos, terminal protocol probes, renderers
   Cargo.toml / Justfile
   docs/retch.1.md               ← mandown source for committed docs/retch.1
   docs/retch.md                 ← tldr source
@@ -27,10 +29,11 @@ retch/                          ← retch-cli crate (binary)
 
 crates/sysinfo/                 ← retch-sysinfo crate (no clap dependency)
   src/
-    fetch.rs                    ← concurrently-scoped probe orchestration
+    fetch/                      ← concurrently-scoped probe orchestration, CPU/system/time helpers
     macos_ffi.rs                ← all macOS FFI (CF, IOKit, CoreAudio, CG, CoreWLAN, ObjC)
-    proc_tree.rs                ← direct Linux /proc reads (procs, audio, shell, terminal)
-    network.rs, battery.rs, theme.rs, memory.rs, disk.rs, gpu_api.rs, media.rs, ...
+    proc_tree.rs                ← direct Linux /proc reads (procs, audio, shell, terminal, top)
+    http.rs                     ← shared IPv4-first plain HTTP/1.1 client with curl fallback
+    network.rs, battery.rs, theme.rs, memory.rs, disk.rs, gpu_api.rs, media.rs, npu.rs, ...
   build.rs                      ← macOS framework link directives
 ```
 
@@ -44,12 +47,12 @@ crates/sysinfo/                 ← retch-sysinfo crate (no clap dependency)
 
 ---
 
-## Current State (v0.34.0)
+## Current State (v0.34.1)
 
-`main` carries **`retch-cli` 0.34.0** / **`retch-sysinfo` 0.1.124** (newest released tag `v0.31.3`).
+`main` carries **`retch-cli` 0.34.1** / **`retch-sysinfo` 0.1.125** (newest released tag `v0.31.3`).
 
 Key enduring behaviours and architecture (see `git log` for per-release history):
-- **Cross-platform parity & native fast paths:** Fastfetch feature gap (§6) is closed across Linux, macOS, and Windows (aside from deliberate exclusions in §6a/§6c). Linux reads `/run/udev/data/+dmi:id` (`phys-mem`), `/run/udev/data/+pci:<slot>` (`gpu`), `/sys/class/accel/accel*` (`npu` via `vbnv`, PCI table, udev, and Device Tree), `/sys/bus/hdaudio` (`audio`), `/proc` directly (`proc_tree.rs`), unprivileged `/proc/self/mountinfo` + `dm/uuid` + `slaves/*` (LUKS/dm-crypt in `security`), DRM sysfs / runtime-suspend-safe NVML (`gpu-usage`), ACPI `platform_profile` (`power-profile`), and `EGL_PLATFORM_SURFACELESS_MESA` (`opengl`). macOS reads IOKit/CoreGraphics/CoreAudio/CoreWLAN/ObjC directly without `system_profiler`/`diskutil` on Apple Silicon (including `NSProcessInfo.isLowPowerModeEnabled`, `IOAccelerator` `PerformanceStatistics`, and `H11ANEIn` Apple Neural Engine) and queries `libproc` (`proc_listallpids`, `PROC_PIDTBSDINFO`, `PROC_PIDTASKALLINFO`, `proc_pidpath`) directly for `procs`/`shell`/`terminal`/`wm`/`top` without `sysinfo`'s `KERN_PROCARGS2` process scans. Windows reads `GetIfTable2` + `GetUnicastIpAddressTable`, SetupAPI (`keyboard`/`mouse`/`npu` via `GUID_DEVCLASS_COMPUTEACCELERATOR`), `\\.\LCD`, `Tbsi_GetDeviceInfo`, SMBIOS Type 4 (`cpu-freq`), `RelationCache`, dynamic `nvml.dll` (`gpu-usage`), `PowerGetActiveScheme`/overlay (`power-profile`), and Win32 Job Objects (`own_cpu_time`). `SystemInfo` derives `Clone` so `--watch` can cache an unredacted base across ticks, and `SystemInfo::collect_with_state` carries cross-tick `CollectState` baselines (CPU, `top`, `disk-io`, `net-io`) across refreshes for full-interval averages without repeated baseline waits.
+- **Cross-platform parity & native fast paths:** Fastfetch feature gap (§6) is closed across Linux, macOS, and Windows (aside from deliberate exclusions in §6a/§6c). Linux reads `/run/udev/data/+dmi:id` (`phys-mem`), `/run/udev/data/+pci:<slot>` (`gpu`), `/sys/class/accel/accel*` (`npu` via `vbnv`, PCI table, udev, and Device Tree), `/sys/bus/hdaudio` (`audio`), `/proc` directly (`proc_tree.rs` for `procs`/`audio`/`shell`/`terminal`/`top` without loading `sysinfo`'s process table), unprivileged `/proc/self/mountinfo` + `dm/uuid` + `slaves/*` (LUKS/dm-crypt in `security`), DRM sysfs / runtime-suspend-safe NVML (`gpu-usage`), ACPI `platform_profile` (`power-profile`), and `EGL_PLATFORM_SURFACELESS_MESA` (`opengl`). Both `weather` (`wttr.in`) and `public-ip` (`ipinfo.io/ip`) share `http.rs` (in-process plain HTTP/1.1 with `AF_INET`-first DNS resolution to avoid container dual-stack UDP races, keeping `curl` fallback for proxies/redirects). macOS reads IOKit/CoreGraphics/CoreAudio/CoreWLAN/ObjC directly without `system_profiler`/`diskutil` on Apple Silicon (including `NSProcessInfo.isLowPowerModeEnabled`, `IOAccelerator` `PerformanceStatistics`, and `H11ANEIn` Apple Neural Engine) and queries `libproc` (`proc_listallpids`, `PROC_PIDTBSDINFO`, `PROC_PIDTASKALLINFO`, `proc_pidpath`) directly for `procs`/`shell`/`terminal`/`wm`/`top` without `sysinfo`'s `KERN_PROCARGS2` process scans. Windows reads `GetIfTable2` + `GetUnicastIpAddressTable`, SetupAPI (`keyboard`/`mouse`/`npu` via `GUID_DEVCLASS_COMPUTEACCELERATOR`), `\\.\LCD`, `Tbsi_GetDeviceInfo`, SMBIOS Type 4 (`cpu-freq`), `RelationCache`, dynamic `nvml.dll` (`gpu-usage`), `PowerGetActiveScheme`/overlay (`power-profile`), and Win32 Job Objects (`own_cpu_time`). `SystemInfo` derives `Clone` so `--watch` can cache an unredacted base across ticks, and `SystemInfo::collect_with_state` carries cross-tick `CollectState` baselines (CPU, `top`, `disk-io`, `net-io`) across refreshes for full-interval averages without repeated baseline waits.
 - **Config, Color, Formats & Visuals:** Supports `include` / `include_optional` (depth <= 8, 1 MiB cap, required < optional < main), `color` (`auto`/`always`/`never`), `TERM=dumb` suppression, `-m/--mode` + `config.mode`, `--format <text|json|jsonl|markdown|raw>` + `config.format` (`--json`, `--markdown`, and `--raw` shorthands, sanitized GFM tables skipping `colors`, compact single-line NDJSON, bare unstyled line-per-value raw mode), `--print-config` & `--check-config` (include/optional trace, effective settings, non-intrusive logo resolution, and strict config/field/theme/weather-unit/path validation), `--sections` / `config.sections` (10 contiguous sections matching `CANONICAL_DISPLAY_ORDER` with `wifi`/`bluetooth` in `Network`), non-fatal Levenshtein stderr warnings for unknown `--fields`/`--exclude-fields` and `config.toml`/`[custom_theme]` keys, `--exclude-fields` + `exclude_fields`, `--fields` / `config.fields` preserving explicit ordering (while modes keep canonical order and detail granularity), `--list-fields`, `--timing`, `--offline` / `offline`, `--private` / `--redact` / `private` (consistent terminal, Markdown, JSON, and NDJSON redaction), `-w/--watch [SECS]` live refresh (bare `--watch` defaults to a curated 17-field live telemetry set unless explicit mode/fields are configured, caches static hardware + `weather`/`public-ip`, carries cross-tick `CollectState` counter baselines across ticks, buffers frames rendered before drawing, DEC Mode 2026 synchronized flicker-free TTY updates, Kitty placement delete on redraw, interactive TTY text status footer + `p`/`r`/`m`/`q`/`Q` controls alongside `Ctrl+C`/`SIGTERM`, rolling 8-sample Unicode sparklines with `--bars`/`show_bars`, NDJSON streaming under `--json`/`jsonl`), hardware `temp_unit` / `--temp-unit`, `ascii_only` config, 16 built-in themes (`auto`/semantic + Catppuccin/Solarized/Nord/Dracula/Gruvbox/Tokyo Night/Rosé Pine/Everforest), semantic ANSI colorization + optional `--bars`/`show_bars` percentage progress bars, `colors` palette field (`Mode::Full`), `--logo-path`/`logo_path` (custom PNG/image or ASCII `.txt/.asc/.ansi`), `--logo-position`/`logo_position` (`right`/`left`/`top`), 28 built-in logos including `retch`, per-distro XDG/platform logo directory overrides & extensions (`$XDG_DATA_HOME/retch/logos`, `$XDG_DATA_DIRS`, `~/Library/Application Support/retch/logos`, `%APPDATA%\retch\logos`, `%PROGRAMDATA%\retch\logos` supporting images, raw ANSI, and Fastfetch `${1}`..`${9}` placeholders, surfaced in `--list-distros`/`--print-logos` and `/etc/os-release` `VARIANT_ID` candidate matching), and Zellij 0.46+ Kitty graphics (`a=q` + DA1 `/dev/tty` probe) + KDL font/theme parsing.
 - **Build, Packaging & Feature Hygiene:** `image` uses `default-features = false` (`png,jpeg,gif,webp,bmp,ico` — drops `avif`/`exr`/`paste`), embedded `assets/logos/*.png` are lossless 8-bit optimized (`just logos` generates stripped 8-bit PNGs), `[profile.release]` sets `strip = "symbols"` (while `[profile.profiling]` keeps `strip = "none"` and RPM `build_rustflags` overrides strip to extract debuginfo cleanly), `chrono` was replaced with zero-dep `libc::localtime_r` / Win32 `FileTimeToSystemTime` (`boot_time`), `--no-default-features` is linted cleanly, `Cargo.toml` carries `[package.metadata.binstall]` target overrides matching GitHub Release binaries, both crates carry `[package.metadata.docs.rs]`, `#![warn(missing_docs)]`, `docs.rs` logo/favicon wiring, scoped `retch-cli` rustdoc (`#[doc(hidden)]` internals), and the `just doc-check` / CI `Rustdoc check` gate, and `packaging/winget/` holds zero-drift WinGet manifest templates guarded by `scripts/winget_check.py`.
 - **CI, Benchmarks & Secrets:** Hardened `Claude Code Review` workflow (`v0.23.6`, see `docs/RELEASE.md` & `~/.agents/docs/ops/rust-ci-packaging.md`) requires `CLAUDE_CODE_OAUTH_TOKEN` synced in both Actions secrets and Dependabot secrets. `benchmark.yml` runs 5 platform legs in parallel with `comment-on-alert: false` (track `retch / fastfetch` ratios on `benches/dashboard/`).
@@ -73,8 +76,6 @@ Strict supersets with increasing verbosity:
 
 ## 5. Future Work / Backlog
 Live items only (delete completed items rather than striking through):
-- **Performance leads:**
-  - Investigate Linux x64 CI `--full` vs fastfetch gap (seen when `weather` runs cleanly) and intermittent ~35–57 ms real-hardware spikes (`procs`/`audio`/`shell`/`terminal` ~50 ms each — capture with `RETCH_TIMING=1` when observed).
 - **CI/Distribution decisions:** Automating crates.io/AUR/Homebrew/Scoop publish on tag (needs 3 secrets, trades away human confirmation); `homebrew-core` submission; macOS code signing & notarization (Apple Developer membership).
 
 ---
@@ -146,6 +147,7 @@ Diffing `sudo retch --full` against plain `retch --full` is apples-to-oranges (`
 - **HID & Input:** Kernel capability bitmaps print most-significant word first (bits 0–63 are last). Logitech Unifying/Bolt receivers expose identical HID descriptors for keyboards and mice — do not guess via heuristics.
 - **`udev` & `pci.ids`:** Read `/run/udev/data/+pci:<slot>` (`E:ID_MODEL_FROM_DATABASE=`) before walking 1.6 MB `pci.ids`. Read `/sys/bus/hdaudio/devices/*` before `/proc/asound/card*/codec#*` (SOF DSP codecs stall ~115 ms).
 - **RPM SQLite & `wpaperd`:** `rusqlite` `Connection::open` fails on queries against `0644` rpmdb unless opened with `immutable=1`. For `wpaperd`, prefer `config.toml` (1.0) exclusively when readable over leftover pre-1.0 `wallpaper.toml`.
+- **IPv4-first HTTP DNS & direct `top` sampling:** Inside Docker containers, glibc `AF_UNSPEC` `getaddrinfo` fires parallel `A`+`AAAA` UDP queries that hit `127.0.0.11` conntrack races; querying `AF_INET` first in `http.rs` (plus allowing the full connect budget for single-address targets past Linux's ~1s SYN RTO) avoids spurious multi-hundred-millisecond DNS/connect tail spikes. Reading `/proc/<pid>/stat` directly in `proc_tree.rs` replaces `sysinfo` process scans for Linux `top`.
 
 **Cross-Platform**
 - **UTF-8 URL encoding:** Iterate `s.bytes()`, never `c as u32` (`ã` -> `%C3%A3`, not `%E3`).
