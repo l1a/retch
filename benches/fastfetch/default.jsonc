@@ -3,7 +3,7 @@
 //
 // What fastfetch is asked for when benchmarked against `retch`: the same information,
 // field for field. Fields with no fastfetch equivalent are listed here rather than faked:
-//   (none)
+//   npu: no fastfetch module detects Neural Processing Units (NPUs)
 {
   "logo": {
     "type": "none"

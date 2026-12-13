@@ -77,6 +77,7 @@ MAPPING = {
     "security": "no fastfetch module reports Secure Boot, SELinux/AppArmor, SIP, or FileVault",
     "gpu": ["gpu"],
     "gpu-usage": "no fastfetch module reports live GPU utilization and VRAM usage",
+    "npu": "no fastfetch module detects Neural Processing Units (NPUs)",
     "display": ["display"],
     "vulkan": ["vulkan"],
     "opengl": ["opengl"],

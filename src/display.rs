@@ -1294,6 +1294,7 @@ pub(crate) const CANONICAL_DISPLAY_ORDER: &[&str] = &[
     "security",
     "gpu",
     "gpu-usage",
+    "npu",
     "display",
     "vulkan",
     "opengl",
@@ -1528,6 +1529,11 @@ pub(crate) fn emit_field_lines(
         "gpu-usage" => {
             for usage in &info.gpu_usage {
                 emit("GPU Usage", usage);
+            }
+        }
+        "npu" => {
+            for npu in &info.npu {
+                emit("NPU", npu);
             }
         }
         "display" => {

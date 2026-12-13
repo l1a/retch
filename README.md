@@ -45,6 +45,7 @@ Licensed **GPL-3.0-or-later**.
 - **Cross-Platform**: First-class support for Linux (Fedora, Ubuntu, Arch, etc.), macOS (Darwin), and Windows (Win32).
 - **Rich Hardware Detection**:
   - **Multi-GPU, Utilization & VRAM**: Detects multiple graphics cards (AMD, NVIDIA, Intel, Apple Silicon) plus live GPU utilization and VRAM usage (`gpu-usage`: Linux sysfs/NVML with D3cold suspend safety, macOS IOKit, Windows NVML).
+  - **Neural Processing Units (NPUs)**: Detects dedicated NPU accelerators (`npu`: Linux `/sys/class/accel` sysfs/udev/Device Tree, macOS Apple Neural Engine via IOKit, Windows SetupAPI `ComputeAccelerator`), silently omitted when absent.
   - **Displays**: Raw EDID parser reads monitor vendor/model names, preferred resolutions, refresh rates (via Detailed Timing Descriptors), and generates unique serial ID suffixes for identical models.
   - **Motherboard & BIOS**: Parses motherboard manufacturer/model and BIOS version/vendor details.
   - **Camera/Webcam**: Queries connected webcam and camera device names.
@@ -462,7 +463,7 @@ separator_color = "bright_black"
 #       created hidden and never shown, macOS uses CGL and needs no window at all.
 fields = [
     "os", "kernel", "host", "domain", "domain-search", "chassis", "virtualization", "init", "locale",
-    "arch", "cpu", "cpu-freq", "cpu-cache", "cpu-usage", "gpu", "gpu-usage",
+    "arch", "cpu", "cpu-freq", "cpu-cache", "cpu-usage", "gpu", "gpu-usage", "npu",
     "motherboard", "bios", "bootmgr", "tpm", "security", "display", "brightness", "audio", "camera", "gamepad",
     "keyboard", "mouse",
     "memory", "phys-mem", "swap", "uptime", "datetime", "procs", "load", "top",

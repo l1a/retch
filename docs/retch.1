@@ -1,4 +1,4 @@
-.TH "RETCH" "1" "" "retch 0.32.0" "System Information Fetcher"
+.TH "RETCH" "1" "" "retch 0.33.0" "System Information Fetcher"
 
 .SH "NAME"
 .PP
@@ -276,6 +276,8 @@ retch \-\-write\-config
 `\f[CR]gpu\fP`: GPU model(s) and VRAM\.
 .IP \(bu 4
 `\f[CR]gpu\-usage\fP`: Live GPU core utilization and/or VRAM usage per active GPU (aliases `\f[CR]gpuusage\fP`, `\f[CR]vram\fP`)\. Linux reads unprivileged sysfs DRM counters (`\f[CR]gpu_busy_percent\fP`, `\f[CR]mem_info_vram_*\fP`) or dynamically loads `\f[CR]libnvidia\-ml\.so\.1\fP` targeting only non\-suspended (`\f[CR]power/runtime_status != "suspended"\fP`) GPUs; macOS reads IOKit `\f[CR]IOAccelerator\fP` `\f[CR]PerformanceStatistics\fP`; Windows dynamically loads `\f[CR]nvml\.dll\fP` when an NVIDIA driver is present (and omits non\-NVIDIA adapters rather than reporting per\-process DXGI budgets)\. Linux, macOS and Windows\. Long mode and above\.
+.IP \(bu 4
+`\f[CR]npu\fP`: Detected Neural Processing Units (Linux `\f[CR]/sys/class/accel\fP` with `\f[CR]vbnv\fP`/PCI/udev/Device Tree resolution, macOS IOKit `\f[CR]H11ANEIn\fP` Apple Neural Engine, and Windows `\f[CR]ComputeAccelerator\fP` SetupAPI class; silently omitted when absent)\. Standard mode and above\.
 .IP \(bu 4
 `\f[CR]vulkan\fP`: Vulkan API version, driver name and driver version, e\.g\. `\f[CR]1\.4\.354 \- radv [Mesa 26\.1\.8]\fP`\. Linux, Windows and macOS\. \fBOn macOS this is normally absent\fP, and correctly so: macOS ships no Vulkan, which exists there only through MoltenVK once a user installs it, so the field reports only when the Khronos loader (`\f[CR]libvulkan\.1\.dylib\fP`) is present\. Full mode only by default\.
 .IP \(bu 4
