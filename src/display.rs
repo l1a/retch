@@ -1885,12 +1885,7 @@ pub fn render_frame_with_options(
         resolve_theme(cli.theme.as_deref(), _config)
     };
 
-    let explicit_ascii_logo_path = cli
-        .logo_path
-        .as_deref()
-        .map(str::trim)
-        .filter(|p| !p.is_empty())
-        .is_some_and(|p| logo::is_ascii_logo_path(std::path::Path::new(p)));
+    let explicit_ascii_logo_path = logo::explicit_ascii_logo_path(cli);
 
     let show_logo = should_show_logo(
         _config.show_logo,

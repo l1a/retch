@@ -1900,19 +1900,20 @@ fn probe_dir_for_stem(dir: &std::path::Path, stem: &str, try_images: bool) -> Op
     None
 }
 
-/// Resolves a distribution logo across `search_dirs` and built-in assets.
-///
-/// Checks external data directories across *all* distro candidates before falling back to any
-/// built-in embedded logo, and resolves by specificity tier first so a user override is never
-/// shadowed by a lower-priority built-in PNG or Tux fallback.
-pub fn resolve_distro_logo_in(
-    candidates: &[String],
-    search_dirs: &[std::path::PathBuf],
-    want_ascii: bool,
-    allow_images: bool,
-) -> ResolvedLogo {
-    let try_images = !want_ascii && allow_images;
+/// Non-intrusive summary of how logo selection resolves for the active config and CLI options.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+pub struct LogoResolution {
+    /// Whether logo rendering is enabled under current format and `show_logo` / `--no-logo`.
+    pub enabled: bool,
+    /// Human-readable description of the selected logo source.
+    pub source: String,
+    /// Distro/explicit logo candidate IDs evaluated during resolution.
+    pub candidates: Vec<String>,
+    /// External data directories searched ahead of built-in embedded assets.
+    pub search_dirs: Vec<std::path::PathBuf>,
+}
 
+fn ordered_logo_stems(candidates: &[String]) -> Vec<String> {
     let mut stems: Vec<String> = Vec::new();
     for raw in candidates {
         let id = raw.trim().to_ascii_lowercase();
@@ -1928,6 +1929,47 @@ pub fn resolve_distro_logo_in(
             }
         }
     }
+    stems
+}
+
+fn find_external_logo_path_for_stem(
+    dir: &std::path::Path,
+    stem: &str,
+    try_images: bool,
+) -> Option<(&'static str, std::path::PathBuf)> {
+    if !is_valid_logo_id(stem) {
+        return None;
+    }
+    if try_images {
+        for &ext in IMAGE_LOGO_EXTS {
+            let candidate = dir.join(format!("{stem}.{ext}"));
+            if candidate.is_file() {
+                return Some(("image", candidate));
+            }
+        }
+    }
+    for &ext in ASCII_LOGO_EXTS {
+        let candidate = dir.join(format!("{stem}.{ext}"));
+        if candidate.is_file() {
+            return Some(("ascii", candidate));
+        }
+    }
+    None
+}
+
+/// Resolves a distribution logo across `search_dirs` and built-in assets.
+///
+/// Checks external data directories across *all* distro candidates before falling back to any
+/// built-in embedded logo, and resolves by specificity tier first so a user override is never
+/// shadowed by a lower-priority built-in PNG or Tux fallback.
+pub fn resolve_distro_logo_in(
+    candidates: &[String],
+    search_dirs: &[std::path::PathBuf],
+    want_ascii: bool,
+    allow_images: bool,
+) -> ResolvedLogo {
+    let try_images = !want_ascii && allow_images;
+    let stems = ordered_logo_stems(candidates);
 
     for dir in search_dirs {
         for stem in &stems {
@@ -1974,6 +2016,180 @@ pub fn resolve_distro_logo(
     allow_images: bool,
 ) -> ResolvedLogo {
     resolve_distro_logo_in(candidates, &logo_search_dirs(), want_ascii, allow_images)
+}
+
+/// Returns `true` when `--logo-path` names an ASCII art file (`.txt`, `.asc`, `.ansi`).
+pub(crate) fn explicit_ascii_logo_path(cli: &crate::cli::Cli) -> bool {
+    cli.logo_path
+        .as_deref()
+        .map(str::trim)
+        .filter(|p| !p.is_empty())
+        .is_some_and(|p| is_ascii_logo_path(std::path::Path::new(p)))
+}
+
+/// Evaluates whether logo display is enabled before applying stdout TTY gating.
+///
+/// Mirrors terminal layout visibility precedence: `--no-logo` always wins, `--ascii-logo` or an
+/// ASCII `--logo-path` forces logo display even when `config.show_logo = false`, and otherwise
+/// falls back to `config.show_logo` (default `true`).
+pub fn effective_show_logo(config: &crate::config::Config, cli: &crate::cli::Cli) -> bool {
+    if cli.no_logo {
+        return false;
+    }
+    if cli.ascii_logo || explicit_ascii_logo_path(cli) {
+        return true;
+    }
+    config.show_logo.unwrap_or(true)
+}
+
+/// Describes logo resolution using caller-supplied candidates, search dirs, and optional user override path.
+///
+/// Does not query `/dev/tty`, making it safe in headless pipes and diagnostic checks (`--print-config`).
+pub fn describe_logo_resolution_in(
+    config: &crate::config::Config,
+    cli: &crate::cli::Cli,
+    output_format: crate::cli::OutputFormat,
+    detected_candidates: &[String],
+    search_dirs: &[std::path::PathBuf],
+    user_logo_override: Option<&std::path::Path>,
+) -> LogoResolution {
+    let candidates: Vec<String> = if let Some(forced) = config
+        .logo
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+    {
+        vec![forced.to_string()]
+    } else {
+        detected_candidates.to_vec()
+    };
+
+    if output_format != crate::cli::OutputFormat::Text {
+        return LogoResolution {
+            enabled: false,
+            source: "disabled (non-text format)".to_string(),
+            candidates,
+            search_dirs: search_dirs.to_vec(),
+        };
+    }
+
+    if !effective_show_logo(config, cli) {
+        let source = if cli.no_logo {
+            "disabled (--no-logo)"
+        } else {
+            "disabled (show_logo = false)"
+        };
+        return LogoResolution {
+            enabled: false,
+            source: source.to_string(),
+            candidates,
+            search_dirs: search_dirs.to_vec(),
+        };
+    }
+
+    let want_ascii = cli.ascii_logo || config.ascii_only.unwrap_or(false);
+
+    if let Some(path) = config
+        .logo_path
+        .as_deref()
+        .map(str::trim)
+        .filter(|p| !p.is_empty())
+        .map(expand_tilde)
+    {
+        let is_ascii = is_ascii_logo_path(&path);
+        // Image `logo_path` values are ignored when ASCII output is requested; real rendering
+        // falls through to distro ASCII resolution.
+        if is_ascii || !want_ascii {
+            let kind = if is_ascii { "ascii" } else { "image" };
+            let suffix = if path.is_file() { "" } else { " (missing)" };
+            return LogoResolution {
+                enabled: true,
+                source: format!("custom {kind} path ({}){suffix}", path.display()),
+                candidates,
+                search_dirs: search_dirs.to_vec(),
+            };
+        }
+    }
+
+    let try_images = !want_ascii;
+
+    if try_images {
+        if let Some(user_logo) = user_logo_override.filter(|p| p.is_file()) {
+            return LogoResolution {
+                enabled: true,
+                source: format!("user logo override ({})", user_logo.display()),
+                candidates,
+                search_dirs: search_dirs.to_vec(),
+            };
+        }
+    }
+
+    let stems = ordered_logo_stems(&candidates);
+    for dir in search_dirs {
+        for stem in &stems {
+            if let Some((kind, path)) = find_external_logo_path_for_stem(dir, stem, try_images) {
+                return LogoResolution {
+                    enabled: true,
+                    source: format!("external {kind} override ({})", path.display()),
+                    candidates,
+                    search_dirs: search_dirs.to_vec(),
+                };
+            }
+        }
+    }
+
+    for raw in &candidates {
+        let id = raw.trim().to_ascii_lowercase();
+        if let Some(c) = canonical_builtin_id(&id) {
+            let source = if try_images && get_embedded_logo(Some(c)).is_some_and(|b| !b.is_empty())
+            {
+                format!("embedded {c} image/ascii")
+            } else {
+                format!("embedded {c} ascii")
+            };
+            return LogoResolution {
+                enabled: true,
+                source,
+                candidates,
+                search_dirs: search_dirs.to_vec(),
+            };
+        }
+    }
+
+    for dir in search_dirs {
+        if let Some((kind, path)) = find_external_logo_path_for_stem(dir, "tux", try_images) {
+            return LogoResolution {
+                enabled: true,
+                source: format!("external tux {kind} override ({})", path.display()),
+                candidates,
+                search_dirs: search_dirs.to_vec(),
+            };
+        }
+    }
+
+    LogoResolution {
+        enabled: true,
+        source: "embedded tux fallback".to_string(),
+        candidates,
+        search_dirs: search_dirs.to_vec(),
+    }
+}
+
+/// Describes how logo resolution resolves on the current host.
+pub fn describe_logo_resolution(
+    config: &crate::config::Config,
+    cli: &crate::cli::Cli,
+    output_format: crate::cli::OutputFormat,
+) -> LogoResolution {
+    let user_logo = dirs::config_dir().map(|d| d.join("retch").join("logo.png"));
+    describe_logo_resolution_in(
+        config,
+        cli,
+        output_format,
+        &detect_distro_candidates(),
+        &logo_search_dirs(),
+        user_logo.as_deref(),
+    )
 }
 
 fn normalize_discovered_logo_name(
@@ -3478,5 +3694,190 @@ mod tests {
             normalize_discovered_logo_name(".hidden", "txt", false, |_| true),
             None
         );
+    }
+
+    #[test]
+    fn test_describe_logo_resolution_in_variants() {
+        use crate::cli::{Cli, OutputFormat};
+        use crate::config::Config;
+        use clap::Parser;
+
+        let dir = std::env::temp_dir().join(format!("retch_logo_desc_test_{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let search_dir = dir.join("logos");
+        std::fs::create_dir_all(&search_dir).unwrap();
+
+        let cli = Cli::try_parse_from(["retch"]).unwrap();
+        let detected = vec!["fedora-kinoite".to_string(), "fedora".to_string()];
+
+        let search_dirs = std::slice::from_ref(&search_dir);
+
+        // Non-text format disables logo rendering.
+        let json_res = describe_logo_resolution_in(
+            &Config::default(),
+            &cli,
+            OutputFormat::Json,
+            &detected,
+            search_dirs,
+            None,
+        );
+        assert!(!json_res.enabled);
+        assert_eq!(json_res.source, "disabled (non-text format)");
+
+        // `show_logo = false` disables logo rendering.
+        let hidden_cfg = Config {
+            show_logo: Some(false),
+            ..Default::default()
+        };
+        let hidden_res = describe_logo_resolution_in(
+            &hidden_cfg,
+            &cli,
+            OutputFormat::Text,
+            &detected,
+            search_dirs,
+            None,
+        );
+        assert!(!hidden_res.enabled);
+        assert_eq!(hidden_res.source, "disabled (show_logo = false)");
+
+        // Custom logo path detects existing vs missing.
+        let custom_txt = dir.join("custom.txt");
+        std::fs::write(&custom_txt, "hi").unwrap();
+        let custom_cfg = Config {
+            logo_path: Some(custom_txt.to_string_lossy().into_owned()),
+            ..Default::default()
+        };
+        let custom_res = describe_logo_resolution_in(
+            &custom_cfg,
+            &cli,
+            OutputFormat::Text,
+            &detected,
+            search_dirs,
+            None,
+        );
+        assert!(custom_res.enabled);
+        assert!(custom_res.source.starts_with("custom ascii path ("));
+        assert!(!custom_res.source.contains("(missing)"));
+
+        let missing_cfg = Config {
+            logo_path: Some(dir.join("absent.png").to_string_lossy().into_owned()),
+            ..Default::default()
+        };
+        let missing_res = describe_logo_resolution_in(
+            &missing_cfg,
+            &cli,
+            OutputFormat::Text,
+            &detected,
+            search_dirs,
+            None,
+        );
+        assert!(missing_res.source.ends_with("(missing)"));
+
+        // External override wins over embedded distro.
+        let ext_txt = search_dir.join("fedora.txt");
+        std::fs::write(&ext_txt, "fedora ascii").unwrap();
+        let ext_res = describe_logo_resolution_in(
+            &Config::default(),
+            &cli,
+            OutputFormat::Text,
+            &detected,
+            search_dirs,
+            None,
+        );
+        assert_eq!(
+            ext_res.source,
+            format!("external ascii override ({})", ext_txt.display())
+        );
+
+        // Clean search dir uses embedded match, or tux fallback when unknown.
+        let empty_dir = dir.join("empty");
+        std::fs::create_dir_all(&empty_dir).unwrap();
+        let empty_dirs = std::slice::from_ref(&empty_dir);
+        let emb_res = describe_logo_resolution_in(
+            &Config {
+                ascii_only: Some(true),
+                ..Default::default()
+            },
+            &cli,
+            OutputFormat::Text,
+            &detected,
+            empty_dirs,
+            None,
+        );
+        assert_eq!(emb_res.source, "embedded kinoite ascii");
+
+        // `ascii_only = true` with an image `logo_path` ignores the image path and uses distro ASCII.
+        let img_png = dir.join("custom.png");
+        std::fs::write(&img_png, "not-read").unwrap();
+        let ascii_over_img = describe_logo_resolution_in(
+            &Config {
+                ascii_only: Some(true),
+                logo_path: Some(img_png.to_string_lossy().into_owned()),
+                ..Default::default()
+            },
+            &cli,
+            OutputFormat::Text,
+            &detected,
+            empty_dirs,
+            None,
+        );
+        assert!(ascii_over_img.enabled);
+        assert_eq!(ascii_over_img.source, "embedded kinoite ascii");
+
+        // `show_logo = false` is overridden by `--ascii-logo` or an ASCII `--logo-path`.
+        let cli_ascii = Cli::try_parse_from(["retch", "--ascii-logo"]).unwrap();
+        let forced_ascii = describe_logo_resolution_in(
+            &hidden_cfg,
+            &cli_ascii,
+            OutputFormat::Text,
+            &detected,
+            empty_dirs,
+            None,
+        );
+        assert!(forced_ascii.enabled);
+        assert_eq!(forced_ascii.source, "embedded kinoite ascii");
+
+        let cli_ascii_path =
+            Cli::try_parse_from(["retch", "--logo-path", custom_txt.to_str().unwrap()]).unwrap();
+        let forced_path_cfg = hidden_cfg.merge_with_cli(&cli_ascii_path);
+        let forced_path = describe_logo_resolution_in(
+            &forced_path_cfg,
+            &cli_ascii_path,
+            OutputFormat::Text,
+            &detected,
+            empty_dirs,
+            None,
+        );
+        assert!(forced_path.enabled);
+        assert!(forced_path.source.starts_with("custom ascii path ("));
+
+        // `--no-logo` wins even when `show_logo` wasn't set or `--ascii-logo` is off.
+        let cli_no_logo = Cli::try_parse_from(["retch", "--no-logo"]).unwrap();
+        let no_logo_res = describe_logo_resolution_in(
+            &cli_no_logo_cfg(&hidden_cfg, &cli_no_logo),
+            &cli_no_logo,
+            OutputFormat::Text,
+            &detected,
+            empty_dirs,
+            None,
+        );
+        assert!(!no_logo_res.enabled);
+        assert_eq!(no_logo_res.source, "disabled (--no-logo)");
+
+        fn cli_no_logo_cfg(cfg: &Config, cli: &Cli) -> Config {
+            cfg.merge_with_cli(cli)
+        }
+
+        let tux_res = describe_logo_resolution_in(
+            &Config::default(),
+            &cli,
+            OutputFormat::Text,
+            &["unknown-distro".to_string()],
+            empty_dirs,
+            None,
+        );
+        assert_eq!(tux_res.source, "embedded tux fallback");
+
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

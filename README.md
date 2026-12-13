@@ -84,9 +84,9 @@ Licensed **GPL-3.0-or-later**.
 - **Flexible Theming**:
   - 16 built-in themes (`neutral`, `dark`, `light`, Catppuccin Latte/Frappé/Macchiato/Mocha, Solarized Light/Dark, Nord, Dracula, Gruvbox Dark/Light, Tokyo Night, Rosé Pine, Everforest) plus automatic dark/light preference detection (`--theme auto`).
   - Full hex code (`#RRGGBB`) color support for custom theme creation.
-  - **Alternate output & streaming**: `--json` (pretty JSON), `--format jsonl` (compact single-line JSON / NDJSON), `--markdown` / `--format markdown` (sanitized GFM bug-report tables), and `--sections` (group fields under themed section headers). Unknown CLI field flags and `config.toml` keys emit non-fatal stderr *"did you mean …?"* suggestions instead of failing silently.
+  - **Alternate output & streaming**: `--json` (pretty JSON), `--format jsonl` (compact single-line JSON / NDJSON), `--markdown` / `--format markdown` (sanitized GFM bug-report tables), `--raw` / `--format raw` (bare unstyled values for scripts and status bars), and `--sections` (group fields under themed section headers). Unknown CLI field flags and `config.toml` keys emit non-fatal stderr *"did you mean …?"* suggestions instead of failing silently.
   - **Synchronized `--watch` updates**: Defaults bare `--watch` to a curated 17-field live telemetry set (`host`, `os`, `uptime`, `datetime`, `cpu-usage`, `cpu-freq`, `gpu-usage`, `battery`, `power-profile`, `memory`, `swap`, `procs`, `load`, `top`, `disk-io`, `temp`, `net-io`), caches static hardware and network fields (`weather`, `public-ip`) while carrying CPU, `top`, `disk-io`, and `net-io` counter baselines across ticks for near-instant refreshes and full-interval averages, buffers full frames before drawing with DEC Mode 2026 synchronized updates (flicker-free in text, Markdown, and Kitty/iTerm2/Sixel terminals), supports interactive `p` (pause/resume), `r` (full refresh), `m` (cycle mode), and `q`/`Q`/`Ctrl+C` (quit) controls alongside rolling `--bars` sparklines, and streams compact NDJSON lines when paired with `--json` or `--format jsonl`.
-- **Configuration Engine**: Merge logic integrates CLI parameters and TOML configuration files seamlessly.
+- **Configuration Engine**: Merge logic integrates CLI parameters and nested TOML `include` / `include_optional` files, with `--print-config` and `--check-config` diagnostics for inspecting effective settings, include chains, logo resolution, and validation warnings.
 
 ## Installation
 
@@ -248,6 +248,9 @@ retch --full    # everything: theme, gamepad, weather, FUSE mounts, all sensors
 retch --short --json      # structured JSON output for the active fields
 retch --format jsonl      # compact single-line JSON / NDJSON output
 retch --markdown          # sanitized GitHub-Flavored Markdown table (bug reports & notes)
+retch --raw --fields os   # bare unstyled values for scripts and status bars
+retch --print-config      # inspect resolved settings, include chain, and logo lookup
+retch --check-config      # validate config/includes/themes (non-zero exit on warnings)
 retch --sections          # group fields under themed section headings
 retch --long --offline    # skip network probes (public-ip, weather)
 retch --long --private    # redact/omit host, user, IPs, SSID, domains, and weather location
@@ -421,8 +424,8 @@ logo = "pop"
 # Overridden by --mode, --short, --long, or --full on the CLI.
 # mode = "standard"
 
-# Default output format: "text" (default), "json", "jsonl", or "markdown"
-# Overridden by --format, --json, or --markdown on the CLI.
+# Default output format: "text" (default), "json", "jsonl", "markdown", or "raw"
+# Overridden by --format, --json, --markdown, or --raw on the CLI.
 # format = "text"
 
 # Group output fields under themed section headers (CLI: --sections)

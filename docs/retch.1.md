@@ -75,6 +75,12 @@ retch - a fast, feature-rich system information fetcher
 **--merge-config**
 :   Merge default configuration settings (as comments) into an existing config file at the default path (or custom path if `--config` is supplied).
 
+**--print-config**
+:   Print the resolved merged configuration, include/include_optional chain, logo resolution, and any warnings without running system probes (supports `--json` / `--format jsonl`). Conflicts with `--check-config`.
+
+**--check-config**
+:   Validate configuration files, keys, field names, theme, `[custom_theme]` colors, `weather_unit`, and `logo_path`, exiting non-zero if any warning is detected (supports `--json` / `--format jsonl`). Conflicts with `--print-config`.
+
 **--fields** *FIELDS*
 :   Comma-separated list of fields to display, overriding *config.toml*'s default list and preserving the given order. Filters `--short`, `--long`, `--full`, and `--mode` output to the listed fields while preserving their expanded detail formatting, and ignores *config.toml*'s `exclude_fields` (only CLI `--exclude-fields` applies).
 
@@ -82,13 +88,16 @@ retch - a fast, feature-rich system information fetcher
 :   Comma-separated list of fields to omit from the active mode or field list.
 
 **--json**
-:   Emit machine-readable pretty-printed JSON for the active fields (no logo or ANSI escapes). Conflicts with `--markdown` and `--format`.
+:   Emit machine-readable pretty-printed JSON for the active fields (no logo or ANSI escapes). Conflicts with `--markdown`, `--raw`, and `--format`.
 
 **--markdown**
-:   Emit a GitHub-Flavored Markdown table (`| Field | Value |`) suitable for bug reports and notes. Strips ANSI escapes and control characters, escapes literal pipe characters (`|`), omits color swatches (`colors`), and honors `--private` and `--sections`. Conflicts with `--json` and `--format`.
+:   Emit a GitHub-Flavored Markdown table (`| Field | Value |`) suitable for bug reports and notes. Strips ANSI escapes and control characters, escapes literal pipe characters (`|`), omits color swatches (`colors`), and honors `--private` and `--sections`. Conflicts with `--json`, `--raw`, and `--format`.
+
+**--raw**
+:   Emit bare unstyled field values (one line per value, without labels, logos, or ANSI sequences), suitable for scripts and status bars. Conflicts with `--json`, `--markdown`, and `--format`.
 
 **--format** *FORMAT*
-:   Select output format: `text` (default), `json` (pretty JSON), `jsonl` (compact single-line JSON / NDJSON), or `markdown`. Overrides `format` in *config.toml* and conflicts with `--json` and `--markdown`.
+:   Select output format: `text` (default), `json` (pretty JSON), `jsonl` (compact single-line JSON / NDJSON), `markdown`, or `raw`. Overrides `format` in *config.toml* and conflicts with `--json`, `--markdown`, and `--raw`.
 
 **--sections**
 :   Group output fields under themed section headers (`System`, `Hardware`, `Peripherals`, `Power`, `Memory`, `Processes`, `Storage`, `Sensors`, `Network`, `Environment`), omitting any section with no emitted fields. In Markdown output, emits `### <Section>` headings above each section's table.
@@ -164,7 +173,7 @@ default path with:
 - **private**: Boolean: redact or omit identifying details by default (`false`). Overridden on by `--private` / `--redact`.
 - **temp_unit**: Unit for hardware sensor temperatures (`temp`). Accepts `"celsius"` (default) or `"fahrenheit"`. Overridden by `--temp-unit` on the CLI.
 - **mode**: Default output mode (`"short"`, `"standard"` / `"default"`, `"long"`, or `"full"`). Overridden by `--mode`, `--short`, `--long`, or `--full`.
-- **format**: Default output format (`"text"`, `"json"`, `"jsonl"`, or `"markdown"`). Overridden by `--format`, `--json`, or `--markdown`.
+- **format**: Default output format (`"text"`, `"json"`, `"jsonl"`, `"markdown"`, or `"raw"`). Overridden by `--format`, `--json`, `--markdown`, or `--raw`.
 - **sections**: Boolean: group output fields under themed section headers (`false` by default). Overridden on by `--sections`.
 - **exclude_fields**: Array of field names to omit from the active mode or `fields` list (not applied when `--fields` is passed explicitly on the CLI).
 - **fields**: Array of strings selecting which fields are shown and in what order (when non-empty). Omit or leave empty to use the active mode's canonical order. Available fields are:

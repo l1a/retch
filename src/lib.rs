@@ -47,9 +47,9 @@
 //! ```
 //!
 //! The [`fetch`], [`gpu`], and [`weather`] modules below re-export core types from
-//! `retch-sysinfo`. Internal CLI modules (`cli`, `config`, `display`, `fields`, `json`,
-//! `logo`, `markdown`, `redact`, `theme`, `watch`) are hidden from documentation and carry no semver
-//! stability guarantees.
+//! `retch-sysinfo`. Internal CLI modules (`cli`, `config`, `display`, `fields`, `introspect`,
+//! `json`, `logo`, `markdown`, `raw`, `redact`, `theme`, `watch`) are hidden from documentation
+//! and carry no semver stability guarantees.
 
 pub mod fetch {
     //! System information gathering.
@@ -83,11 +83,15 @@ pub mod display;
 #[doc(hidden)]
 pub mod fields;
 #[doc(hidden)]
+pub mod introspect;
+#[doc(hidden)]
 pub mod json;
 #[doc(hidden)]
 pub mod logo;
 #[doc(hidden)]
 pub mod markdown;
+#[doc(hidden)]
+pub mod raw;
 #[doc(hidden)]
 pub mod redact;
 #[doc(hidden)]

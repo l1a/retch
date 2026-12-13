@@ -95,6 +95,14 @@ pub struct Cli {
     #[arg(long)]
     pub merge_config: bool,
 
+    /// Print resolved config, include chain, logo resolution, and warnings (do not run probes)
+    #[arg(long, conflicts_with = "check_config")]
+    pub print_config: bool,
+
+    /// Validate active config and options (exits non-zero on any warning)
+    #[arg(long, conflicts_with = "print_config")]
+    pub check_config: bool,
+
     /// Fields to display (comma separated). Overrides mode/config and uses this order
     #[arg(long)]
     pub fields: Option<String>,
@@ -104,15 +112,19 @@ pub struct Cli {
     pub exclude_fields: Option<String>,
 
     /// Emit machine-readable JSON output for the active fields
-    #[arg(long, conflicts_with_all = ["markdown", "format"])]
+    #[arg(long, conflicts_with_all = ["markdown", "raw", "format"])]
     pub json: bool,
 
     /// Emit GitHub-Flavored Markdown table output for bug reports and notes
-    #[arg(long, conflicts_with_all = ["json", "format"])]
+    #[arg(long, conflicts_with_all = ["json", "raw", "format"])]
     pub markdown: bool,
 
-    /// Output format: "text" (default), "json", "jsonl" (compact single-line JSON), or "markdown". Overrides config
-    #[arg(long, value_enum, value_name = "FORMAT", conflicts_with_all = ["json", "markdown"])]
+    /// Emit bare unstyled field values (one per line, for scripts and status bars)
+    #[arg(long, conflicts_with_all = ["json", "markdown", "format"])]
+    pub raw: bool,
+
+    /// Output format: "text" (default), "json", "jsonl" (compact single-line JSON), "markdown", or "raw". Overrides config
+    #[arg(long, value_enum, value_name = "FORMAT", conflicts_with_all = ["json", "markdown", "raw"])]
     pub format: Option<OutputFormat>,
 
     /// Group output fields under themed section headers
@@ -264,17 +276,21 @@ pub enum OutputFormat {
     Jsonl,
     /// GitHub-Flavored Markdown table for bug reports and notes.
     Markdown,
+    /// Bare unstyled field values (one per line, for scripts and status bars).
+    Raw,
 }
 
 /// Resolves the effective output format from CLI flags and config.
 ///
-/// CLI flags (`--json`, `--markdown`, `--format`) override `config.format`, falling back to
+/// CLI flags (`--json`, `--markdown`, `--raw`, `--format`) override `config.format`, falling back to
 /// [`OutputFormat::Text`] when neither specifies a format.
 pub fn resolve_output_format(cli: &Cli, config: &crate::config::Config) -> OutputFormat {
     if cli.json {
         OutputFormat::Json
     } else if cli.markdown {
         OutputFormat::Markdown
+    } else if cli.raw {
+        OutputFormat::Raw
     } else if let Some(format) = cli.format {
         format
     } else {
@@ -297,9 +313,30 @@ mod tests {
         assert!(md.markdown);
         assert_eq!(md.format, None);
 
+        let raw = Cli::try_parse_from(["retch", "--raw"]).unwrap();
+        assert!(raw.raw);
+        assert_eq!(raw.format, None);
+
+        let raw_fmt = Cli::try_parse_from(["retch", "--format", "raw"]).unwrap();
+        assert_eq!(raw_fmt.format, Some(OutputFormat::Raw));
+
         assert!(Cli::try_parse_from(["retch", "--json", "--markdown"]).is_err());
         assert!(Cli::try_parse_from(["retch", "--json", "--format", "jsonl"]).is_err());
         assert!(Cli::try_parse_from(["retch", "--markdown", "--format", "text"]).is_err());
+        assert!(Cli::try_parse_from(["retch", "--raw", "--json"]).is_err());
+        assert!(Cli::try_parse_from(["retch", "--raw", "--markdown"]).is_err());
+        assert!(Cli::try_parse_from(["retch", "--raw", "--format", "text"]).is_err());
+        assert!(
+            Cli::try_parse_from(["retch", "--print-config"])
+                .unwrap()
+                .print_config
+        );
+        assert!(
+            Cli::try_parse_from(["retch", "--check-config"])
+                .unwrap()
+                .check_config
+        );
+        assert!(Cli::try_parse_from(["retch", "--print-config", "--check-config"]).is_err());
     }
 
     #[test]
@@ -324,5 +361,8 @@ mod tests {
 
         let json_cli = Cli::try_parse_from(["retch", "--json"]).unwrap();
         assert_eq!(resolve_output_format(&json_cli, &cfg), OutputFormat::Json);
+
+        let raw_cli = Cli::try_parse_from(["retch", "--raw"]).unwrap();
+        assert_eq!(resolve_output_format(&raw_cli, &cfg), OutputFormat::Raw);
     }
 }

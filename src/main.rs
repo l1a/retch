@@ -196,6 +196,76 @@ fn main() -> anyhow::Result<()> {
         return Ok(());
     }
 
+    if cli.print_config || cli.check_config {
+        let loaded = Config::load_with_diagnostics(cli.config.as_deref())?;
+        let config = loaded.config.merge_with_cli(&cli);
+        let report = retch_cli::introspect::build_config_report(&loaded, &config, &cli);
+        // Only explicit CLI serialization flags (--json / --format) switch diagnostic output
+        // away from human text; a saved `config.format` is shown in `effective.format` without
+        // unexpectedly altering `--print-config` / `--check-config` output.
+        let diagnostic_format = if cli.json {
+            OutputFormat::Json
+        } else {
+            cli.format.unwrap_or(OutputFormat::Text)
+        };
+        let is_json = matches!(diagnostic_format, OutputFormat::Json | OutputFormat::Jsonl);
+        let is_jsonl = diagnostic_format == OutputFormat::Jsonl;
+
+        if cli.print_config {
+            if is_json {
+                let body = retch_cli::introspect::format_config_report_json(&report, is_jsonl)?;
+                println!("{body}");
+            } else {
+                println!(
+                    "{}",
+                    retch_cli::introspect::format_config_report_text(&report)
+                );
+            }
+            return Ok(());
+        }
+
+        if !report.warnings.is_empty() {
+            for warning in &report.warnings {
+                eprintln!("{warning}");
+            }
+            anyhow::bail!(
+                "configuration check failed with {} warning(s)",
+                report.warnings.len()
+            );
+        }
+
+        if is_json {
+            let body = retch_cli::introspect::format_config_report_json(&report, is_jsonl)?;
+            println!("{body}");
+        } else {
+            let summary = match &report.source_path {
+                Some(path) if report.source_exists => {
+                    let loaded_count = report
+                        .include_chain
+                        .iter()
+                        .filter(|entry| entry.loaded)
+                        .count();
+                    if loaded_count > 1 {
+                        format!(
+                            "Configuration OK ({}, {} files loaded)",
+                            path.display(),
+                            loaded_count
+                        )
+                    } else {
+                        format!("Configuration OK ({})", path.display())
+                    }
+                }
+                Some(path) => format!(
+                    "Configuration OK (defaults; no config file at {})",
+                    path.display()
+                ),
+                None => "Configuration OK (defaults)".to_string(),
+            };
+            println!("{summary}");
+        }
+        return Ok(());
+    }
+
     // Load config and emit any non-fatal typo/unknown-key warnings once before output.
     let (raw_config, config_warnings) = Config::load_with_warnings(cli.config.as_deref())?;
     for warning in config_warnings
@@ -215,7 +285,10 @@ fn main() -> anyhow::Result<()> {
 
     if let Some(secs) = cli.watch {
         let interval = retch_cli::watch::validate_interval(secs)?;
-        let use_alt_screen = !matches!(output_format, OutputFormat::Json | OutputFormat::Jsonl);
+        let use_alt_screen = !matches!(
+            output_format,
+            OutputFormat::Json | OutputFormat::Jsonl | OutputFormat::Raw
+        );
         let interactive_controls = interactive_controls_enabled(
             output_format,
             use_alt_screen,
@@ -578,6 +651,13 @@ fn render_output_frame(
             bytes.push(b'\n');
             Ok((bytes, false, false))
         }
+        OutputFormat::Raw => {
+            let mut bytes = retch_cli::raw::format_raw(&rendered, selection, mode).into_bytes();
+            if !bytes.is_empty() {
+                bytes.push(b'\n');
+            }
+            Ok((bytes, false, false))
+        }
     }
 }
 
@@ -649,8 +729,8 @@ fn default_config_content() -> String {
 # Overridden by --mode, --short, --long, or --full on the CLI.
 # mode = "standard"
 
-# Default output format: "text" (default), "json", "jsonl", or "markdown"
-# Overridden by --format, --json, or --markdown on the CLI.
+# Default output format: "text" (default), "json", "jsonl", "markdown", or "raw"
+# Overridden by --format, --json, --markdown, or --raw on the CLI.
 # format = "text"
 
 # Group output fields under themed section headers (CLI: --sections)
