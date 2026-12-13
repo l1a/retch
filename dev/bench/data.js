@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797200015663,
+  "lastUpdate": 1797200985520,
   "repoUrl": "https://github.com/l1a/retch",
   "entries": {
     "Local - Linux x64 (real hardware)": [
@@ -4248,6 +4248,78 @@ window.BENCHMARK_DATA = {
             "unit": "ns",
             "value": 740006423.9,
             "extra": "v0.32.0; AC"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "634380+l1a@users.noreply.github.com",
+            "name": "Ken Tobias",
+            "username": "l1a"
+          },
+          "committer": {
+            "email": "634380+l1a@users.noreply.github.com",
+            "name": "Ken Tobias",
+            "username": "l1a"
+          },
+          "distinct": true,
+          "id": "a6bce0cf68d5eb2cde2cefc4802060649d671176",
+          "message": "Add native NPU detection across platforms (#385)\n\nAssisted-By: Gemini 4 Neon",
+          "timestamp": "2026-12-13T14:29:09-08:00",
+          "tree_id": "99bf3a14388cc5cc1b7cf69f0775966433c632e3",
+          "url": "https://github.com/l1a/retch/commit/a6bce0cf68d5eb2cde2cefc4802060649d671176"
+        },
+        "date": 1797200985520,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "CLI execution - retch",
+            "unit": "ns",
+            "value": 2378537.6999999997,
+            "extra": "v0.33.0; AC"
+          },
+          {
+            "name": "CLI execution - fastfetch (default)",
+            "unit": "ns",
+            "value": 7821929.699999997,
+            "extra": "v0.33.0; AC"
+          },
+          {
+            "name": "CLI execution - retch --short",
+            "unit": "ns",
+            "value": 1410956.8,
+            "extra": "v0.33.0; AC"
+          },
+          {
+            "name": "CLI execution - fastfetch (short)",
+            "unit": "ns",
+            "value": 1497903.5,
+            "extra": "v0.33.0; AC"
+          },
+          {
+            "name": "CLI execution - retch --long",
+            "unit": "ns",
+            "value": 234845480.8,
+            "extra": "v0.33.0; AC"
+          },
+          {
+            "name": "CLI execution - fastfetch (long)",
+            "unit": "ns",
+            "value": 625838294.2,
+            "extra": "v0.33.0; AC"
+          },
+          {
+            "name": "CLI execution - retch --full",
+            "unit": "ns",
+            "value": 359781718.7,
+            "extra": "v0.33.0; AC"
+          },
+          {
+            "name": "CLI execution - fastfetch (full)",
+            "unit": "ns",
+            "value": 739352572.1,
+            "extra": "v0.33.0; AC"
           }
         ]
       }
