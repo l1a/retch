@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797201504721,
+  "lastUpdate": 1797201505133,
   "repoUrl": "https://github.com/l1a/retch",
   "entries": {
     "Local - Linux x64 (real hardware)": [
@@ -33359,6 +33359,128 @@ window.BENCHMARK_DATA = {
           {
             "name": "network__parse_iw_link_output",
             "value": 419.7464325933282,
+            "unit": "ns"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "634380+l1a@users.noreply.github.com",
+            "name": "Ken Tobias",
+            "username": "l1a"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "a6bce0cf68d5eb2cde2cefc4802060649d671176",
+          "message": "Add native NPU detection across platforms (#385)\n\nAssisted-By: Gemini 4 Neon",
+          "timestamp": "2026-12-13T14:29:09-08:00",
+          "tree_id": "99bf3a14388cc5cc1b7cf69f0775966433c632e3",
+          "url": "https://github.com/l1a/retch/commit/a6bce0cf68d5eb2cde2cefc4802060649d671176"
+        },
+        "date": 1797201505060,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "CLI execution - fastfetch (default)",
+            "value": 441549258.3000001,
+            "unit": "ns",
+            "extra": "v0.33.0"
+          },
+          {
+            "name": "CLI execution - fastfetch (full)",
+            "value": 1080546987.5,
+            "unit": "ns",
+            "extra": "v0.33.0"
+          },
+          {
+            "name": "CLI execution - fastfetch (long)",
+            "value": 1147206224.7,
+            "unit": "ns",
+            "extra": "v0.33.0"
+          },
+          {
+            "name": "CLI execution - fastfetch (short)",
+            "value": 26487004,
+            "unit": "ns",
+            "extra": "v0.33.0"
+          },
+          {
+            "name": "CLI execution - retch",
+            "value": 409629808.3000001,
+            "unit": "ns",
+            "extra": "v0.33.0"
+          },
+          {
+            "name": "CLI execution - retch --full",
+            "value": 492674874.90000004,
+            "unit": "ns",
+            "extra": "v0.33.0"
+          },
+          {
+            "name": "CLI execution - retch --long",
+            "value": 420412329.3000001,
+            "unit": "ns",
+            "extra": "v0.33.0"
+          },
+          {
+            "name": "CLI execution - retch --short",
+            "value": 15402512.400000002,
+            "unit": "ns",
+            "extra": "v0.33.0"
+          },
+          {
+            "name": "SystemInfo__collect",
+            "value": 315516960.375,
+            "unit": "ns"
+          },
+          {
+            "name": "camera__parse_macos_camera",
+            "value": 703.8170903422972,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_monitor_name_from_edid",
+            "value": 216.81204678469462,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_refresh_rate_from_edid",
+            "value": 3.1811682368277054,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_serial_number_from_edid",
+            "value": 145.82079823804628,
+            "unit": "ns"
+          },
+          {
+            "name": "fetch__detect_cpu_cache",
+            "value": 15834.088416859206,
+            "unit": "ns"
+          },
+          {
+            "name": "fetch__format_cpu_cores",
+            "value": 1802.987508421073,
+            "unit": "ns"
+          },
+          {
+            "name": "gamepad__parse_macos_gamepad",
+            "value": 502.28751752581866,
+            "unit": "ns"
+          },
+          {
+            "name": "gpu__detect_gpus",
+            "value": 143765.5557251967,
+            "unit": "ns"
+          },
+          {
+            "name": "network__parse_iw_link_output",
+            "value": 685.0567448305976,
             "unit": "ns"
           }
         ]
