@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797200014553,
+  "lastUpdate": 1797200014843,
   "repoUrl": "https://github.com/l1a/retch",
   "entries": {
     "Local - Linux x64 (real hardware)": [
@@ -24715,6 +24715,138 @@ window.BENCHMARK_DATA = {
           {
             "name": "network__parse_proc_net_route",
             "value": 232.3637479816735,
+            "unit": "ns"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "634380+l1a@users.noreply.github.com",
+            "name": "Ken Tobias",
+            "username": "l1a"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "b588ac40eab8d684e23ef7b096e9b0d64bd87a93",
+          "message": "Add watch cross-tick baselines and controls (#384)\n\nCarry CPU, process, disk-I/O, and net-I/O baselines across --watch ticks via CollectState, add interactive p/r/m/q controls with TTY text footer, and append 8-sample Unicode sparklines alongside --bars in watch mode. Bump retch-cli to 0.32.0 and retch-sysinfo to 0.1.123.\n\nAssisted-By: Gemini 4 Neon",
+          "timestamp": "2026-12-13T14:04:25-08:00",
+          "tree_id": "3b1b4fced7b283487a5f6a0f7770f7903214ede5",
+          "url": "https://github.com/l1a/retch/commit/b588ac40eab8d684e23ef7b096e9b0d64bd87a93"
+        },
+        "date": 1797200014793,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "CLI execution - fastfetch (default)",
+            "value": 2191929.2000000007,
+            "unit": "ns",
+            "extra": "v0.32.0"
+          },
+          {
+            "name": "CLI execution - fastfetch (full)",
+            "value": 275299106.5,
+            "unit": "ns",
+            "extra": "v0.32.0"
+          },
+          {
+            "name": "CLI execution - fastfetch (long)",
+            "value": 253220584.4,
+            "unit": "ns",
+            "extra": "v0.32.0"
+          },
+          {
+            "name": "CLI execution - fastfetch (short)",
+            "value": 1266803.9000000001,
+            "unit": "ns",
+            "extra": "v0.32.0"
+          },
+          {
+            "name": "CLI execution - retch",
+            "value": 2935410.0000000005,
+            "unit": "ns",
+            "extra": "v0.32.0"
+          },
+          {
+            "name": "CLI execution - retch --full",
+            "value": 563925336.0000001,
+            "unit": "ns",
+            "extra": "v0.32.0"
+          },
+          {
+            "name": "CLI execution - retch --long",
+            "value": 210962298.30000004,
+            "unit": "ns",
+            "extra": "v0.32.0"
+          },
+          {
+            "name": "CLI execution - retch --short",
+            "value": 2051436.1000000008,
+            "unit": "ns",
+            "extra": "v0.32.0"
+          },
+          {
+            "name": "SystemInfo__collect",
+            "value": 333421684.8,
+            "unit": "ns"
+          },
+          {
+            "name": "audio__parse_asound_cards",
+            "value": 1007.976076735092,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_monitor_name_from_edid",
+            "value": 123.28595352008804,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_refresh_rate_from_edid",
+            "value": 2.9475290165765777,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_serial_number_from_edid",
+            "value": 68.24589133842954,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_xrandr_displays",
+            "value": 9057.26721479533,
+            "unit": "ns"
+          },
+          {
+            "name": "fetch__detect_cpu_cache",
+            "value": 383043.4005637568,
+            "unit": "ns"
+          },
+          {
+            "name": "fetch__detect_cpu_freq_range",
+            "value": 5771.960345480491,
+            "unit": "ns"
+          },
+          {
+            "name": "fetch__format_cpu_cores",
+            "value": 4111.767359061694,
+            "unit": "ns"
+          },
+          {
+            "name": "gpu__detect_gpus",
+            "value": 56831.609151691024,
+            "unit": "ns"
+          },
+          {
+            "name": "network__parse_iw_link_output",
+            "value": 399.18387421987137,
+            "unit": "ns"
+          },
+          {
+            "name": "network__parse_proc_net_route",
+            "value": 244.75600607532118,
             "unit": "ns"
           }
         ]
