@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797122106916,
+  "lastUpdate": 1797122107318,
   "repoUrl": "https://github.com/l1a/retch",
   "entries": {
     "Local - Linux x64 (real hardware)": [
@@ -32371,6 +32371,128 @@ window.BENCHMARK_DATA = {
           {
             "name": "network__parse_iw_link_output",
             "value": 595.1863589453174,
+            "unit": "ns"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "634380+l1a@users.noreply.github.com",
+            "name": "Ken Tobias",
+            "username": "l1a"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "69b41684e84daf3b273fef69f4441ab566ac42ec",
+          "message": "Use select(2) for macOS /dev/tty Kitty probe (#383)\n\nOn macOS/XNU, poll(2) does not support the /dev/tty clone device and\nimmediately returns POLLNVAL even when bytes are buffered. As a result,\nprobe_kitty_graphics_tty() exited before Zellij's reply arrived,\nre-enabled ECHO so `^[_Gi=31;OK^[\\^[[?62;4;52c` and prompt input leaked,\nand fell back from Kitty graphics to Chafa.\n\n- Wait on /dev/tty with select(2) on macOS (checking 0..FD_SETSIZE\n  bounds before modifying termios or sending the terminal query) and\n  fall back to select(2) if poll(2) reports POLLNVAL on other Unixes\n- Add wait_fd_readable_select / wait_fd_readable_poll pipe unit tests in\n  src/logo.rs and an end-to-end Unix PTY regression test in\n  tests/cli_tests.rs\n- Bump retch-cli to 0.31.3, refresh Cargo.lock, regenerate\n  docs/retch.1, and update NOTES.md\n\nAssisted-By: Gemini 4 Neon",
+          "timestamp": "2026-12-12T16:25:50-08:00",
+          "tree_id": "35ed5a3585db299e3ef28d951aa6d456918b517d",
+          "url": "https://github.com/l1a/retch/commit/69b41684e84daf3b273fef69f4441ab566ac42ec"
+        },
+        "date": 1797122107247,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "CLI execution - fastfetch (default)",
+            "value": 374731512.70000005,
+            "unit": "ns",
+            "extra": "v0.31.3"
+          },
+          {
+            "name": "CLI execution - fastfetch (full)",
+            "value": 1020821220.8000001,
+            "unit": "ns",
+            "extra": "v0.31.3"
+          },
+          {
+            "name": "CLI execution - fastfetch (long)",
+            "value": 1052862178.9999996,
+            "unit": "ns",
+            "extra": "v0.31.3"
+          },
+          {
+            "name": "CLI execution - fastfetch (short)",
+            "value": 13615449.800000003,
+            "unit": "ns",
+            "extra": "v0.31.3"
+          },
+          {
+            "name": "CLI execution - retch",
+            "value": 328488504.2000001,
+            "unit": "ns",
+            "extra": "v0.31.3"
+          },
+          {
+            "name": "CLI execution - retch --full",
+            "value": 408428787.4,
+            "unit": "ns",
+            "extra": "v0.31.3"
+          },
+          {
+            "name": "CLI execution - retch --long",
+            "value": 318938583.40000004,
+            "unit": "ns",
+            "extra": "v0.31.3"
+          },
+          {
+            "name": "CLI execution - retch --short",
+            "value": 8017124.9,
+            "unit": "ns",
+            "extra": "v0.31.3"
+          },
+          {
+            "name": "SystemInfo__collect",
+            "value": 232058304.16666666,
+            "unit": "ns"
+          },
+          {
+            "name": "camera__parse_macos_camera",
+            "value": 456.10137758048677,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_monitor_name_from_edid",
+            "value": 141.29093237912656,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_refresh_rate_from_edid",
+            "value": 1.8119949183301594,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_serial_number_from_edid",
+            "value": 90.91152052598399,
+            "unit": "ns"
+          },
+          {
+            "name": "fetch__detect_cpu_cache",
+            "value": 11036.684779452586,
+            "unit": "ns"
+          },
+          {
+            "name": "fetch__format_cpu_cores",
+            "value": 1060.076046506988,
+            "unit": "ns"
+          },
+          {
+            "name": "gamepad__parse_macos_gamepad",
+            "value": 320.86533985277606,
+            "unit": "ns"
+          },
+          {
+            "name": "gpu__detect_gpus",
+            "value": 80269.54114900916,
+            "unit": "ns"
+          },
+          {
+            "name": "network__parse_iw_link_output",
+            "value": 449.0365563450957,
             "unit": "ns"
           }
         ]
