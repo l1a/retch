@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797200015111,
+  "lastUpdate": 1797200015387,
   "repoUrl": "https://github.com/l1a/retch",
   "entries": {
     "Local - Linux x64 (real hardware)": [
@@ -40641,6 +40641,118 @@ window.BENCHMARK_DATA = {
           {
             "name": "systeminfo__collect",
             "value": 327139755,
+            "unit": "ns"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "634380+l1a@users.noreply.github.com",
+            "name": "Ken Tobias",
+            "username": "l1a"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "b588ac40eab8d684e23ef7b096e9b0d64bd87a93",
+          "message": "Add watch cross-tick baselines and controls (#384)\n\nCarry CPU, process, disk-I/O, and net-I/O baselines across --watch ticks via CollectState, add interactive p/r/m/q controls with TTY text footer, and append 8-sample Unicode sparklines alongside --bars in watch mode. Bump retch-cli to 0.32.0 and retch-sysinfo to 0.1.123.\n\nAssisted-By: Gemini 4 Neon",
+          "timestamp": "2026-12-13T14:04:25-08:00",
+          "tree_id": "3b1b4fced7b283487a5f6a0f7770f7903214ede5",
+          "url": "https://github.com/l1a/retch/commit/b588ac40eab8d684e23ef7b096e9b0d64bd87a93"
+        },
+        "date": 1797200015337,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "CLI execution - fastfetch (default)",
+            "value": 25397880,
+            "unit": "ns",
+            "extra": "v0.32.0"
+          },
+          {
+            "name": "CLI execution - fastfetch (full)",
+            "value": 2372051970,
+            "unit": "ns",
+            "extra": "v0.32.0"
+          },
+          {
+            "name": "CLI execution - fastfetch (long)",
+            "value": 1304182070,
+            "unit": "ns",
+            "extra": "v0.32.0"
+          },
+          {
+            "name": "CLI execution - fastfetch (short)",
+            "value": 17586030.000000004,
+            "unit": "ns",
+            "extra": "v0.32.0"
+          },
+          {
+            "name": "CLI execution - retch",
+            "value": 22243460.000000004,
+            "unit": "ns",
+            "extra": "v0.32.0"
+          },
+          {
+            "name": "CLI execution - retch --full",
+            "value": 422409380.00000006,
+            "unit": "ns",
+            "extra": "v0.32.0"
+          },
+          {
+            "name": "CLI execution - retch --long",
+            "value": 344181210,
+            "unit": "ns",
+            "extra": "v0.32.0"
+          },
+          {
+            "name": "CLI execution - retch --short",
+            "value": 18710079.999999996,
+            "unit": "ns",
+            "extra": "v0.32.0"
+          },
+          {
+            "name": "display__parse_monitor_name_from_edid",
+            "value": 293.0337627673493,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_refresh_rate_from_edid",
+            "value": 5.428179809411795,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_serial_number_from_edid",
+            "value": 198.98852753660967,
+            "unit": "ns"
+          },
+          {
+            "name": "fetch__format_cpu_cores",
+            "value": 1310.5647025203396,
+            "unit": "ns"
+          },
+          {
+            "name": "gpu__detect_gpus",
+            "value": 40770.50676202295,
+            "unit": "ns"
+          },
+          {
+            "name": "network__parse_iw_link_output",
+            "value": 769.7342493790889,
+            "unit": "ns"
+          },
+          {
+            "name": "network__parse_netsh_output",
+            "value": 789.1681630044075,
+            "unit": "ns"
+          },
+          {
+            "name": "systeminfo__collect",
+            "value": 320583172.5,
             "unit": "ns"
           }
         ]
