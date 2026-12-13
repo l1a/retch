@@ -620,6 +620,25 @@ pub fn resolve_allowed_fields(
     resolve_field_selection(cli, config).fields
 }
 
+/// Returns the [`FieldSelection`] for an explicit `mode`, applying `--exclude-fields` and
+/// `config.exclude_fields` consistently with [`resolve_field_selection`].
+pub fn field_selection_for_mode(
+    mode: Mode,
+    cli: &crate::cli::Cli,
+    config: &crate::config::Config,
+) -> FieldSelection {
+    let cli_excludes = exclude_set(cli.parsed_exclude_fields().as_deref());
+    let cfg_excludes = exclude_set(config.exclude_fields.as_deref());
+    let fields = fields_for(mode)
+        .into_iter()
+        .filter(|k| !cli_excludes.contains(k.as_str()) && !cfg_excludes.contains(k.as_str()))
+        .collect();
+    FieldSelection {
+        fields,
+        custom_order: false,
+    }
+}
+
 /// Ordered section names shown by `--sections`.
 pub const SECTION_NAMES: &[&str] = &[
     "System",

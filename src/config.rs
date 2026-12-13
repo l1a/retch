@@ -326,7 +326,7 @@ const DEFAULT_LOGO_PATH_BLOCK: &str = r##"# Path to a custom logo file (PNG/imag
 const DEFAULT_LOGO_POSITION_BLOCK: &str = r##"# Logo placement relative to system information: "right" (default), "left", or "top" (CLI: --logo-position)
 # logo_position = "right""##;
 
-const DEFAULT_SHOW_BARS_BLOCK: &str = r##"# Show inline percentage progress bars on memory, swap, disk, battery, cpu-usage, and gpu-usage (CLI: --bars)
+const DEFAULT_SHOW_BARS_BLOCK: &str = r##"# Show inline percentage progress bars on memory, swap, disk, battery, cpu-usage, and gpu-usage, plus rolling sparklines in --watch (CLI: --bars)
 # show_bars = false"##;
 
 const DEFAULT_MODE_BLOCK: &str = r##"# Default output mode: "short", "standard" (default), "long", or "full"

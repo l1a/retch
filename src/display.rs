@@ -209,9 +209,14 @@ fn sgr_red(s: &str) -> String {
     format!("\x1b[31m{s}\x1b[39m")
 }
 
+/// Wrap `s` in standard SGR cyan (`\x1b[36m...\x1b[39m`).
+fn sgr_cyan(s: &str) -> String {
+    format!("\x1b[36m{s}\x1b[39m")
+}
+
 /// Semantic direction for percentage thresholds.
 #[derive(Clone, Copy)]
-enum PctKind {
+pub(crate) enum PctKind {
     /// Resource utilization where lower is better (`< 50%` green, `50..80%` yellow, `>= 80%` red).
     Usage,
     /// Charge, health, or link quality where higher is better (`>= 50%` green, `20..50%` yellow, `< 20%` red).
@@ -327,7 +332,7 @@ fn colorize_percentages(s: &str, kind: PctKind, allow_top_level: bool) -> String
 }
 
 /// Extract `(PctKind, percentage)` for fields that support `--bars` / `show_bars = true`.
-fn extract_bar_percentage(label: &str, raw_value: &str) -> Option<(PctKind, f64)> {
+pub(crate) fn extract_bar_percentage(label: &str, raw_value: &str) -> Option<(PctKind, f64)> {
     match label {
         "Memory Usage" | "Swap" | "Disk" => find_percentage_tokens(raw_value, false)
             .last()
@@ -369,6 +374,60 @@ fn append_progress_bar(label: &str, raw_value: &str, colored_value: String) -> S
     match extract_bar_percentage(label, raw_value) {
         Some((kind, pct)) => format!("{colored_value} {}", render_progress_bar(pct, kind)),
         None => colored_value,
+    }
+}
+
+/// Append a Unicode history sparkline to `rendered` when `--bars` is active during `--watch`.
+fn append_sparkline(
+    key: &str,
+    line_idx: usize,
+    label: &str,
+    raw_value: &str,
+    rendered: String,
+    history: &crate::watch::WatchHistory,
+) -> String {
+    match key {
+        "cpu-usage" | "memory" | "swap" | "battery" => {
+            let Some((kind, pct)) = extract_bar_percentage(label, raw_value) else {
+                return rendered;
+            };
+            let Some(spark) = history.render_fixed(key) else {
+                return rendered;
+            };
+            format!("{rendered} {}", kind.colorize(&spark, pct))
+        }
+        "gpu-usage" => {
+            let Some((kind, pct)) = extract_bar_percentage(label, raw_value) else {
+                return rendered;
+            };
+            let series_key = format!("gpu-usage:{line_idx}");
+            let Some(spark) = history.render_fixed(&series_key) else {
+                return rendered;
+            };
+            format!("{rendered} {}", kind.colorize(&spark, pct))
+        }
+        "disk" => {
+            let Some((kind, pct)) = extract_bar_percentage(label, raw_value) else {
+                return rendered;
+            };
+            let series_key = crate::watch::disk_series_key(raw_value, line_idx);
+            let Some(spark) = history.render_fixed(&series_key) else {
+                return rendered;
+            };
+            format!("{rendered} {}", kind.colorize(&spark, pct))
+        }
+        "disk-io" | "net-io" => {
+            let clean = strip_sgr(raw_value);
+            let Some((dev, _)) = crate::watch::parse_io_total_rate(&clean) else {
+                return rendered;
+            };
+            let series_key = format!("{key}:{dev}");
+            let Some(spark) = history.render_auto(&series_key) else {
+                return rendered;
+            };
+            format!("{rendered} {}", sgr_cyan(&spark))
+        }
+        _ => rendered,
     }
 }
 
@@ -1759,11 +1818,37 @@ fn format_section_header(section: &str, theme: &Theme) -> String {
     )
 }
 
+/// Optional overrides and `--watch` overlays for [`render_frame_with_options`].
+#[derive(Default)]
+pub struct RenderOptions<'a> {
+    /// Override active verbosity mode (used by `--watch` interactive `m` cycling).
+    pub mode_override: Option<Mode>,
+    /// Override active field selection (used by `--watch` interactive `m` cycling).
+    pub selection_override: Option<&'a fields::FieldSelection>,
+    /// Optional rolling sparkline history appended beside `--bars` fields in `--watch`.
+    pub sparklines: Option<&'a crate::watch::WatchHistory>,
+    /// Optional single-line footer rendered below the output block (e.g. `--watch` status bar).
+    pub footer: Option<&'a str>,
+    /// Highlights the `PAUSED` token in `footer` when `true`.
+    pub footer_paused: bool,
+}
+
 /// Renders the collected system information into a complete byte buffer without writing to stdout.
 pub fn render_frame(
     info: &SystemInfo,
     cli: &Cli,
     config: &Config,
+) -> anyhow::Result<RenderedFrame> {
+    render_frame_with_options(info, cli, config, &RenderOptions::default())
+}
+
+/// Renders the collected system information with optional `--watch` mode/selection overrides,
+/// sparkline overlays, and status footer.
+pub fn render_frame_with_options(
+    info: &SystemInfo,
+    cli: &Cli,
+    config: &Config,
+    opts: &RenderOptions<'_>,
 ) -> anyhow::Result<RenderedFrame> {
     use std::io::Write;
 
@@ -1811,21 +1896,39 @@ pub fn render_frame(
 
     // Determine active mode and fields using the shared helpers (`src/fields.rs`)
     // so collection (`main.rs`) and display stay in sync.
-    let mode = fields::resolve_mode(cli, _config);
-    let selection = fields::resolve_field_selection(cli, _config);
+    let mode = opts
+        .mode_override
+        .unwrap_or_else(|| fields::resolve_mode(cli, _config));
+    let resolved_selection;
+    let selection = match opts.selection_override {
+        Some(sel) => sel,
+        None => {
+            resolved_selection = fields::resolve_field_selection(cli, _config);
+            &resolved_selection
+        }
+    };
     let show_bars = _config.show_bars.unwrap_or(false);
     let show_sections = _config.sections.unwrap_or(false);
 
     // Helper for right-aligned labels
     let label_width = 10;
     let mut info_lines = Vec::new();
-    let format_line = |label: &str, value: &str| -> String {
+    let format_line = |key: &str, line_idx: usize, label: &str, value: &str| -> String {
         let safe_value = sanitize_terminal_text(value);
         let colored_value = colorize_field_value(label, &safe_value);
-        let rendered_value = if show_bars {
+        let with_bar = if show_bars {
             append_progress_bar(label, &safe_value, colored_value)
         } else {
             colored_value
+        };
+        let rendered_value = if show_bars {
+            if let Some(history) = opts.sparklines {
+                append_sparkline(key, line_idx, label, &safe_value, with_bar, history)
+            } else {
+                with_bar
+            }
+        } else {
+            with_bar
         };
         format!(
             "{:>width$}{} {}",
@@ -1837,13 +1940,15 @@ pub fn render_frame(
     };
 
     let mut last_section: Option<&'static str> = None;
-    for_each_selected_key(&selection, |key| {
+    for_each_selected_key(selection, |key| {
         let mut key_lines = Vec::new();
         if key == "colors" {
             emit_colors_lines(&mut key_lines, &theme);
         } else {
+            let mut line_idx = 0usize;
             emit_field_lines(key, info, mode, &mut |label, value| {
-                key_lines.push(format_line(label, value));
+                key_lines.push(format_line(key, line_idx, label, value));
+                line_idx += 1;
             });
         }
         if key_lines.is_empty() {
@@ -2153,6 +2258,28 @@ pub fn render_frame(
         for line in &info_lines {
             writeln!(out, "{line}")?;
         }
+    }
+
+    if let Some(footer_text) = opts.footer {
+        let mut formatted_footer = if opts.footer_paused {
+            if let Some((before, after)) = footer_text.split_once("PAUSED") {
+                format!(
+                    "{}{}{}",
+                    theme.color_separator(before),
+                    theme.color_accent("PAUSED"),
+                    theme.color_separator(after),
+                )
+            } else {
+                theme.color_separator(footer_text)
+            }
+        } else {
+            theme.color_separator(footer_text)
+        };
+        if !use_color {
+            formatted_footer = strip_sgr(&formatted_footer);
+        }
+        writeln!(out)?;
+        writeln!(out, "{formatted_footer}")?;
     }
 
     Ok(RenderedFrame {
@@ -3642,5 +3769,165 @@ mod tests {
         assert!(stripped.contains("── System ──"));
         assert!(stripped.contains("── Memory ──"));
         assert!(!stripped.contains("── Environment ──"));
+    }
+
+    #[test]
+    fn test_render_frame_with_options_sparklines_footer_and_overrides() {
+        use clap::Parser;
+
+        let mut info = crate::json::tests::sample_system_info();
+        info.memory = "8.0 GiB / 32.0 GiB (25.0%)".into();
+        info.cpu_usage = Some("4%".into());
+        info.disks = vec!["/home (btrfs): 180.0 GB free / 200.0 GB (10%)".into()];
+        info.disk_io = vec!["nvme0n1 R: 1.0 MB/s W: 0 B/s".into()];
+        info.net_io = vec!["wlan0 RX: 10.0 KB/s TX: 2.0 KB/s".into()];
+
+        let mut history = crate::watch::WatchHistory::default();
+        history.record_snapshot(&info);
+        // Single snapshot must not render a 1-char sparkline yet.
+        let cli_bars = Cli::try_parse_from([
+            "retch",
+            "--no-logo",
+            "--bars",
+            "--fields",
+            "cpu-usage,gpu-usage,memory,disk,disk-io,net-io",
+            "--color=always",
+        ])
+        .unwrap();
+        let cfg_bars = Config::default().merge_with_cli(&cli_bars);
+        let tick1 = render_frame_with_options(
+            &info,
+            &cli_bars,
+            &cfg_bars,
+            &RenderOptions {
+                sparklines: Some(&history),
+                ..Default::default()
+            },
+        )
+        .unwrap();
+        let tick1_plain = strip_sgr(&String::from_utf8(tick1.bytes).unwrap());
+        for line in tick1_plain.lines() {
+            assert!(
+                !line
+                    .trim_end()
+                    .ends_with(|c: char| ('▁'..='█').contains(&c)),
+                "single snapshot should not emit trailing sparkline: {line:?}"
+            );
+        }
+
+        // Second snapshot enables sparklines on percentage and I/O lines.
+        let mut info2 = info.clone();
+        info2.cpu_usage = Some("84%".into());
+        info2.gpu_usage = vec!["72% (VRAM: 4.0 / 8.0 GiB, 50%)".into()];
+        info2.memory = "16.0 GiB / 32.0 GiB (50.0%)".into();
+        info2.disks = vec![
+            "/ (btrfs): 40.0 GB free / 100.0 GB (60%)".into(),
+            "/home (btrfs): 40.0 GB free / 200.0 GB (80%)".into(),
+        ];
+        info2.disk_io = vec!["nvme0n1 R: 4.0 MB/s W: 0 B/s".into()];
+        info2.net_io = vec!["wlan0 RX: 40.0 KB/s TX: 0 B/s".into()];
+        history.record_snapshot(&info2);
+
+        let override_sel = fields::FieldSelection {
+            fields: vec![
+                "cpu-usage".into(),
+                "gpu-usage".into(),
+                "memory".into(),
+                "disk".into(),
+                "disk-io".into(),
+                "net-io".into(),
+            ],
+            custom_order: true,
+        };
+        let footer = "watch 2s · telemetry · PAUSED · [p]resume [r]efresh [m]ode [q]uit";
+        let frame_colored = render_frame_with_options(
+            &info2,
+            &cli_bars,
+            &cfg_bars,
+            &RenderOptions {
+                mode_override: Some(Mode::Long),
+                selection_override: Some(&override_sel),
+                sparklines: Some(&history),
+                footer: Some(footer),
+                footer_paused: true,
+            },
+        )
+        .unwrap();
+        let colored_str = String::from_utf8(frame_colored.bytes).unwrap();
+        assert!(colored_str.contains('\x1b'));
+        let stripped = strip_sgr(&colored_str);
+        assert!(stripped.contains("84% [████████░░] ▁▇"), "got:\n{stripped}");
+        assert!(
+            stripped.contains("72% (VRAM: 4.0 / 8.0 GiB, 50%) [███████░░░] ▃▆"),
+            "got:\n{stripped}"
+        );
+        assert!(
+            stripped.contains("16.0 GiB / 32.0 GiB (50.0%) [█████░░░░░] ▃▅"),
+            "got:\n{stripped}"
+        );
+        assert!(
+            stripped.contains("/ (btrfs): 40.0 GB free / 100.0 GB (60%) [██████░░░░]\n"),
+            "single-sample mount should not gain another mount's sparkline:\n{stripped}"
+        );
+        assert!(
+            stripped.contains("/home (btrfs): 40.0 GB free / 200.0 GB (80%) [████████░░] ▂▇"),
+            "got:\n{stripped}"
+        );
+        assert!(
+            stripped.contains("nvme0n1 R: 4.0 MB/s W: 0 B/s ▃█"),
+            "got:\n{stripped}"
+        );
+        assert!(
+            stripped.contains("wlan0 RX: 40.0 KB/s TX: 0 B/s ▃█"),
+            "got:\n{stripped}"
+        );
+        assert!(stripped.contains(footer));
+
+        // Plain `--color=never` strips all SGR codes cleanly and keeps sparklines/footer.
+        let cli_plain = Cli::try_parse_from([
+            "retch",
+            "--no-logo",
+            "--bars",
+            "--fields",
+            "cpu-usage,disk-io",
+            "--color=never",
+        ])
+        .unwrap();
+        let cfg_plain = Config::default().merge_with_cli(&cli_plain);
+        let frame_plain = render_frame_with_options(
+            &info2,
+            &cli_plain,
+            &cfg_plain,
+            &RenderOptions {
+                sparklines: Some(&history),
+                footer: Some(footer),
+                footer_paused: true,
+                ..Default::default()
+            },
+        )
+        .unwrap();
+        let plain_str = String::from_utf8(frame_plain.bytes).unwrap();
+        assert!(!plain_str.contains('\x1b'));
+        assert!(plain_str.contains("▁▇"));
+        assert!(plain_str.contains("▃█"));
+        assert!(plain_str.contains(footer));
+
+        // Without `--bars`, sparklines are omitted even when `history` is populated.
+        let cli_no_bars =
+            Cli::try_parse_from(["retch", "--no-logo", "--fields", "cpu-usage,disk-io"]).unwrap();
+        let cfg_no_bars = Config::default().merge_with_cli(&cli_no_bars);
+        let frame_no_bars = render_frame_with_options(
+            &info2,
+            &cli_no_bars,
+            &cfg_no_bars,
+            &RenderOptions {
+                sparklines: Some(&history),
+                ..Default::default()
+            },
+        )
+        .unwrap();
+        let no_bars_str = String::from_utf8(frame_no_bars.bytes).unwrap();
+        assert!(!no_bars_str.contains("▁▇"));
+        assert!(!no_bars_str.contains("▃█"));
     }
 }

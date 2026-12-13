@@ -84,7 +84,7 @@ Licensed **GPL-3.0-or-later**.
   - 16 built-in themes (`neutral`, `dark`, `light`, Catppuccin Latte/Frappé/Macchiato/Mocha, Solarized Light/Dark, Nord, Dracula, Gruvbox Dark/Light, Tokyo Night, Rosé Pine, Everforest) plus automatic dark/light preference detection (`--theme auto`).
   - Full hex code (`#RRGGBB`) color support for custom theme creation.
   - **Alternate output & streaming**: `--json` (pretty JSON), `--format jsonl` (compact single-line JSON / NDJSON), `--markdown` / `--format markdown` (sanitized GFM bug-report tables), and `--sections` (group fields under themed section headers). Unknown CLI field flags and `config.toml` keys emit non-fatal stderr *"did you mean …?"* suggestions instead of failing silently.
-  - **Synchronized `--watch` updates**: Defaults bare `--watch` to a curated 17-field live telemetry set (`host`, `os`, `uptime`, `datetime`, `cpu-usage`, `cpu-freq`, `gpu-usage`, `battery`, `power-profile`, `memory`, `swap`, `procs`, `load`, `top`, `disk-io`, `temp`, `net-io`), caches static hardware and network fields (`weather`, `public-ip`) across ticks, buffers full frames before drawing with DEC Mode 2026 synchronized updates (flicker-free in text, Markdown, and Kitty/iTerm2/Sixel terminals), quits cleanly on `q`/`Q` or `Ctrl+C`, and streams compact NDJSON lines when paired with `--json` or `--format jsonl`.
+  - **Synchronized `--watch` updates**: Defaults bare `--watch` to a curated 17-field live telemetry set (`host`, `os`, `uptime`, `datetime`, `cpu-usage`, `cpu-freq`, `gpu-usage`, `battery`, `power-profile`, `memory`, `swap`, `procs`, `load`, `top`, `disk-io`, `temp`, `net-io`), caches static hardware and network fields (`weather`, `public-ip`) while carrying CPU, `top`, `disk-io`, and `net-io` counter baselines across ticks for near-instant refreshes and full-interval averages, buffers full frames before drawing with DEC Mode 2026 synchronized updates (flicker-free in text, Markdown, and Kitty/iTerm2/Sixel terminals), supports interactive `p` (pause/resume), `r` (full refresh), `m` (cycle mode), and `q`/`Q`/`Ctrl+C` (quit) controls alongside rolling `--bars` sparklines, and streams compact NDJSON lines when paired with `--json` or `--format jsonl`.
 - **Configuration Engine**: Merge logic integrates CLI parameters and TOML configuration files seamlessly.
 
 ## Installation
@@ -250,11 +250,11 @@ retch --markdown          # sanitized GitHub-Flavored Markdown table (bug report
 retch --sections          # group fields under themed section headings
 retch --long --offline    # skip network probes (public-ip, weather)
 retch --long --private    # redact/omit host, user, IPs, SSID, domains, and weather location
-retch --watch             # live telemetry view every 2s (minimum 0.5s; q or Ctrl+C quits)
-retch --watch 2 --short   # live refresh with explicit --short fields (q or Ctrl+C quits)
+retch --watch             # live telemetry view every 2s (min 0.5s; p/r/m/q keys)
+retch --watch 2 --short   # live refresh with explicit --short fields (p/r/m/q keys)
 ```
 
-Combine any mode or `--sections` with `--fields` (displaying only those fields, in that order) or `--exclude-fields` while keeping that mode's detail level (for example `retch --long --fields temp,disk,net` or `retch --long --exclude-fields public-ip,dns`), pass `--markdown --private --sections` when pasting redacted system diagnostics into issue trackers, pass `--bars` for percentage progress bars on `memory`, `swap`, `disk`, `battery`, `cpu-usage`, and `gpu-usage`, and pass `--temp-unit fahrenheit` (or `celsius`) for hardware sensor readings. Typos in `--fields`, `--exclude-fields`, or `config.toml` keys emit helpful *"did you mean …?"* suggestions on stderr without aborting. Run `retch --list-fields` to list all supported field keys and their default modes.
+Combine any mode or `--sections` with `--fields` (displaying only those fields, in that order) or `--exclude-fields` while keeping that mode's detail level (for example `retch --long --fields temp,disk,net` or `retch --long --exclude-fields public-ip,dns`), pass `--markdown --private --sections` when pasting redacted system diagnostics into issue trackers, pass `--bars` for percentage progress bars on `memory`, `swap`, `disk`, `battery`, `cpu-usage`, and `gpu-usage` (plus rolling history sparklines in `--watch`), and pass `--temp-unit fahrenheit` (or `celsius`) for hardware sensor readings. Typos in `--fields`, `--exclude-fields`, or `config.toml` keys emit helpful *"did you mean …?"* suggestions on stderr without aborting. Run `retch --list-fields` to list all supported field keys and their default modes.
 
 Force the ASCII logo (even where graphical logos are supported):
 
@@ -413,7 +413,7 @@ logo = "pop"
 # Logo placement relative to system information: "right" (default), "left", or "top" (CLI: --logo-position)
 # logo_position = "right"
 
-# Show inline percentage progress bars on memory, swap, disk, battery, cpu-usage, and gpu-usage (CLI: --bars)
+# Show inline percentage progress bars on memory, swap, disk, battery, cpu-usage, and gpu-usage, plus rolling sparklines in --watch (CLI: --bars)
 # show_bars = false
 
 # Default output mode ("short", "standard"/"default", "long", or "full")

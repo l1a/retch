@@ -31,7 +31,7 @@ retch - a fast, feature-rich system information fetcher
 :   Force Chafa symbols output, disabling high-res graphical protocols (Kitty, Sixel, iTerm2).
 
 **--bars**
-:   Show inline percentage progress bars on `memory`, `swap`, `disk`, `battery`, `cpu-usage`, and `gpu-usage`.
+:   Show inline percentage progress bars on `memory`, `swap`, `disk`, `battery`, `cpu-usage`, and `gpu-usage` (and rolling 8-sample Unicode history sparklines on percentage fields, `disk-io`, and `net-io` when combined with `--watch`).
 
 **--no-logo**
 :   Disable the logo entirely.
@@ -106,7 +106,7 @@ retch - a fast, feature-rich system information fetcher
 :   Omit `public-ip`, `domain`, `domain-search`, and `dns`, and mask `host`, `user`, local interface IPs in `net`, Wi-Fi SSID in `wifi`, location in `weather`, and home usernames in `wallpaper` paths across terminal and JSON output.
 
 **-w, --watch** [*SECS*]
-:   Continuously refresh output every *SECS* seconds (default: `2`, minimum: `0.5`). When invoked without an explicit mode or field list (`--fields`, `--short`/`--long`/`--full`/`--mode`, `config.fields`, or `config.mode`), defaults to a curated 17-field live telemetry set (`host`, `os`, `uptime`, `datetime`, `cpu-usage`, `cpu-freq`, `gpu-usage`, `battery`, `power-profile`, `memory`, `swap`, `procs`, `load`, `top`, `disk-io`, `temp`, `net-io`), while still honoring `--exclude-fields` and `config.exclude_fields`. Caches static hardware and network fields (`weather`, `public-ip`) across ticks while refreshing live metrics. When stdout is a TTY in text or Markdown mode, enters the alternate terminal screen, renders each complete frame before touching the terminal, wraps updates in DEC Mode 2026 synchronized output, and exits cleanly on `q`/`Q` (when stdin is an interactive terminal), `Ctrl+C`, or `SIGTERM`, restoring cursor, screen, and input state. With `--json` or `--format jsonl`, streams one compact NDJSON line per tick without alternate-screen switching.
+:   Continuously refresh output every *SECS* seconds (default: `2`, minimum: `0.5`). When invoked without an explicit mode or field list (`--fields`, `--short`/`--long`/`--full`/`--mode`, `config.fields`, or `config.mode`), defaults to a curated 17-field live telemetry set (`host`, `os`, `uptime`, `datetime`, `cpu-usage`, `cpu-freq`, `gpu-usage`, `battery`, `power-profile`, `memory`, `swap`, `procs`, `load`, `top`, `disk-io`, `temp`, `net-io`), while still honoring `--exclude-fields` and `config.exclude_fields`. Caches static hardware and network fields (`weather`, `public-ip`) across ticks and carries CPU, process (`top`), disk-I/O, and network-I/O counter baselines from tick to tick for full-interval averages without repeated baseline waits. When stdout is a TTY in text mode, enters the alternate terminal screen, wraps updates in DEC Mode 2026 synchronized output, displays a status footer, and handles interactive keys on stdin: `p` (pause/resume), `r` (force full refresh), `m` (cycle display mode), and `q`/`Q`/`Ctrl+C` (quit), restoring cursor, screen, and input state on exit. In Markdown TTY mode, uses synchronized alternate-screen updates with `q`/`Q`/`Ctrl+C` exit. With `--json` or `--format jsonl`, streams one compact NDJSON line per tick without alternate-screen switching.
 
 **--temp-unit** *UNIT*
 :   Unit for hardware sensor temperatures: `celsius` (`c`, default) or `fahrenheit` (`f`). Overrides `temp_unit` in *config.toml*.
@@ -157,7 +157,7 @@ default path with:
 - **logo**: Distro name/ID to force override logo detection. For a picture of your own, set **logo_path** below or put a *logo.png* in the same folder as *config.toml* (replaces the distro logo in Kitty, iTerm2, Sixel and Chafa output).
 - **logo_path**: Path to a custom logo file (PNG/image or ASCII `.txt`/`.asc`/`.ansi`). Supports leading `~/` and resolves relative paths against the defining config file's directory; overrides **logo** and detected distro, and is overridden by `--logo-path`.
 - **logo_position**: Logo placement relative to system information: `"right"` (default), `"left"`, or `"top"`. Overridden by `--logo-position`.
-- **show_bars**: Boolean: show inline percentage progress bars on `memory`, `swap`, `disk`, `battery`, `cpu-usage`, and `gpu-usage` (`false` by default). Overridden on by `--bars`.
+- **show_bars**: Boolean: show inline percentage progress bars on `memory`, `swap`, `disk`, `battery`, `cpu-usage`, and `gpu-usage`, plus rolling sparklines in `--watch` (`false` by default). Overridden on by `--bars`.
 - **weather_location**: Location for weather lookup. Accepts a city name (`"London"`, `"Thousand Oaks, CA"`), US ZIP code (`"10001"`), airport code (`"SFO"`), lat/lon coordinates (`"48.8566,2.3522"`) or a landmark (`"~Eiffel Tower"`), and is shown as written. If unset, wttr.in locates you from your outbound IP and the location is shown as city and state (US) or city and country.
 - **weather_unit**: Temperature unit for the `weather` field. Accepts `"fahrenheit"` (default) or `"celsius"`. Can also be set via `--weather-unit` on the CLI.
 - **offline**: Boolean: skip network probes (`public-ip`, `weather`) by default (`false`). Overridden on by `--offline`.

@@ -10,8 +10,9 @@ use clap_complete::generate;
 use retch_cli::cli::{resolve_output_format, Cli, CompletionShell, OutputFormat};
 use retch_cli::config::Config;
 use retch_cli::display;
-use retch_cli::fetch::{CollectOptions, SystemInfo};
+use retch_cli::fetch::{CollectOptions, CollectState, SystemInfo};
 use retch_cli::fields::{self, Mode};
+use retch_cli::watch::{format_watch_footer, run_watch_interactive, WatchEvent, WatchHistory};
 use std::io::Write;
 
 fn main() -> anyhow::Result<()> {
@@ -214,37 +215,157 @@ fn main() -> anyhow::Result<()> {
 
     if let Some(secs) = cli.watch {
         let interval = retch_cli::watch::validate_interval(secs)?;
-        let dynamic_fields = fields::dynamic_fields_subset(&selection.fields);
-        let mut cached_info: Option<SystemInfo> = None;
         let use_alt_screen = !matches!(output_format, OutputFormat::Json | OutputFormat::Jsonl);
+        let interactive_controls = interactive_controls_enabled(
+            output_format,
+            use_alt_screen,
+            std::io::IsTerminal::is_terminal(&std::io::stdout()),
+            std::io::IsTerminal::is_terminal(&std::io::stdin()),
+        );
 
-        retch_cli::watch::run_watch(interval, use_alt_screen, || {
-            match &mut cached_info {
-                None => {
-                    let info = collect_system_info(&cli, &config, mode, selection.fields.clone())?;
-                    cached_info = Some(info);
+        let mut view = WatchViewState::from_startup(&cli, &config, mode, selection);
+        let mut active_mode = view.active_mode();
+        let mut active_selection = view.current_selection(&cli, &config);
+        let mut dynamic_fields = fields::dynamic_fields_subset(&active_selection.fields);
+        let mut cached_info: Option<SystemInfo> = None;
+        let mut collect_state = CollectState::new();
+        let mut history = WatchHistory::default();
+        let mut paused = false;
+
+        run_watch_interactive(interval, use_alt_screen, interactive_controls, |event| {
+            let refresh_cached = |cached: &mut Option<SystemInfo>,
+                                  state: &mut CollectState,
+                                  hist: &mut WatchHistory,
+                                  mode: Mode,
+                                  sel: &fields::FieldSelection,
+                                  dyn_fields: &[String]|
+             -> anyhow::Result<()> {
+                match cached {
+                    None => {
+                        let info = collect_system_info_with_state(
+                            &cli,
+                            &config,
+                            mode,
+                            sel.fields.clone(),
+                            state,
+                        )?;
+                        *cached = Some(info);
+                    }
+                    Some(base) => {
+                        if !dyn_fields.is_empty() {
+                            let fresh = collect_system_info_with_state(
+                                &cli,
+                                &config,
+                                mode,
+                                dyn_fields.to_vec(),
+                                state,
+                            )?;
+                            fields::merge_dynamic_fields(base, fresh, dyn_fields);
+                        }
+                    }
                 }
-                Some(base) => {
-                    if !dynamic_fields.is_empty() {
-                        let fresh =
-                            collect_system_info(&cli, &config, mode, dynamic_fields.clone())?;
-                        fields::merge_dynamic_fields(base, fresh, &dynamic_fields);
+                if let Some(base) = cached.as_ref() {
+                    hist.record_snapshot(base);
+                }
+                Ok(())
+            };
+
+            match event {
+                WatchEvent::Tick => {
+                    refresh_cached(
+                        &mut cached_info,
+                        &mut collect_state,
+                        &mut history,
+                        active_mode,
+                        &active_selection,
+                        &dynamic_fields,
+                    )?;
+                }
+                WatchEvent::ForceRefresh => {
+                    cached_info = None;
+                    collect_state.clear();
+                    refresh_cached(
+                        &mut cached_info,
+                        &mut collect_state,
+                        &mut history,
+                        active_mode,
+                        &active_selection,
+                        &dynamic_fields,
+                    )?;
+                }
+                WatchEvent::PauseChanged(now_paused) => {
+                    paused = now_paused;
+                    if !paused {
+                        collect_state.clear();
+                        refresh_cached(
+                            &mut cached_info,
+                            &mut collect_state,
+                            &mut history,
+                            active_mode,
+                            &active_selection,
+                            &dynamic_fields,
+                        )?;
+                    }
+                }
+                WatchEvent::CycleMode => {
+                    view.cycle();
+                    active_mode = view.active_mode();
+                    active_selection = view.current_selection(&cli, &config);
+                    dynamic_fields = fields::dynamic_fields_subset(&active_selection.fields);
+                    // Discard cross-pause baselines so cycling modes while paused does not
+                    // average CPU, top, or I/O counters across the frozen interval.
+                    if paused {
+                        collect_state.clear();
+                    }
+                    cached_info = None;
+                    refresh_cached(
+                        &mut cached_info,
+                        &mut collect_state,
+                        &mut history,
+                        active_mode,
+                        &active_selection,
+                        &dynamic_fields,
+                    )?;
+                }
+                WatchEvent::Redraw => {
+                    if !paused || cached_info.is_none() {
+                        collect_state.clear();
+                        refresh_cached(
+                            &mut cached_info,
+                            &mut collect_state,
+                            &mut history,
+                            active_mode,
+                            &active_selection,
+                            &dynamic_fields,
+                        )?;
                     }
                 }
             }
+
             let base = cached_info
                 .as_ref()
-                .expect("cached_info initialized on every watch tick");
-            render_output_frame(
+                .expect("cached_info initialized on every watch event");
+            let footer_str =
+                interactive_controls.then(|| format_watch_footer(interval, view.label(), paused));
+            let render_opts = display::RenderOptions {
+                mode_override: Some(active_mode),
+                selection_override: Some(&active_selection),
+                sparklines: (output_format == OutputFormat::Text).then_some(&history),
+                footer: footer_str.as_deref(),
+                footer_paused: paused,
+            };
+            let frame = render_output_frame(
                 base,
                 &cli,
                 &config,
-                mode,
-                &selection,
+                active_mode,
+                &active_selection,
                 output_format,
                 sections,
                 true,
-            )
+                &render_opts,
+            )?;
+            Ok(Some(frame))
         })?;
         return Ok(());
     }
@@ -259,6 +380,7 @@ fn main() -> anyhow::Result<()> {
         output_format,
         sections,
         false,
+        &display::RenderOptions::default(),
     )?;
     let mut stdout = std::io::stdout().lock();
     stdout.write_all(&bytes)?;
@@ -284,13 +406,13 @@ fn format_external_logo_paths(entry: &retch_cli::logo::ExternalLogoEntry) -> Str
     parts.join(", ")
 }
 
-fn collect_system_info(
+fn build_collect_options(
     cli: &Cli,
     config: &Config,
     mode: Mode,
     fields_override: Vec<String>,
-) -> anyhow::Result<SystemInfo> {
-    SystemInfo::collect(CollectOptions {
+) -> CollectOptions {
+    CollectOptions {
         long: mode >= Mode::Long,
         full: mode == Mode::Full,
         fields: Some(fields_override),
@@ -305,7 +427,115 @@ fn collect_system_info(
         offline: config.offline.unwrap_or(false),
         private: config.private.unwrap_or(false),
         temp_unit: config.temp_unit.unwrap_or_default(),
-    })
+    }
+}
+
+fn collect_system_info(
+    cli: &Cli,
+    config: &Config,
+    mode: Mode,
+    fields_override: Vec<String>,
+) -> anyhow::Result<SystemInfo> {
+    SystemInfo::collect(build_collect_options(cli, config, mode, fields_override))
+}
+
+fn collect_system_info_with_state(
+    cli: &Cli,
+    config: &Config,
+    mode: Mode,
+    fields_override: Vec<String>,
+    state: &mut CollectState,
+) -> anyhow::Result<SystemInfo> {
+    SystemInfo::collect_with_state(
+        build_collect_options(cli, config, mode, fields_override),
+        state,
+    )
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum WatchBaseKind {
+    Telemetry,
+    Custom,
+    ModesOnly,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum WatchActive {
+    Telemetry,
+    Custom,
+    Mode(Mode),
+}
+
+#[derive(Debug, Clone)]
+struct WatchViewState {
+    base: WatchBaseKind,
+    active: WatchActive,
+    initial_mode: Mode,
+    initial_selection: fields::FieldSelection,
+}
+
+impl WatchViewState {
+    fn from_startup(
+        cli: &Cli,
+        config: &Config,
+        initial_mode: Mode,
+        initial_selection: fields::FieldSelection,
+    ) -> Self {
+        let has_cli_fields = cli.parsed_fields().is_some();
+        let has_cli_mode = cli.full || cli.long || cli.short || cli.mode.is_some();
+        let has_cfg_fields = config.fields.as_deref().is_some_and(|f| !f.is_empty());
+        let has_cfg_mode = config.mode.is_some();
+
+        let (base, active) = if has_cli_fields || (!has_cli_mode && has_cfg_fields) {
+            (WatchBaseKind::Custom, WatchActive::Custom)
+        } else if !has_cli_mode && !has_cfg_mode && cli.watch.is_some() {
+            (WatchBaseKind::Telemetry, WatchActive::Telemetry)
+        } else {
+            (WatchBaseKind::ModesOnly, WatchActive::Mode(initial_mode))
+        };
+        Self {
+            base,
+            active,
+            initial_mode,
+            initial_selection,
+        }
+    }
+
+    fn cycle(&mut self) {
+        self.active = match self.active {
+            WatchActive::Telemetry | WatchActive::Custom => WatchActive::Mode(Mode::Short),
+            WatchActive::Mode(Mode::Short) => WatchActive::Mode(Mode::Standard),
+            WatchActive::Mode(Mode::Standard) => WatchActive::Mode(Mode::Long),
+            WatchActive::Mode(Mode::Long) => WatchActive::Mode(Mode::Full),
+            WatchActive::Mode(Mode::Full) => match self.base {
+                WatchBaseKind::Telemetry => WatchActive::Telemetry,
+                WatchBaseKind::Custom => WatchActive::Custom,
+                WatchBaseKind::ModesOnly => WatchActive::Mode(Mode::Short),
+            },
+        };
+    }
+
+    fn active_mode(&self) -> Mode {
+        match self.active {
+            WatchActive::Telemetry | WatchActive::Custom => self.initial_mode,
+            WatchActive::Mode(m) => m,
+        }
+    }
+
+    fn current_selection(&self, cli: &Cli, config: &Config) -> fields::FieldSelection {
+        match self.active {
+            WatchActive::Telemetry | WatchActive::Custom => self.initial_selection.clone(),
+            WatchActive::Mode(m) => fields::field_selection_for_mode(m, cli, config),
+        }
+    }
+
+    fn label(&self) -> &'static str {
+        match self.active {
+            WatchActive::Telemetry => "telemetry",
+            WatchActive::Custom => "custom",
+            WatchActive::Mode(m) => m.as_str(),
+        }
+    }
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -318,6 +548,7 @@ fn render_output_frame(
     output_format: OutputFormat,
     sections: bool,
     is_watch: bool,
+    render_opts: &display::RenderOptions<'_>,
 ) -> anyhow::Result<(Vec<u8>, bool, bool)> {
     let mut rendered = info.clone();
     if config.private.unwrap_or(false) {
@@ -326,7 +557,7 @@ fn render_output_frame(
 
     match output_format {
         OutputFormat::Text => {
-            let frame = display::render_frame(&rendered, cli, config)?;
+            let frame = display::render_frame_with_options(&rendered, cli, config, render_opts)?;
             Ok((frame.bytes, frame.is_graphical, frame.is_kitty))
         }
         OutputFormat::Json if !is_watch => {
@@ -411,7 +642,7 @@ fn default_config_content() -> String {
 # Logo placement relative to system information: "right" (default), "left", or "top" (CLI: --logo-position)
 # logo_position = "right"
 
-# Show inline percentage progress bars on memory, swap, disk, battery, cpu-usage, and gpu-usage (CLI: --bars)
+# Show inline percentage progress bars on memory, swap, disk, battery, cpu-usage, and gpu-usage, plus rolling sparklines in --watch (CLI: --bars)
 # show_bars = false
 
 # Default output mode: "short", "standard" (default), "long", or "full"
@@ -483,4 +714,132 @@ fn merge_default_config() -> anyhow::Result<()> {
         }
     }
     Ok(())
+}
+
+/// Returns `true` when interactive footer hints and `p`/`r`/`m` controls should be active.
+///
+/// Key polling activates only when stdin is a terminal, and visual footer/alt-screen controls apply
+/// only in plain text TTY output.
+fn interactive_controls_enabled(
+    output_format: OutputFormat,
+    use_alt_screen: bool,
+    stdout_is_tty: bool,
+    stdin_is_tty: bool,
+) -> bool {
+    use_alt_screen && stdout_is_tty && stdin_is_tty && output_format == OutputFormat::Text
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn watch_view_state_cycles_telemetry_custom_and_explicit_modes() {
+        // Bare --watch cycles telemetry -> short -> standard -> long -> full -> telemetry.
+        let cli_bare = Cli::try_parse_from(["retch", "--watch"]).unwrap();
+        let cfg = Config::default();
+        let mode = fields::resolve_mode(&cli_bare, &cfg);
+        let sel = fields::resolve_field_selection(&cli_bare, &cfg);
+        let mut view = WatchViewState::from_startup(&cli_bare, &cfg, mode, sel);
+        assert_eq!(view.label(), "telemetry");
+        assert_eq!(
+            view.current_selection(&cli_bare, &cfg).fields,
+            fields::watch_default_fields()
+        );
+        view.cycle();
+        assert_eq!(view.label(), "short");
+        assert_eq!(view.active_mode(), Mode::Short);
+        view.cycle();
+        assert_eq!(view.label(), "standard");
+        view.cycle();
+        assert_eq!(view.label(), "long");
+        view.cycle();
+        assert_eq!(view.label(), "full");
+        view.cycle();
+        assert_eq!(view.label(), "telemetry");
+        assert_eq!(
+            view.current_selection(&cli_bare, &cfg).fields,
+            fields::watch_default_fields()
+        );
+
+        // Custom --fields respects --exclude-fields during mode cycling.
+        let cli_custom = Cli::try_parse_from([
+            "retch",
+            "--watch",
+            "--fields",
+            "os,cpu",
+            "--exclude-fields",
+            "gpu",
+        ])
+        .unwrap();
+        let mode_c = fields::resolve_mode(&cli_custom, &cfg);
+        let sel_c = fields::resolve_field_selection(&cli_custom, &cfg);
+        let mut custom_view = WatchViewState::from_startup(&cli_custom, &cfg, mode_c, sel_c);
+        assert_eq!(custom_view.label(), "custom");
+        custom_view.cycle();
+        assert_eq!(custom_view.label(), "short");
+        assert!(!custom_view
+            .current_selection(&cli_custom, &cfg)
+            .fields
+            .iter()
+            .any(|f| f == "gpu"));
+        for _ in 0..4 {
+            custom_view.cycle();
+        }
+        assert_eq!(custom_view.label(), "custom");
+        assert_eq!(
+            custom_view.current_selection(&cli_custom, &cfg).fields,
+            vec!["os".to_string(), "cpu".to_string()]
+        );
+
+        // Explicit --long cycles long -> full -> short -> standard -> long.
+        let cli_long = Cli::try_parse_from(["retch", "--watch", "--long"]).unwrap();
+        let mode_l = fields::resolve_mode(&cli_long, &cfg);
+        let sel_l = fields::resolve_field_selection(&cli_long, &cfg);
+        let mut mode_view = WatchViewState::from_startup(&cli_long, &cfg, mode_l, sel_l);
+        assert_eq!(mode_view.label(), "long");
+        mode_view.cycle();
+        assert_eq!(mode_view.label(), "full");
+        mode_view.cycle();
+        assert_eq!(mode_view.label(), "short");
+        mode_view.cycle();
+        assert_eq!(mode_view.label(), "standard");
+        mode_view.cycle();
+        assert_eq!(mode_view.label(), "long");
+    }
+
+    #[test]
+    fn interactive_controls_require_both_tty_stdout_and_tty_stdin() {
+        assert!(interactive_controls_enabled(
+            OutputFormat::Text,
+            true,
+            true,
+            true
+        ));
+        // Redirected stdin cannot poll keys, so footer/controls stay disabled.
+        assert!(!interactive_controls_enabled(
+            OutputFormat::Text,
+            true,
+            true,
+            false
+        ));
+        assert!(!interactive_controls_enabled(
+            OutputFormat::Text,
+            true,
+            false,
+            true
+        ));
+        assert!(!interactive_controls_enabled(
+            OutputFormat::Markdown,
+            true,
+            true,
+            true
+        ));
+        assert!(!interactive_controls_enabled(
+            OutputFormat::Json,
+            false,
+            true,
+            true
+        ));
+    }
 }
