@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797122106516,
+  "lastUpdate": 1797122106916,
   "repoUrl": "https://github.com/l1a/retch",
   "entries": {
     "Local - Linux x64 (real hardware)": [
@@ -24307,6 +24307,138 @@ window.BENCHMARK_DATA = {
           {
             "name": "network__parse_proc_net_route",
             "value": 263.13281747553566,
+            "unit": "ns"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "634380+l1a@users.noreply.github.com",
+            "name": "Ken Tobias",
+            "username": "l1a"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "69b41684e84daf3b273fef69f4441ab566ac42ec",
+          "message": "Use select(2) for macOS /dev/tty Kitty probe (#383)\n\nOn macOS/XNU, poll(2) does not support the /dev/tty clone device and\nimmediately returns POLLNVAL even when bytes are buffered. As a result,\nprobe_kitty_graphics_tty() exited before Zellij's reply arrived,\nre-enabled ECHO so `^[_Gi=31;OK^[\\^[[?62;4;52c` and prompt input leaked,\nand fell back from Kitty graphics to Chafa.\n\n- Wait on /dev/tty with select(2) on macOS (checking 0..FD_SETSIZE\n  bounds before modifying termios or sending the terminal query) and\n  fall back to select(2) if poll(2) reports POLLNVAL on other Unixes\n- Add wait_fd_readable_select / wait_fd_readable_poll pipe unit tests in\n  src/logo.rs and an end-to-end Unix PTY regression test in\n  tests/cli_tests.rs\n- Bump retch-cli to 0.31.3, refresh Cargo.lock, regenerate\n  docs/retch.1, and update NOTES.md\n\nAssisted-By: Gemini 4 Neon",
+          "timestamp": "2026-12-12T16:25:50-08:00",
+          "tree_id": "35ed5a3585db299e3ef28d951aa6d456918b517d",
+          "url": "https://github.com/l1a/retch/commit/69b41684e84daf3b273fef69f4441ab566ac42ec"
+        },
+        "date": 1797122106845,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "CLI execution - fastfetch (default)",
+            "value": 2266067.9,
+            "unit": "ns",
+            "extra": "v0.31.3"
+          },
+          {
+            "name": "CLI execution - fastfetch (full)",
+            "value": 253645081.6,
+            "unit": "ns",
+            "extra": "v0.31.3"
+          },
+          {
+            "name": "CLI execution - fastfetch (long)",
+            "value": 252913306.80000007,
+            "unit": "ns",
+            "extra": "v0.31.3"
+          },
+          {
+            "name": "CLI execution - fastfetch (short)",
+            "value": 1347774.2,
+            "unit": "ns",
+            "extra": "v0.31.3"
+          },
+          {
+            "name": "CLI execution - retch",
+            "value": 3341034.1,
+            "unit": "ns",
+            "extra": "v0.31.3"
+          },
+          {
+            "name": "CLI execution - retch --full",
+            "value": 211966363.60000005,
+            "unit": "ns",
+            "extra": "v0.31.3"
+          },
+          {
+            "name": "CLI execution - retch --long",
+            "value": 211834050.40000004,
+            "unit": "ns",
+            "extra": "v0.31.3"
+          },
+          {
+            "name": "CLI execution - retch --short",
+            "value": 2050167.6,
+            "unit": "ns",
+            "extra": "v0.31.3"
+          },
+          {
+            "name": "SystemInfo__collect",
+            "value": 301989467.325,
+            "unit": "ns"
+          },
+          {
+            "name": "audio__parse_asound_cards",
+            "value": 995.9422334870535,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_monitor_name_from_edid",
+            "value": 124.88750775862813,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_refresh_rate_from_edid",
+            "value": 2.9477343400785494,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_serial_number_from_edid",
+            "value": 67.99627629624202,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_xrandr_displays",
+            "value": 8930.04881356852,
+            "unit": "ns"
+          },
+          {
+            "name": "fetch__detect_cpu_cache",
+            "value": 374063.6093282071,
+            "unit": "ns"
+          },
+          {
+            "name": "fetch__detect_cpu_freq_range",
+            "value": 5741.494989151543,
+            "unit": "ns"
+          },
+          {
+            "name": "fetch__format_cpu_cores",
+            "value": 4174.238081905248,
+            "unit": "ns"
+          },
+          {
+            "name": "gpu__detect_gpus",
+            "value": 56571.62675576973,
+            "unit": "ns"
+          },
+          {
+            "name": "network__parse_iw_link_output",
+            "value": 397.03307655421884,
+            "unit": "ns"
+          },
+          {
+            "name": "network__parse_proc_net_route",
+            "value": 232.3637479816735,
             "unit": "ns"
           }
         ]
