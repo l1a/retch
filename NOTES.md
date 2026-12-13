@@ -44,9 +44,9 @@ crates/sysinfo/                 ← retch-sysinfo crate (no clap dependency)
 
 ---
 
-## Current State (v0.31.2)
+## Current State (v0.31.3)
 
-`main` carries **`retch-cli` 0.31.2** / **`retch-sysinfo` 0.1.122** (newest released tag `v0.31.0`).
+`main` carries **`retch-cli` 0.31.3** / **`retch-sysinfo` 0.1.122** (newest released tag `v0.31.2`).
 
 Key enduring behaviours and architecture (see `git log` for per-release history):
 - **Cross-platform parity & native fast paths:** Fastfetch feature gap (§6) is closed across Linux, macOS, and Windows (aside from deliberate exclusions in §6a/§6c). Linux reads `/run/udev/data/+dmi:id` (`phys-mem`), `/run/udev/data/+pci:<slot>` (`gpu`), `/sys/bus/hdaudio` (`audio`), `/proc` directly (`proc_tree.rs`), unprivileged `/proc/self/mountinfo` + `dm/uuid` + `slaves/*` (LUKS/dm-crypt in `security`), DRM sysfs / runtime-suspend-safe NVML (`gpu-usage`), ACPI `platform_profile` (`power-profile`), and `EGL_PLATFORM_SURFACELESS_MESA` (`opengl`). macOS reads IOKit/CoreGraphics/CoreAudio/CoreWLAN/ObjC directly without `system_profiler`/`diskutil` on Apple Silicon (including `NSProcessInfo.isLowPowerModeEnabled` and `IOAccelerator` `PerformanceStatistics`) and queries `libproc` (`proc_listallpids`, `PROC_PIDTBSDINFO`, `PROC_PIDTASKALLINFO`, `proc_pidpath`) directly for `procs`/`shell`/`terminal`/`wm`/`top` without `sysinfo`'s `KERN_PROCARGS2` process scans. Windows reads `GetIfTable2` + `GetUnicastIpAddressTable`, SetupAPI (`keyboard`/`mouse`), `\\.\LCD`, `Tbsi_GetDeviceInfo`, SMBIOS Type 4 (`cpu-freq`), `RelationCache`, dynamic `nvml.dll` (`gpu-usage`), `PowerGetActiveScheme`/overlay (`power-profile`), and Win32 Job Objects (`own_cpu_time`). `SystemInfo` derives `Clone` so `--watch` can cache an unredacted base across ticks.
@@ -138,6 +138,7 @@ Diffing `sudo retch --full` against plain `retch --full` is apples-to-oranges (`
 - **Volumes & Caskroom:** Avoid `kCFURLVolumeAvailableCapacityForImportantUsageKey` (~9 ms/mount); use `statfs` `f_bavail` + CF `IsBrowsable`/`IsLocal` (`/System/Volumes/Data` has `MNT_DONTBROWSE`). Skip `.metadata`/`.DS_Store` dotfiles in `/opt/homebrew/Caskroom`.
 - **Apple Silicon Cache Topology:** Top-level `hw.l*cachesize` reports Efficiency cores only -> iterate `hw.perflevel0..hw.nperflevels-1`, handling both 4-byte `CTLTYPE_INT` and 8-byte `CTLTYPE_QUAD` sysctl sizes.
 - **Process Enumeration (`libproc` vs `sysinfo`):** `sysinfo`'s macOS process refresh invokes `sysctl(KERN_PROCARGS2)` (twice!) plus `proc_pidpath` for every PID even when `cmd`/`exe`/`environ` are disabled (~12–16 ms per scan). Query `proc_listallpids` + `PROC_PIDTBSDINFO` / `PROC_PIDTASKALLINFO` directly via `macos_ffi` for `procs`/`shell`/`terminal`/`wm`/`top`, calling `proc_pidpath` only on ancestor PIDs and the top N winners (~1.3 ms).
+- **`/dev/tty` `poll(2)` returns `POLLNVAL`:** On macOS/XNU, `poll(2)` does not support the `/dev/tty` clone device and returns `POLLNVAL` immediately even when bytes are buffered. Wait on `/dev/tty` with `select(2)` (checking `fd < FD_SETSIZE` before writing any terminal query) and fall back to `select(2)` on `POLLNVAL` on other Unixes.
 
 **Linux**
 - **`/proc/diskstats`:** Counts 512-byte sectors regardless of `hw_sector_size`.

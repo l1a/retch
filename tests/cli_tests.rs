@@ -1662,3 +1662,243 @@ fn test_cli_xdg_logo_discovery_and_overrides() {
         "traversal --logo must fall back to Tux: {trav_out:?}"
     );
 }
+
+#[cfg(all(unix, feature = "graphics"))]
+#[test]
+fn test_zellij_kitty_probe_consumes_reply_in_pty() {
+    use std::ffi::CStr;
+    use std::os::fd::{AsRawFd, FromRawFd, OwnedFd};
+    use std::os::unix::process::CommandExt;
+    use std::process::{Command, Stdio};
+    use std::time::{Duration, Instant};
+
+    struct TempFileGuard(std::path::PathBuf);
+    impl Drop for TempFileGuard {
+        fn drop(&mut self) {
+            let _ = fs::remove_file(&self.0);
+        }
+    }
+
+    #[allow(clippy::unnecessary_cast)]
+    const MAX_SELECT_FD: libc::c_int = libc::FD_SETSIZE as libc::c_int;
+
+    fn run_in_pty(config_path: &std::path::Path, mock_reply: &[u8]) -> (Vec<u8>, bool, i32) {
+        // SAFETY: `posix_openpt` takes valid open flags and returns a new PTY master fd or -1.
+        let master_raw = unsafe { libc::posix_openpt(libc::O_RDWR | libc::O_NOCTTY) };
+        assert!(master_raw >= 0, "posix_openpt failed");
+        // SAFETY: `master_raw` is a newly opened, uniquely owned file descriptor.
+        let master = unsafe { OwnedFd::from_raw_fd(master_raw) };
+
+        // SAFETY: `master` is a valid PTY master descriptor.
+        assert_eq!(unsafe { libc::grantpt(master.as_raw_fd()) }, 0);
+        // SAFETY: `master` is a valid PTY master descriptor.
+        assert_eq!(unsafe { libc::unlockpt(master.as_raw_fd()) }, 0);
+
+        // SAFETY: `ptsname` returns a pointer to a static buffer for valid `master` fd; we copy it
+        // immediately and run subcases sequentially with no concurrent `ptsname` callers.
+        let slave_path = unsafe {
+            let ptr = libc::ptsname(master.as_raw_fd());
+            assert!(!ptr.is_null(), "ptsname returned null");
+            CStr::from_ptr(ptr).to_owned()
+        };
+
+        // SAFETY: `slave_path` is a valid NUL-terminated slave PTY path.
+        let slave_raw = unsafe { libc::open(slave_path.as_ptr(), libc::O_RDWR | libc::O_NOCTTY) };
+        assert!(slave_raw >= 0, "open(slave) failed");
+        // SAFETY: `slave_raw` is a newly opened, uniquely owned file descriptor.
+        let slave = unsafe { OwnedFd::from_raw_fd(slave_raw) };
+
+        let ws = libc::winsize {
+            ws_row: 30,
+            ws_col: 120,
+            ws_xpixel: 0,
+            ws_ypixel: 0,
+        };
+        // SAFETY: `master` is an open PTY master descriptor and `ws` is a valid initialized struct.
+        assert_eq!(
+            unsafe { libc::ioctl(master.as_raw_fd(), libc::TIOCSWINSZ, &ws) },
+            0
+        );
+
+        let stdin_fd = slave.try_clone().expect("clone slave stdin");
+        let stdout_fd = slave.try_clone().expect("clone slave stdout");
+        let stderr_fd = slave.try_clone().expect("clone slave stderr");
+
+        let mut cmd = Command::new(env!("CARGO_BIN_EXE_retch"));
+        cmd.args(["--short", "--fields", "host", "--logo", "macos", "--config"])
+            .arg(config_path)
+            .env("TERM", "xterm-256color")
+            .env("ZELLIJ", "0")
+            .env("ZELLIJ_SESSION_NAME", "test")
+            .env("ZELLIJ_PANE_ID", "0")
+            .env_remove("TERM_PROGRAM")
+            .env_remove("TERMINAL_EMULATOR")
+            .env_remove("ZELLIJ_DESKTOP_TERMINAL")
+            .env_remove("NO_COLOR")
+            .stdin(Stdio::from(stdin_fd))
+            .stdout(Stdio::from(stdout_fd))
+            .stderr(Stdio::from(stderr_fd));
+
+        // SAFETY: `setsid` and `ioctl(TIOCSCTTY)` are async-signal-safe and attach the child's
+        // duplicated slave PTY (`STDIN_FILENO`) as its controlling terminal before `exec`.
+        unsafe {
+            cmd.pre_exec(|| {
+                if libc::setsid() < 0 {
+                    return Err(std::io::Error::last_os_error());
+                }
+                let arg: libc::c_int = 0;
+                #[allow(clippy::unnecessary_cast)]
+                if libc::ioctl(libc::STDIN_FILENO, libc::TIOCSCTTY as _, arg) < 0 {
+                    return Err(std::io::Error::last_os_error());
+                }
+                Ok(())
+            });
+        }
+
+        let mut child = cmd.spawn().expect("spawn retch in PTY");
+        drop(slave);
+
+        let master_fd = master.as_raw_fd();
+        assert!(
+            (0..MAX_SELECT_FD).contains(&master_fd),
+            "master fd {master_fd} out of FD_SETSIZE bounds"
+        );
+
+        let mut output = Vec::new();
+        let mut replied = false;
+        let deadline = Instant::now() + Duration::from_secs(5);
+        let query_prefix = b"\x1b_Ga=q,i=31";
+
+        while Instant::now() < deadline {
+            // SAFETY: `rfds` is zeroed and initialized via `FD_ZERO`/`FD_SET` with `0 <= master_fd < MAX_SELECT_FD`.
+            let mut rfds: libc::fd_set = unsafe { std::mem::MaybeUninit::zeroed().assume_init() };
+            // SAFETY: `rfds` is valid stack storage and `master_fd` is bounds-checked above.
+            unsafe {
+                libc::FD_ZERO(&mut rfds);
+                libc::FD_SET(master_fd, &mut rfds);
+            }
+            let mut tv = libc::timeval {
+                tv_sec: 0,
+                tv_usec: 50_000,
+            };
+            // SAFETY: `master_fd + 1` matches `rfds`, `tv` is valid, and null sets are ignored.
+            let ready = unsafe {
+                libc::select(
+                    master_fd + 1,
+                    &mut rfds,
+                    std::ptr::null_mut(),
+                    std::ptr::null_mut(),
+                    &mut tv,
+                )
+            };
+            if ready < 0 {
+                let err = std::io::Error::last_os_error();
+                if err.kind() == std::io::ErrorKind::Interrupted {
+                    continue;
+                }
+                panic!("select(master) failed: {err}");
+            }
+            if ready == 0 {
+                if child.try_wait().expect("try_wait").is_some() {
+                    break;
+                }
+                continue;
+            }
+
+            let mut buf = [0u8; 4096];
+            // SAFETY: `master_fd` is open and `buf` is valid writable storage.
+            let n = unsafe { libc::read(master_fd, buf.as_mut_ptr().cast(), buf.len()) };
+            if n == 0 {
+                break;
+            }
+            if n < 0 {
+                let err = std::io::Error::last_os_error();
+                if err.kind() == std::io::ErrorKind::Interrupted {
+                    continue;
+                }
+                if err.raw_os_error() == Some(libc::EIO) {
+                    break;
+                }
+                panic!("read(master) failed: {err}");
+            }
+
+            output.extend_from_slice(&buf[..n as usize]);
+            if !replied
+                && output
+                    .windows(query_prefix.len())
+                    .any(|w| w == query_prefix)
+            {
+                replied = true;
+                std::thread::sleep(Duration::from_millis(5));
+                let mut written = 0usize;
+                while written < mock_reply.len() {
+                    let rem = &mock_reply[written..];
+                    // SAFETY: `master_fd` is open and `rem` points to readable reply bytes.
+                    let w = unsafe { libc::write(master_fd, rem.as_ptr().cast(), rem.len()) };
+                    if w < 0 {
+                        let err = std::io::Error::last_os_error();
+                        if err.kind() == std::io::ErrorKind::Interrupted {
+                            continue;
+                        }
+                        panic!("write(master) failed: {err}");
+                    }
+                    written += w as usize;
+                }
+            }
+        }
+
+        let status = child.wait().expect("wait retch child");
+        (output, replied, status.code().unwrap_or(-1))
+    }
+
+    let cfg_guard = TempFileGuard(
+        std::env::temp_dir().join(format!("retch_pty_probe_empty_{}.toml", std::process::id())),
+    );
+    fs::write(&cfg_guard.0, "").expect("write temp config");
+
+    // 1. Positive Zellij Kitty support reply + trailing DA1 barrier:
+    //    must be drained cleanly (no echoed reply bytes) and select Kitty graphics (`f=100`).
+    let (ok_out, ok_replied, ok_code) =
+        run_in_pty(&cfg_guard.0, b"\x1b_Gi=31;OK\x1b\\\x1b[?62;4;52c");
+    assert_eq!(ok_code, 0, "retch failed with Kitty OK reply");
+    assert!(ok_replied, "expected retch to send Kitty query to PTY");
+    assert!(
+        !ok_out.windows(7).any(|w| w == b"i=31;OK"),
+        "Kitty reply echoed/leaked to PTY: {:?}",
+        String::from_utf8_lossy(&ok_out)
+    );
+    assert!(
+        !ok_out.windows(8).any(|w| w == b"62;4;52c"),
+        "DA1 barrier leaked to PTY: {:?}",
+        String::from_utf8_lossy(&ok_out)
+    );
+    assert!(
+        ok_out.windows(8).any(|w| w == b"\x1b_Gf=100"),
+        "expected Kitty PNG logo transmission after OK reply: {:?}",
+        String::from_utf8_lossy(&ok_out)
+    );
+
+    // 2. Negative Zellij Kitty reply + trailing DA1 barrier:
+    //    must drain both sequences without leaking and avoid emitting Kitty PNG graphics.
+    let (no_out, no_replied, no_code) = run_in_pty(
+        &cfg_guard.0,
+        b"\x1b_Gi=31;ENOTSUPPORTED:kitty graphics not supported\x1b\\\x1b[?62;4;52c",
+    );
+    assert_eq!(no_code, 0, "retch failed with ENOTSUPPORTED reply");
+    assert!(no_replied, "expected retch to send Kitty query to PTY");
+    assert!(
+        !no_out.windows(13).any(|w| w == b"ENOTSUPPORTED"),
+        "ENOTSUPPORTED reply leaked to PTY: {:?}",
+        String::from_utf8_lossy(&no_out)
+    );
+    assert!(
+        !no_out.windows(8).any(|w| w == b"62;4;52c"),
+        "DA1 barrier leaked to PTY: {:?}",
+        String::from_utf8_lossy(&no_out)
+    );
+    assert!(
+        !no_out.windows(8).any(|w| w == b"\x1b_Gf=100"),
+        "must not emit Kitty PNG logo after ENOTSUPPORTED: {:?}",
+        String::from_utf8_lossy(&no_out)
+    );
+}
