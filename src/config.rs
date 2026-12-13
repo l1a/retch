@@ -51,7 +51,7 @@ pub struct Config {
     pub show_bars: Option<bool>,
     /// Default output mode ("short", "standard"/"default", "long", or "full").
     pub mode: Option<crate::fields::Mode>,
-    /// Default output format: `"text"` (default), `"json"`, `"jsonl"`, or `"markdown"`.
+    /// Default output format: `"text"` (default), `"json"`, `"jsonl"`, `"markdown"`, or `"raw"`.
     pub format: Option<crate::cli::OutputFormat>,
     /// Group output fields under themed section headers (`--sections`).
     pub sections: Option<bool>,
@@ -90,7 +90,73 @@ pub struct CustomTheme {
     pub separator_color: Option<String>,
 }
 
+/// Entry in the configuration include resolution trace.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+pub struct ConfigIncludeEntry {
+    /// Resolved path of the config or included file.
+    pub path: PathBuf,
+    /// Entry role (`"root"`, `"include"`, or `"include_optional"`).
+    pub kind: &'static str,
+    /// Nesting depth (`0` for the root config file).
+    pub depth: usize,
+    /// Whether the file existed and was loaded (`false` for skipped missing `include_optional`).
+    pub loaded: bool,
+}
+
+/// Loaded configuration together with source-file, include-chain, and unknown-key diagnostics.
+#[derive(Debug, Clone)]
+pub struct LoadedConfig {
+    /// Parsed TOML configuration (merged across any includes).
+    pub config: Config,
+    /// Config path that was checked (custom path or default platform `config.toml`), if resolved.
+    pub source_path: Option<PathBuf>,
+    /// Whether `source_path` existed on disk.
+    pub source_exists: bool,
+    /// Ordered trace of visited root and included config paths.
+    pub include_chain: Vec<ConfigIncludeEntry>,
+    /// Non-fatal warnings for unrecognized keys in config or `[custom_theme]`.
+    pub warnings: Vec<String>,
+}
+
 impl Config {
+    /// Loads the configuration from `custom_path` or the default system path together with
+    /// include-chain and unknown-key diagnostics.
+    pub fn load_with_diagnostics(custom_path: Option<&str>) -> anyhow::Result<LoadedConfig> {
+        let source_path = if let Some(p) = custom_path {
+            Some(PathBuf::from(p))
+        } else {
+            Self::config_path()
+        };
+
+        if let Some(ref path) = source_path {
+            if path.exists() {
+                let mut visiting = HashSet::new();
+                let mut include_chain = Vec::new();
+                let table =
+                    load_toml_table(path, 0, false, "root", &mut visiting, &mut include_chain)?
+                        .expect("required root config load always yields a table");
+                let warnings = unknown_key_warnings(&table);
+                let config: Config = table.try_into().map_err(|e| {
+                    anyhow::anyhow!("Failed to parse config {}: {e}", path.display())
+                })?;
+                return Ok(LoadedConfig {
+                    config,
+                    source_path,
+                    source_exists: true,
+                    include_chain,
+                    warnings,
+                });
+            }
+        }
+        Ok(LoadedConfig {
+            config: Self::default(),
+            source_path,
+            source_exists: false,
+            include_chain: Vec::new(),
+            warnings: Vec::new(),
+        })
+    }
+
     /// Loads the configuration from `custom_path` or the default system path, returning
     /// non-fatal warnings for any unrecognized config or `[custom_theme]` keys.
     ///
@@ -105,25 +171,8 @@ impl Config {
     /// while missing `include` paths and non-`NotFound` errors fail loudly.
     /// Relative include paths are resolved against the including file's directory.
     pub fn load_with_warnings(custom_path: Option<&str>) -> anyhow::Result<(Self, Vec<String>)> {
-        let path = if let Some(p) = custom_path {
-            Some(PathBuf::from(p))
-        } else {
-            Self::config_path()
-        };
-
-        if let Some(path) = path {
-            if path.exists() {
-                let mut visiting = HashSet::new();
-                let table = load_toml_table(&path, 0, false, &mut visiting)?
-                    .expect("required root config load always yields a table");
-                let warnings = unknown_key_warnings(&table);
-                let config: Config = table.try_into().map_err(|e| {
-                    anyhow::anyhow!("Failed to parse config {}: {e}", path.display())
-                })?;
-                return Ok((config, warnings));
-            }
-        }
-        Ok((Self::default(), Vec::new()))
+        let loaded = Self::load_with_diagnostics(custom_path)?;
+        Ok((loaded.config, loaded.warnings))
     }
 
     /// Loads the configuration from `custom_path` or the default system path and
@@ -184,6 +233,8 @@ impl Config {
             merged.format = Some(crate::cli::OutputFormat::Json);
         } else if cli.markdown {
             merged.format = Some(crate::cli::OutputFormat::Markdown);
+        } else if cli.raw {
+            merged.format = Some(crate::cli::OutputFormat::Raw);
         } else if let Some(format) = cli.format {
             merged.format = Some(format);
         }
@@ -333,8 +384,8 @@ const DEFAULT_MODE_BLOCK: &str = r##"# Default output mode: "short", "standard" 
 # Overridden by --mode, --short, --long, or --full on the CLI.
 # mode = "standard""##;
 
-const DEFAULT_FORMAT_BLOCK: &str = r##"# Default output format: "text" (default), "json", "jsonl", or "markdown"
-# Overridden by --format, --json, or --markdown on the CLI.
+const DEFAULT_FORMAT_BLOCK: &str = r##"# Default output format: "text" (default), "json", "jsonl", "markdown", or "raw"
+# Overridden by --format, --json, --markdown, or --raw on the CLI.
 # format = "text""##;
 
 const DEFAULT_SECTIONS_BLOCK: &str = r##"# Group output fields under themed section headers (CLI: --sections)
@@ -480,7 +531,9 @@ fn load_toml_table(
     path: &Path,
     depth: usize,
     optional: bool,
+    kind: &'static str,
     visiting: &mut HashSet<PathBuf>,
+    trace: &mut Vec<ConfigIncludeEntry>,
 ) -> anyhow::Result<Option<toml::Table>> {
     anyhow::ensure!(
         depth <= MAX_INCLUDE_DEPTH,
@@ -497,8 +550,20 @@ fn load_toml_table(
 
     let Some(contents) = read_config_bytes(path, optional)? else {
         visiting.remove(&identity);
+        trace.push(ConfigIncludeEntry {
+            path: path.to_path_buf(),
+            kind,
+            depth,
+            loaded: false,
+        });
         return Ok(None);
     };
+    trace.push(ConfigIncludeEntry {
+        path: path.to_path_buf(),
+        kind,
+        depth,
+        loaded: true,
+    });
     let mut table: toml::Table = toml::from_str(&contents)
         .map_err(|e| anyhow::anyhow!("Failed to parse config {}: {e}", path.display()))?;
 
@@ -508,13 +573,21 @@ fn load_toml_table(
     if let Some(parent) = path.parent() {
         for inc in include_paths {
             let resolved = resolve_include_path(parent, &inc);
-            let included = load_toml_table(&resolved, depth + 1, false, visiting)?
-                .expect("required include always yields a table");
+            let included =
+                load_toml_table(&resolved, depth + 1, false, "include", visiting, trace)?
+                    .expect("required include always yields a table");
             deep_merge_table(&mut merged, included);
         }
         for inc in optional_paths {
             let resolved = resolve_include_path(parent, &inc);
-            if let Some(included) = load_toml_table(&resolved, depth + 1, true, visiting)? {
+            if let Some(included) = load_toml_table(
+                &resolved,
+                depth + 1,
+                true,
+                "include_optional",
+                visiting,
+                trace,
+            )? {
                 deep_merge_table(&mut merged, included);
             }
         }
@@ -1417,6 +1490,76 @@ mod tests {
                 "warning: unknown config key \"them\" (did you mean 'theme'?)".to_string(),
             ]
         );
+
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn test_load_with_diagnostics_include_chain_and_missing_root() {
+        let dir = std::env::temp_dir().join(format!("retch_diag_test_{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(dir.join("sub")).unwrap();
+
+        let nested = dir.join("sub/nested.toml");
+        fs::write(&nested, "offline = true\n").unwrap();
+        let base = dir.join("base.toml");
+        fs::write(&base, "include = \"sub/nested.toml\"\nsections = true\n").unwrap();
+        let opt_present = dir.join("opt.toml");
+        fs::write(&opt_present, "theme = \"nord\"\n").unwrap();
+        let root = dir.join("config.toml");
+        fs::write(
+            &root,
+            "include = \"base.toml\"\ninclude_optional = [\"opt.toml\", \"missing.toml\"]\n",
+        )
+        .unwrap();
+
+        let loaded = Config::load_with_diagnostics(Some(root.to_str().unwrap())).unwrap();
+        assert!(loaded.source_exists);
+        assert!(loaded.warnings.is_empty());
+        assert_eq!(loaded.config.theme.as_deref(), Some("nord"));
+        assert_eq!(loaded.config.offline, Some(true));
+        assert_eq!(loaded.config.sections, Some(true));
+        assert_eq!(
+            loaded.include_chain,
+            vec![
+                ConfigIncludeEntry {
+                    path: root.clone(),
+                    kind: "root",
+                    depth: 0,
+                    loaded: true,
+                },
+                ConfigIncludeEntry {
+                    path: base,
+                    kind: "include",
+                    depth: 1,
+                    loaded: true,
+                },
+                ConfigIncludeEntry {
+                    path: nested,
+                    kind: "include",
+                    depth: 2,
+                    loaded: true,
+                },
+                ConfigIncludeEntry {
+                    path: opt_present,
+                    kind: "include_optional",
+                    depth: 1,
+                    loaded: true,
+                },
+                ConfigIncludeEntry {
+                    path: dir.join("missing.toml"),
+                    kind: "include_optional",
+                    depth: 1,
+                    loaded: false,
+                },
+            ]
+        );
+
+        let missing =
+            Config::load_with_diagnostics(Some(dir.join("nonexistent.toml").to_str().unwrap()))
+                .unwrap();
+        assert!(!missing.source_exists);
+        assert!(missing.include_chain.is_empty());
 
         let _ = fs::remove_dir_all(&dir);
     }

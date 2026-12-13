@@ -297,6 +297,39 @@ impl Theme {
         }
     }
 
+    /// Return `true` if `name` matches any built-in theme, `"auto"`, `"custom"`, or alias.
+    pub fn is_known_theme_name(name: &str) -> bool {
+        matches!(
+            name.to_lowercase().replace('_', "-").as_str(),
+            "dark"
+                | "light"
+                | "neutral"
+                | "default"
+                | "custom"
+                | "auto"
+                | "catppuccin-latte"
+                | "latte"
+                | "catppuccin-frappe"
+                | "frappe"
+                | "catppuccin-macchiato"
+                | "macchiato"
+                | "catppuccin-mocha"
+                | "mocha"
+                | "solarized-light"
+                | "solarized-dark"
+                | "nord"
+                | "dracula"
+                | "gruvbox-dark"
+                | "gruvbox"
+                | "gruvbox-light"
+                | "tokyo-night"
+                | "tokyonight"
+                | "rose-pine"
+                | "rosepine"
+                | "everforest"
+        )
+    }
+
     /// Look up a built-in theme by its name.
     pub fn from_name(name: &str) -> Self {
         match name.to_lowercase().replace('_', "-").as_str() {
@@ -715,5 +748,29 @@ mod tests {
                 "owo_colors no longer closes with FG_RESET: {colored:?}"
             );
         }
+    }
+
+    #[test]
+    fn test_is_known_theme_name_matches_all_builtins_and_aliases() {
+        for &name in BUILTIN_THEME_NAMES {
+            assert!(Theme::is_known_theme_name(name), "missing {name}");
+        }
+        for alias in [
+            "auto",
+            "custom",
+            "default",
+            "latte",
+            "frappe",
+            "macchiato",
+            "mocha",
+            "gruvbox",
+            "tokyonight",
+            "rosepine",
+            "Tokyo_Night",
+        ] {
+            assert!(Theme::is_known_theme_name(alias), "missing alias {alias}");
+        }
+        assert!(!Theme::is_known_theme_name("catppuccin-moca"));
+        assert!(!Theme::is_known_theme_name("dark "));
     }
 }

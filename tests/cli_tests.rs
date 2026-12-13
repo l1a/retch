@@ -1931,3 +1931,168 @@ fn test_cli_npu_field_and_list_fields() {
         assert!(npu.is_array(), "npu JSON value must be an array: {npu}");
     }
 }
+
+#[test]
+fn test_cli_raw_format_and_shorthand() {
+    let (raw_out, raw_err, raw_ok) = run_retch(&["--fields", "os", "--raw"]);
+    assert!(raw_ok, "--fields os --raw failed: {raw_err}");
+    assert!(raw_err.is_empty(), "unexpected stderr: {raw_err:?}");
+    assert!(!raw_out.contains('\x1b'), "ANSI escape in raw output");
+    assert!(
+        !raw_out.contains("OS:"),
+        "label leaked in raw output: {raw_out:?}"
+    );
+    assert_eq!(raw_out.lines().count(), 1, "expected 1 line: {raw_out:?}");
+
+    let (fmt_out, fmt_err, fmt_ok) =
+        run_retch(&["--fields", "os,arch", "--format", "raw", "--private"]);
+    assert!(fmt_ok, "--format raw failed: {fmt_err}");
+    assert!(fmt_err.is_empty(), "unexpected stderr: {fmt_err:?}");
+    assert_eq!(fmt_out.lines().count(), 2, "expected 2 lines: {fmt_out:?}");
+
+    // `colors` produces no textual lines, so raw mode returns empty stdout without a trailing newline.
+    let (empty_out, empty_err, empty_ok) = run_retch(&["--fields", "colors", "--raw"]);
+    assert!(empty_ok, "--fields colors --raw failed: {empty_err}");
+    assert_eq!(empty_out, "");
+
+    for conflict in [
+        ["--raw", "--json"].as_slice(),
+        ["--raw", "--markdown"].as_slice(),
+        ["--raw", "--format", "text"].as_slice(),
+    ] {
+        let (_, _, ok) = run_retch(conflict);
+        assert!(!ok, "expected conflict failure for {conflict:?}");
+    }
+}
+
+#[test]
+fn test_cli_print_config_and_check_config() {
+    let dir = std::env::temp_dir().join(format!("retch_cli_cfg_introspect_{}", std::process::id()));
+    let _ = fs::remove_dir_all(&dir);
+    fs::create_dir_all(&dir).unwrap();
+
+    let logo_file = dir.join("custom.txt");
+    fs::write(&logo_file, "CUSTOM").unwrap();
+    let base = dir.join("base.toml");
+    fs::write(&base, "theme = \"nord\"\nsections = true\n").unwrap();
+    let opt = dir.join("opt.toml");
+    fs::write(&opt, "show_bars = true\n").unwrap();
+    let valid_cfg = dir.join("valid.toml");
+    fs::write(
+        &valid_cfg,
+        "include = \"base.toml\"\ninclude_optional = [\"opt.toml\", \"absent.toml\"]\nlogo_path = \"custom.txt\"\n",
+    )
+    .unwrap();
+
+    let valid_path = valid_cfg.to_str().unwrap();
+    let (print_out, print_err, print_ok) = run_retch(&["--config", valid_path, "--print-config"]);
+    assert!(print_ok, "--print-config failed: {print_err}");
+    assert!(print_err.is_empty(), "unexpected stderr: {print_err:?}");
+    assert!(print_out.contains("Include chain:"));
+    assert!(print_out.contains("[include]"));
+    assert!(print_out.contains("[include_optional]"));
+    assert!(print_out.contains("(skipped (missing))"));
+    assert!(print_out.contains("show_bars:     true"));
+    assert!(print_out.contains("Logo resolution:"));
+
+    let (json_out, json_err, json_ok) =
+        run_retch(&["--config", valid_path, "--print-config", "--json"]);
+    assert!(json_ok, "--print-config --json failed: {json_err}");
+    assert!(json_err.is_empty());
+    let parsed: serde_json::Value = serde_json::from_str(&json_out).expect("valid JSON report");
+    assert_eq!(parsed["source_exists"], true);
+    assert_eq!(parsed["include_chain"].as_array().unwrap().len(), 4);
+    assert_eq!(parsed["effective"]["theme"], "nord");
+    assert_eq!(parsed["effective"]["show_bars"], true);
+
+    let (check_out, check_err, check_ok) = run_retch(&["--config", valid_path, "--check-config"]);
+    assert!(check_ok, "--check-config failed: {check_err}");
+    assert!(check_err.is_empty());
+    assert!(check_out.contains("Configuration OK"));
+
+    let bad_cfg = dir.join("bad.toml");
+    let bad_path = bad_cfg.to_str().unwrap();
+    for (label, contents, expected_warn) in [
+        ("unknown key", "bogus_key = true\n", "unknown config key"),
+        (
+            "unknown field",
+            "fields = [\"os\", \"not_a_field\"]\n",
+            "unknown field",
+        ),
+        (
+            "invalid theme",
+            "theme = \"does-not-exist\"\n",
+            "unknown theme",
+        ),
+        (
+            "invalid custom_theme color",
+            "[custom_theme]\nlabel_color = \"nope\"\n",
+            "invalid [custom_theme].label_color",
+        ),
+        (
+            "invalid weather_unit",
+            "weather_unit = \"kelvin\"\n",
+            "invalid weather_unit",
+        ),
+        (
+            "missing logo_path",
+            "logo_path = \"./does-not-exist.png\"\n",
+            "logo_path",
+        ),
+    ] {
+        fs::write(&bad_cfg, contents).unwrap();
+        let (_, err, ok) = run_retch(&["--config", bad_path, "--check-config"]);
+        assert!(!ok, "expected --check-config failure for {label}");
+        assert!(
+            err.contains(expected_warn),
+            "expected {expected_warn:?} in stderr for {label}, got:\n{err}"
+        );
+    }
+
+    let missing_cfg = dir.join("definitely-missing.toml");
+    let (_, missing_err, missing_ok) =
+        run_retch(&["--config", missing_cfg.to_str().unwrap(), "--check-config"]);
+    assert!(!missing_ok, "expected failure for missing --config");
+    assert!(missing_err.contains("does not exist"), "{missing_err}");
+
+    // Saved `format = "json"` must not change diagnostic output unless `--json`/`--format` is passed on CLI.
+    let saved_json_cfg = dir.join("saved_json.toml");
+    fs::write(&saved_json_cfg, "format = \"json\"\n").unwrap();
+    let saved_json_path = saved_json_cfg.to_str().unwrap();
+    let (sj_text, sj_err, sj_ok) = run_retch(&["--config", saved_json_path, "--print-config"]);
+    assert!(
+        sj_ok,
+        "--print-config with saved format=json failed: {sj_err}"
+    );
+    assert!(sj_text.contains("Effective settings:"));
+    assert!(sj_text.contains("format:        json"));
+    assert!(serde_json::from_str::<serde_json::Value>(&sj_text).is_err());
+
+    let (sj_chk, sj_chk_err, sj_chk_ok) =
+        run_retch(&["--config", saved_json_path, "--check-config"]);
+    assert!(
+        sj_chk_ok,
+        "--check-config with saved format=json failed: {sj_chk_err}"
+    );
+    assert!(sj_chk.contains("Configuration OK"));
+
+    let (sj_jsonl, sj_jsonl_err, sj_jsonl_ok) = run_retch(&[
+        "--config",
+        saved_json_path,
+        "--print-config",
+        "--format",
+        "jsonl",
+    ]);
+    assert!(
+        sj_jsonl_ok,
+        "--print-config --format jsonl failed: {sj_jsonl_err}"
+    );
+    assert!(!sj_jsonl.trim_end().contains('\n'));
+    let sj_parsed: serde_json::Value = serde_json::from_str(&sj_jsonl).expect("valid JSONL report");
+    assert_eq!(sj_parsed["effective"]["format"], "jsonl");
+
+    let (_, _, conflict_ok) = run_retch(&["--print-config", "--check-config"]);
+    assert!(!conflict_ok);
+
+    let _ = fs::remove_dir_all(&dir);
+}
