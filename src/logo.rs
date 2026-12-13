@@ -594,6 +594,116 @@ where
     parse_kitty_query_response(&buf).unwrap_or(false)
 }
 
+/// Outcome of waiting for readability on a Unix file descriptor.
+#[cfg(unix)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum TtyWaitOutcome {
+    Ready,
+    TimedOut,
+    Unsupported,
+    Closed,
+}
+
+#[cfg(unix)]
+#[allow(clippy::unnecessary_cast)]
+const MAX_SELECT_FD: libc::c_int = libc::FD_SETSIZE as libc::c_int;
+
+/// Waits up to `remaining` for `fd` to become readable via `poll(2)`.
+#[cfg(unix)]
+fn wait_fd_readable_poll(fd: libc::c_int, remaining: std::time::Duration) -> TtyWaitOutcome {
+    let deadline = std::time::Instant::now() + remaining;
+    loop {
+        let left = deadline.saturating_duration_since(std::time::Instant::now());
+        if left.is_zero() {
+            return TtyWaitOutcome::TimedOut;
+        }
+        let timeout_ms = (left.as_millis().min(libc::c_int::MAX as u128) as libc::c_int).max(1);
+        let mut pfd = libc::pollfd {
+            fd,
+            events: libc::POLLIN,
+            revents: 0,
+        };
+        // SAFETY: `pfd` is a valid stack `pollfd` of length 1 referencing open `fd`.
+        let ready = unsafe { libc::poll(&mut pfd, 1, timeout_ms) };
+        if ready < 0 {
+            if std::io::Error::last_os_error().kind() == std::io::ErrorKind::Interrupted {
+                continue;
+            }
+            return TtyWaitOutcome::Closed;
+        }
+        if ready == 0 {
+            return TtyWaitOutcome::TimedOut;
+        }
+        if (pfd.revents & libc::POLLIN) != 0 {
+            return TtyWaitOutcome::Ready;
+        }
+        if (pfd.revents & libc::POLLNVAL) != 0 {
+            return TtyWaitOutcome::Unsupported;
+        }
+        return TtyWaitOutcome::Closed;
+    }
+}
+
+/// Waits up to `remaining` for `fd` to become readable via `select(2)`.
+///
+/// Used on macOS where `poll(2)` does not support the `/dev/tty` clone device and immediately
+/// returns `POLLNVAL`, and as a fallback if `poll(2)` reports `POLLNVAL` on other Unixes.
+#[cfg(unix)]
+fn wait_fd_readable_select(fd: libc::c_int, remaining: std::time::Duration) -> TtyWaitOutcome {
+    if !(0..MAX_SELECT_FD).contains(&fd) {
+        return TtyWaitOutcome::Closed;
+    }
+    let deadline = std::time::Instant::now() + remaining;
+    loop {
+        let left = deadline.saturating_duration_since(std::time::Instant::now());
+        if left.is_zero() {
+            return TtyWaitOutcome::TimedOut;
+        }
+        // SAFETY: `rfds` is zero-initialized and then reset via `FD_ZERO` before `FD_SET`;
+        // `fd` was verified in `0..MAX_SELECT_FD`.
+        let mut rfds: libc::fd_set = unsafe { std::mem::MaybeUninit::zeroed().assume_init() };
+        // SAFETY: `rfds` points to valid `fd_set` storage and `0 <= fd < FD_SETSIZE`.
+        unsafe {
+            libc::FD_ZERO(&mut rfds);
+            libc::FD_SET(fd, &mut rfds);
+        }
+        let secs = left.as_secs().min(libc::time_t::MAX as u64) as libc::time_t;
+        let mut usecs = left.subsec_micros() as libc::suseconds_t;
+        if secs == 0 && usecs == 0 {
+            usecs = 1;
+        }
+        let mut tv = libc::timeval {
+            tv_sec: secs,
+            tv_usec: usecs,
+        };
+        // SAFETY: `fd + 1` matches the single monitored descriptor (`0 <= fd < FD_SETSIZE`),
+        // `rfds` and `tv` are valid initialized stack structs, and null sets are ignored.
+        let ready = unsafe {
+            libc::select(
+                fd + 1,
+                &mut rfds,
+                std::ptr::null_mut(),
+                std::ptr::null_mut(),
+                &mut tv,
+            )
+        };
+        if ready < 0 {
+            if std::io::Error::last_os_error().kind() == std::io::ErrorKind::Interrupted {
+                continue;
+            }
+            return TtyWaitOutcome::Closed;
+        }
+        if ready == 0 {
+            return TtyWaitOutcome::TimedOut;
+        }
+        // SAFETY: `rfds` was initialized and populated by `select`, and `0 <= fd < FD_SETSIZE`.
+        if unsafe { libc::FD_ISSET(fd, &rfds) } {
+            return TtyWaitOutcome::Ready;
+        }
+        return TtyWaitOutcome::TimedOut;
+    }
+}
+
 /// Probes the controlling terminal for Kitty graphics support via a non-displaying 1×1 query
 /// (`a=q`) paired with Primary DA1 (`\x1b[c`).
 ///
@@ -640,6 +750,12 @@ fn probe_kitty_graphics_tty() -> bool {
         };
 
         let fd = tty.as_raw_fd();
+        // On macOS (XNU), `poll(2)` does not support the `/dev/tty` clone device and immediately
+        // returns `POLLNVAL` even when data is buffered; use `select(2)` there instead.
+        let mut use_select = cfg!(target_os = "macos");
+        if use_select && !(0..MAX_SELECT_FD).contains(&fd) {
+            return false;
+        }
 
         // Do not touch termios or read from `/dev/tty` when running in a background process
         // group; otherwise the kernel would stop the process with SIGTTOU / SIGTTIN.
@@ -688,37 +804,44 @@ fn probe_kitty_graphics_tty() -> bool {
             DRAIN_TIMEOUT,
             MAX_REPLY_BYTES,
             || start.elapsed(),
-            |remaining, dst| loop {
-                let timeout_ms =
-                    (remaining.as_millis().min(libc::c_int::MAX as u128) as libc::c_int).max(1);
-                let mut pfd = libc::pollfd {
-                    fd,
-                    events: libc::POLLIN,
-                    revents: 0,
-                };
-                // SAFETY: `pfd` is a valid stack `pollfd` of length 1 referencing open `fd`.
-                let ready = unsafe { libc::poll(&mut pfd, 1, timeout_ms) };
-                if ready < 0 {
-                    if std::io::Error::last_os_error().kind() == std::io::ErrorKind::Interrupted {
-                        continue;
+            |remaining, dst| {
+                let step_deadline = Instant::now() + remaining;
+                loop {
+                    let left = step_deadline.saturating_duration_since(Instant::now());
+                    if left.is_zero() {
+                        return TtyPollStep::TimedOut;
                     }
-                    return TtyPollStep::Closed;
-                }
-                if ready == 0 || (pfd.revents & libc::POLLIN) == 0 {
-                    return TtyPollStep::TimedOut;
-                }
-                match tty.read(dst) {
-                    Ok(0) => return TtyPollStep::Closed,
-                    Ok(n) => return TtyPollStep::Data(n),
-                    Err(e)
-                        if matches!(
-                            e.kind(),
-                            std::io::ErrorKind::Interrupted | std::io::ErrorKind::WouldBlock
-                        ) =>
-                    {
-                        continue;
+                    let outcome = if use_select {
+                        wait_fd_readable_select(fd, left)
+                    } else {
+                        match wait_fd_readable_poll(fd, left) {
+                            TtyWaitOutcome::Unsupported => {
+                                use_select = true;
+                                wait_fd_readable_select(fd, left)
+                            }
+                            other => other,
+                        }
+                    };
+                    match outcome {
+                        TtyWaitOutcome::Ready => match tty.read(dst) {
+                            Ok(0) => return TtyPollStep::Closed,
+                            Ok(n) => return TtyPollStep::Data(n),
+                            Err(e)
+                                if matches!(
+                                    e.kind(),
+                                    std::io::ErrorKind::Interrupted
+                                        | std::io::ErrorKind::WouldBlock
+                                ) =>
+                            {
+                                continue;
+                            }
+                            Err(_) => return TtyPollStep::Closed,
+                        },
+                        TtyWaitOutcome::TimedOut => return TtyPollStep::TimedOut,
+                        TtyWaitOutcome::Closed | TtyWaitOutcome::Unsupported => {
+                            return TtyPollStep::Closed;
+                        }
                     }
-                    Err(_) => return TtyPollStep::Closed,
                 }
             },
         )
@@ -2294,6 +2417,63 @@ mod tests {
         );
         assert!(!silent);
         assert_eq!(polls, 1);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn test_wait_fd_readable_select_and_poll_on_pipe() {
+        use std::time::Duration;
+
+        struct PipeGuard {
+            fds: [libc::c_int; 2],
+        }
+
+        impl Drop for PipeGuard {
+            fn drop(&mut self) {
+                // SAFETY: `self.fds` were opened by `libc::pipe` and have not been closed yet.
+                unsafe {
+                    let _ = libc::close(self.fds[0]);
+                    let _ = libc::close(self.fds[1]);
+                }
+            }
+        }
+
+        let mut fds: [libc::c_int; 2] = [-1, -1];
+        // SAFETY: `fds` is a valid 2-element array for `pipe(2)`.
+        assert_eq!(unsafe { libc::pipe(fds.as_mut_ptr()) }, 0);
+        let pipe = PipeGuard { fds };
+
+        assert_eq!(
+            wait_fd_readable_select(pipe.fds[0], Duration::from_millis(15)),
+            TtyWaitOutcome::TimedOut
+        );
+        assert_eq!(
+            wait_fd_readable_poll(pipe.fds[0], Duration::from_millis(15)),
+            TtyWaitOutcome::TimedOut
+        );
+
+        let byte = *b"x";
+        // SAFETY: `pipe.fds[1]` is the open write end of `pipe` and `byte` points to 1 readable byte.
+        let written = unsafe { libc::write(pipe.fds[1], byte.as_ptr().cast(), byte.len()) };
+        assert_eq!(written, 1);
+
+        assert_eq!(
+            wait_fd_readable_select(pipe.fds[0], Duration::from_millis(50)),
+            TtyWaitOutcome::Ready
+        );
+        assert_eq!(
+            wait_fd_readable_poll(pipe.fds[0], Duration::from_millis(50)),
+            TtyWaitOutcome::Ready
+        );
+
+        assert_eq!(
+            wait_fd_readable_select(-1, Duration::from_millis(5)),
+            TtyWaitOutcome::Closed
+        );
+        assert_eq!(
+            wait_fd_readable_select(MAX_SELECT_FD, Duration::from_millis(5)),
+            TtyWaitOutcome::Closed
+        );
     }
 
     #[test]
