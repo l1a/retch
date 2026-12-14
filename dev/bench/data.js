@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797216670909,
+  "lastUpdate": 1797218847953,
   "repoUrl": "https://github.com/l1a/retch",
   "entries": {
     "Local - Linux x64 (real hardware)": [
@@ -4464,6 +4464,78 @@ window.BENCHMARK_DATA = {
             "unit": "ns",
             "value": 740858131.3,
             "extra": "v0.34.1; AC"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "634380+l1a@users.noreply.github.com",
+            "name": "Ken Tobias",
+            "username": "l1a"
+          },
+          "committer": {
+            "email": "634380+l1a@users.noreply.github.com",
+            "name": "Ken Tobias",
+            "username": "l1a"
+          },
+          "distinct": true,
+          "id": "93a1a8f8cc207662eda8e9223543ff930ed4bf9c",
+          "message": "Prepare v1.0 CLI ergonomics, JSON schema, and API (#388)\n\nBump retch-cli to 0.35.0 and retch-sysinfo to 0.2.0 ahead of v1.0.0:\n\n- Audit retch-sysinfo 0.2.0 public API: mark public structs/enums #[non_exhaustive], prune pub modules to 7 public + 4 doc-hidden compatibility modules, move internal OS helpers to pub(crate) with target_os+test cfg guards, add root re-exports, CollectOptions::new() builders, SystemInfo/NetworkInterface Default, NetworkInterface::new(), and serde aliases/as_str() on WeatherUnit/TempUnit.\n- Improve CLI and config ergonomics: typed case-insensitive --weather-unit / weather_unit (default fahrenheit, c/f aliases), --completions powershell (alias power-shell), and symmetric negating flags (--show-logo, --no-ascii-logo, --no-chafa-logo, --no-bars, --no-sections, --online/--no-offline, --no-private/--no-redact) with conflict guards.\n- Freeze the --json / --format jsonl contract in docs/json-schema.json (Draft 2020-12 covering all 78 canonical fields) with unit and CLI schema-validation tests.\n- Update docs/retch.1.md, regenerated docs/retch.1, README.md, crates/sysinfo/README.md, and NOTES.md.\n\nAssisted-By: Gemini 4 Neon",
+          "timestamp": "2026-12-13T19:26:50-08:00",
+          "tree_id": "7b5b5f44861f140ea6c58246d8187f2d938bc665",
+          "url": "https://github.com/l1a/retch/commit/93a1a8f8cc207662eda8e9223543ff930ed4bf9c"
+        },
+        "date": 1797218847953,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "CLI execution - retch",
+            "unit": "ns",
+            "value": 2682600.9,
+            "extra": "v0.35.0; AC"
+          },
+          {
+            "name": "CLI execution - fastfetch (default)",
+            "unit": "ns",
+            "value": 7622466.3,
+            "extra": "v0.35.0; AC"
+          },
+          {
+            "name": "CLI execution - retch --short",
+            "unit": "ns",
+            "value": 1384227.4000000001,
+            "extra": "v0.35.0; AC"
+          },
+          {
+            "name": "CLI execution - fastfetch (short)",
+            "unit": "ns",
+            "value": 1527152.6,
+            "extra": "v0.35.0; AC"
+          },
+          {
+            "name": "CLI execution - retch --long",
+            "unit": "ns",
+            "value": 214627069.90000004,
+            "extra": "v0.35.0; AC"
+          },
+          {
+            "name": "CLI execution - fastfetch (long)",
+            "unit": "ns",
+            "value": 626784427.8,
+            "extra": "v0.35.0; AC"
+          },
+          {
+            "name": "CLI execution - retch --full",
+            "unit": "ns",
+            "value": 352257796.00000006,
+            "extra": "v0.35.0; AC"
+          },
+          {
+            "name": "CLI execution - fastfetch (full)",
+            "unit": "ns",
+            "value": 810474934.5,
+            "extra": "v0.35.0; AC"
           }
         ]
       }
