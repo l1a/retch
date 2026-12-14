@@ -57,6 +57,8 @@ jobs:
           python3 scripts/install_fastfetch.py --self-test
           python3 scripts/bench_meta.py
           python3 scripts/publish_bench_page.py --self-test
+          python3 scripts/claude_review_report.py --self-test
+          python3 scripts/cursor_quota.py --self-test
           node --test benches/dashboard/model.test.js > /dev/null
 
   build:
