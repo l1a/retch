@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797203339192,
+  "lastUpdate": 1797216140485,
   "repoUrl": "https://github.com/l1a/retch",
   "entries": {
     "Local - Linux x64 (real hardware)": [
@@ -4392,6 +4392,78 @@ window.BENCHMARK_DATA = {
             "unit": "ns",
             "value": 739603437.4000001,
             "extra": "v0.34.0; AC"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "634380+l1a@users.noreply.github.com",
+            "name": "Ken Tobias",
+            "username": "l1a"
+          },
+          "committer": {
+            "email": "634380+l1a@users.noreply.github.com",
+            "name": "Ken Tobias",
+            "username": "l1a"
+          },
+          "distinct": true,
+          "id": "ff86f5a12e1d725acde87a83d4f232387b19c085",
+          "message": "Optimize full probes and split core modules (#387)\n\nAssisted-By: Gemini 4 Neon",
+          "timestamp": "2026-12-13T18:41:44-08:00",
+          "tree_id": "ac09bdbaabcb26995cd570764322ddf64a662e1a",
+          "url": "https://github.com/l1a/retch/commit/ff86f5a12e1d725acde87a83d4f232387b19c085"
+        },
+        "date": 1797216140485,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "CLI execution - retch",
+            "unit": "ns",
+            "value": 2239462.0999999996,
+            "extra": "v0.34.1; AC"
+          },
+          {
+            "name": "CLI execution - fastfetch (default)",
+            "unit": "ns",
+            "value": 6984623.5,
+            "extra": "v0.34.1; AC"
+          },
+          {
+            "name": "CLI execution - retch --short",
+            "unit": "ns",
+            "value": 1461629.1,
+            "extra": "v0.34.1; AC"
+          },
+          {
+            "name": "CLI execution - fastfetch (short)",
+            "unit": "ns",
+            "value": 1512294.9999999998,
+            "extra": "v0.34.1; AC"
+          },
+          {
+            "name": "CLI execution - retch --long",
+            "unit": "ns",
+            "value": 213833354.59999996,
+            "extra": "v0.34.1; AC"
+          },
+          {
+            "name": "CLI execution - fastfetch (long)",
+            "unit": "ns",
+            "value": 626425631.7,
+            "extra": "v0.34.1; AC"
+          },
+          {
+            "name": "CLI execution - retch --full",
+            "unit": "ns",
+            "value": 354629581.0,
+            "extra": "v0.34.1; AC"
+          },
+          {
+            "name": "CLI execution - fastfetch (full)",
+            "unit": "ns",
+            "value": 740858131.3,
+            "extra": "v0.34.1; AC"
           }
         ]
       }
