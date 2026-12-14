@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797284239224,
+  "lastUpdate": 1797292710786,
   "repoUrl": "https://github.com/l1a/retch",
   "entries": {
     "Local - Linux x64 (real hardware)": [
@@ -4752,6 +4752,78 @@ window.BENCHMARK_DATA = {
             "unit": "ns",
             "value": 735331108.8999999,
             "extra": "v0.36.0; AC"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "634380+l1a@users.noreply.github.com",
+            "name": "Ken Tobias",
+            "username": "l1a"
+          },
+          "committer": {
+            "email": "634380+l1a@users.noreply.github.com",
+            "name": "Ken Tobias",
+            "username": "l1a"
+          },
+          "distinct": true,
+          "id": "e611db3198d603d65cfe9a4e749ef9c357ea6cb2",
+          "message": "Handle AI review quota limits cleanly (#392)\n\nAdd fail-closed Claude quota reporting and Cursor quota filtering.\nCancel superseded review runs and skip drafts in claude-code-review.yml.\nBump patch version, refresh lockfile, man page, and CI docs.\n\nAssisted-By: Gemini 4 Neon",
+          "timestamp": "2026-12-14T15:57:53-08:00",
+          "tree_id": "9d815c66bfdca6fdedeb9af8dcb531b3297ab101",
+          "url": "https://github.com/l1a/retch/commit/e611db3198d603d65cfe9a4e749ef9c357ea6cb2"
+        },
+        "date": 1797292710786,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "CLI execution - retch",
+            "unit": "ns",
+            "value": 2278045.5000000005,
+            "extra": "v0.36.1; AC"
+          },
+          {
+            "name": "CLI execution - fastfetch (default)",
+            "unit": "ns",
+            "value": 8848996.8,
+            "extra": "v0.36.1; AC"
+          },
+          {
+            "name": "CLI execution - retch --short",
+            "unit": "ns",
+            "value": 1472889.5000000002,
+            "extra": "v0.36.1; AC"
+          },
+          {
+            "name": "CLI execution - fastfetch (short)",
+            "unit": "ns",
+            "value": 1735965.7000000002,
+            "extra": "v0.36.1; AC"
+          },
+          {
+            "name": "CLI execution - retch --long",
+            "unit": "ns",
+            "value": 212654554.3,
+            "extra": "v0.36.1; AC"
+          },
+          {
+            "name": "CLI execution - fastfetch (long)",
+            "unit": "ns",
+            "value": 625087822.2,
+            "extra": "v0.36.1; AC"
+          },
+          {
+            "name": "CLI execution - retch --full",
+            "unit": "ns",
+            "value": 395186462.8,
+            "extra": "v0.36.1; AC"
+          },
+          {
+            "name": "CLI execution - fastfetch (full)",
+            "unit": "ns",
+            "value": 733636200.3000001,
+            "extra": "v0.36.1; AC"
           }
         ]
       }
