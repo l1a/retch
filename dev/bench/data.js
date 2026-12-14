@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797237413779,
+  "lastUpdate": 1797237414132,
   "repoUrl": "https://github.com/l1a/retch",
   "entries": {
     "Local - Linux x64 (real hardware)": [
@@ -35649,6 +35649,128 @@ window.BENCHMARK_DATA = {
           {
             "name": "network__parse_iw_link_output",
             "value": 460.2942656228247,
+            "unit": "ns"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "634380+l1a@users.noreply.github.com",
+            "name": "Ken Tobias",
+            "username": "l1a"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "abb574f96329ef96888c214c4c4a9e876ab85814",
+          "message": "Add retch-sysinfo live process engine (#390)\n\n* Add retch-sysinfo live process engine\n\nAdd cross-platform live process enumeration, LiveMask::PROCESSES, ProcessState/ProcessSnapshot (serde Serialize + Deserialize), and PID-reuse-safe send_process_signal using Linux pidfd, macOS libproc start timestamps, and Windows GetProcessTimes/TerminateProcess. Bump retch-sysinfo to 0.3.1 and retch-cli to 0.35.2.\n\nAssisted-By: Gemini 4 Neon\n\n* Document unsafe blocks in live process\n\nAdd missing SAFETY comments above libc::passwd zeroed() and both remaining Win32 GetLastError() calls in crates/sysinfo/src/live/process.rs.\n\nAssisted-By: Gemini 4 Neon\n\n* Add SAFETY comment for _SC_PAGESIZE\n\nGive libc::sysconf(_SC_PAGESIZE) its own SAFETY comment matching repository style.\n\nAssisted-By: Gemini 4 Neon",
+          "timestamp": "2026-12-14T00:26:21-08:00",
+          "tree_id": "87b9bde8d498475763abdfbb5df6846678d84955",
+          "url": "https://github.com/l1a/retch/commit/abb574f96329ef96888c214c4c4a9e876ab85814"
+        },
+        "date": 1797237414071,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "CLI execution - fastfetch (default)",
+            "value": 368176020.70000005,
+            "unit": "ns",
+            "extra": "v0.35.2"
+          },
+          {
+            "name": "CLI execution - fastfetch (full)",
+            "value": 1299604087.8000002,
+            "unit": "ns",
+            "extra": "v0.35.2"
+          },
+          {
+            "name": "CLI execution - fastfetch (long)",
+            "value": 1061187658.3,
+            "unit": "ns",
+            "extra": "v0.35.2"
+          },
+          {
+            "name": "CLI execution - fastfetch (short)",
+            "value": 27463041.700000003,
+            "unit": "ns",
+            "extra": "v0.35.2"
+          },
+          {
+            "name": "CLI execution - retch",
+            "value": 329422291.70000005,
+            "unit": "ns",
+            "extra": "v0.35.2"
+          },
+          {
+            "name": "CLI execution - retch --full",
+            "value": 417416695.6000001,
+            "unit": "ns",
+            "extra": "v0.35.2"
+          },
+          {
+            "name": "CLI execution - retch --long",
+            "value": 392035975,
+            "unit": "ns",
+            "extra": "v0.35.2"
+          },
+          {
+            "name": "CLI execution - retch --short",
+            "value": 15345233.100000003,
+            "unit": "ns",
+            "extra": "v0.35.2"
+          },
+          {
+            "name": "SystemInfo__collect",
+            "value": 325551889.55,
+            "unit": "ns"
+          },
+          {
+            "name": "camera__parse_macos_camera",
+            "value": 607.964140326305,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_monitor_name_from_edid",
+            "value": 212.81916776786412,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_refresh_rate_from_edid",
+            "value": 2.930980766221766,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_serial_number_from_edid",
+            "value": 127.67650224159954,
+            "unit": "ns"
+          },
+          {
+            "name": "fetch__detect_cpu_cache",
+            "value": 14892.371049385041,
+            "unit": "ns"
+          },
+          {
+            "name": "fetch__format_cpu_cores",
+            "value": 1309.1433216549644,
+            "unit": "ns"
+          },
+          {
+            "name": "gamepad__parse_macos_gamepad",
+            "value": 441.8710937534679,
+            "unit": "ns"
+          },
+          {
+            "name": "gpu__detect_gpus",
+            "value": 113067.45653471017,
+            "unit": "ns"
+          },
+          {
+            "name": "network__parse_iw_link_output",
+            "value": 564.9415868358222,
             "unit": "ns"
           }
         ]
