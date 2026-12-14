@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797234692211,
+  "lastUpdate": 1797235150107,
   "repoUrl": "https://github.com/l1a/retch",
   "entries": {
     "Local - Linux x64 (real hardware)": [
@@ -16361,6 +16361,138 @@ window.BENCHMARK_DATA = {
           {
             "name": "network__parse_proc_net_route",
             "value": 240.0266970028387,
+            "unit": "ns"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "634380+l1a@users.noreply.github.com",
+            "name": "Ken Tobias",
+            "username": "l1a"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "9e247d56a12a0e0e1d15ba88051d7133bb07f8c9",
+          "message": "Add retch-sysinfo live telemetry core (#389)\n\n* Add retch-sysinfo live telemetry core\n\nExpand retch-sysinfo (0.3.0) with the feature-gated live module covering\nCPU topology/usage, memory/ZRAM, D3cold-safe GPU metrics, disk/net I/O,\nfilesystems, hwmon/RAPL sensors, and battery telemetry. Gate rusqlite\nbehind the default-on packages feature so live-only consumers stay pure\nRust, and bump retch-cli to 0.35.1 with regenerated docs/retch.1.\n\nAssisted-By: Gemini 4 Neon\n\n* Fix net operstate and sensor matching\n\nPropagate operational state, packet/error counts, and link speed for macOS and Windows live network telemetry. Bound and order sensor category matching so short substrings like xe and ec do not misclassify Xeon or PCIe sensors.\n\nAssisted-By: Gemini 4 Neon\n\n* Fix NDIS speed sentinel and nct matching\n\nFilter unknown NDIS link-speed sentinels (0 and u64::MAX) per direction before taking the maximum, and restore nct prefix matching for Nuvoton nct7xxx hwmon chips.\n\nAssisted-By: Gemini 4 Neon\n\n* Gate README live doctest on feature\n\nGuard the retch-sysinfo README live telemetry example behind #[cfg(feature = \"live\")] so cargo test --no-default-features --doc compiles cleanly.\n\nAssisted-By: Gemini 4 Neon",
+          "timestamp": "2026-12-13T23:50:55-08:00",
+          "tree_id": "ced8c0fd78afe2b165d3c29ae7c6df65737f937c",
+          "url": "https://github.com/l1a/retch/commit/9e247d56a12a0e0e1d15ba88051d7133bb07f8c9"
+        },
+        "date": 1797235150000,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "CLI execution - fastfetch (default)",
+            "value": 3239891.2,
+            "unit": "ns",
+            "extra": "v0.35.1"
+          },
+          {
+            "name": "CLI execution - fastfetch (full)",
+            "value": 256290361.2,
+            "unit": "ns",
+            "extra": "v0.35.1"
+          },
+          {
+            "name": "CLI execution - fastfetch (long)",
+            "value": 253585629.1,
+            "unit": "ns",
+            "extra": "v0.35.1"
+          },
+          {
+            "name": "CLI execution - fastfetch (short)",
+            "value": 1593962.5,
+            "unit": "ns",
+            "extra": "v0.35.1"
+          },
+          {
+            "name": "CLI execution - retch",
+            "value": 3130113.500000001,
+            "unit": "ns",
+            "extra": "v0.35.1"
+          },
+          {
+            "name": "CLI execution - retch --full",
+            "value": 235727373.80000004,
+            "unit": "ns",
+            "extra": "v0.35.1"
+          },
+          {
+            "name": "CLI execution - retch --long",
+            "value": 207967968.50000003,
+            "unit": "ns",
+            "extra": "v0.35.1"
+          },
+          {
+            "name": "CLI execution - retch --short",
+            "value": 1887562.0999999999,
+            "unit": "ns",
+            "extra": "v0.35.1"
+          },
+          {
+            "name": "SystemInfo__collect",
+            "value": 230506100.06666666,
+            "unit": "ns"
+          },
+          {
+            "name": "audio__parse_asound_cards",
+            "value": 2006.705932554527,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_monitor_name_from_edid",
+            "value": 130.6324178477134,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_refresh_rate_from_edid",
+            "value": 5.865297007559613,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_serial_number_from_edid",
+            "value": 79.03250696693706,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_xrandr_displays",
+            "value": 18209.81157947217,
+            "unit": "ns"
+          },
+          {
+            "name": "fetch__detect_cpu_cache",
+            "value": 446408.6122553054,
+            "unit": "ns"
+          },
+          {
+            "name": "fetch__detect_cpu_freq_range",
+            "value": 12646.778134348378,
+            "unit": "ns"
+          },
+          {
+            "name": "fetch__format_cpu_cores",
+            "value": 8710.81833104013,
+            "unit": "ns"
+          },
+          {
+            "name": "gpu__detect_gpus",
+            "value": 123169.57539527277,
+            "unit": "ns"
+          },
+          {
+            "name": "network__parse_iw_link_output",
+            "value": 442.712957448398,
+            "unit": "ns"
+          },
+          {
+            "name": "network__parse_proc_net_route",
+            "value": 243.6253833644251,
             "unit": "ns"
           }
         ]
