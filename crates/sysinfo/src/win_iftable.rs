@@ -98,9 +98,20 @@ pub(crate) fn decode_sockaddr_inet(raw: &[u8; 28]) -> Option<std::net::IpAddr> {
 /// reports. Filter rows are the thing that is duplicated, so filter rows are what to drop.
 ///
 /// Loopback is excluded to match the Linux arms dropping `lo`.
+/// Same as [`is_reportable_interface`], optionally retaining software loopback rows.
+#[cfg(any(target_os = "windows", test))]
+pub(crate) fn is_reportable_interface_with_loopback(
+    if_type: u32,
+    flags: u8,
+    include_loopback: bool,
+) -> bool {
+    (include_loopback || if_type != IF_TYPE_SOFTWARE_LOOPBACK)
+        && (flags & FILTER_INTERFACE_FLAG) == 0
+}
+
 #[cfg(any(target_os = "windows", test))]
 pub(crate) fn is_reportable_interface(if_type: u32, flags: u8) -> bool {
-    if_type != IF_TYPE_SOFTWARE_LOOPBACK && (flags & FILTER_INTERFACE_FLAG) == 0
+    is_reportable_interface_with_loopback(if_type, flags, false)
 }
 
 /// Enumerates the real network interfaces, filter instances and loopback excluded.
@@ -108,8 +119,16 @@ pub(crate) fn is_reportable_interface(if_type: u32, flags: u8) -> bool {
 /// Returns an empty vector if the table cannot be read, so callers degrade to "no
 /// information" rather than to a confident wrong answer.
 #[cfg(target_os = "windows")]
+#[allow(dead_code)]
 pub(crate) fn interfaces() -> Vec<IfRow> {
-    ffi::enumerate()
+    ffi::enumerate_filtered(false)
+}
+
+/// Enumerates the real network interfaces, excluding filter instances and optionally
+/// retaining software loopback rows.
+#[cfg(target_os = "windows")]
+pub(crate) fn interfaces_with_loopback(include_loopback: bool) -> Vec<IfRow> {
+    ffi::enumerate_filtered(include_loopback)
 }
 
 /// Enumerates the real network interfaces joined with their unicast IP addresses from
@@ -134,7 +153,10 @@ pub(crate) fn excluded_interface_names() -> Vec<String> {
 
 #[cfg(target_os = "windows")]
 mod ffi {
-    use super::{decode_sockaddr_inet, is_reportable_interface, IfRow, IfRowWithIps};
+    use super::{
+        decode_sockaddr_inet, is_reportable_interface, is_reportable_interface_with_loopback,
+        IfRow, IfRowWithIps,
+    };
     use std::collections::HashMap;
     use std::ffi::c_void;
     use std::net::IpAddr;
@@ -283,9 +305,13 @@ mod ffi {
     }
 
     /// Real interfaces with their counters, sorted by name for stable output.
-    pub(super) fn enumerate() -> Vec<IfRow> {
+    pub(super) fn enumerate_filtered(include_loopback: bool) -> Vec<IfRow> {
         let mut out = with_rows(|row| {
-            if !is_reportable_interface(row.if_type, row.interface_and_oper_status_flags) {
+            if !is_reportable_interface_with_loopback(
+                row.if_type,
+                row.interface_and_oper_status_flags,
+                include_loopback,
+            ) {
                 return None;
             }
             let name = wide_to_string(&row.alias);
@@ -501,6 +527,25 @@ mod tests {
     fn test_is_reportable_interface_drops_loopback() {
         // Matches the Linux arms skipping `lo`.
         assert!(!is_reportable_interface(IF_TYPE_SOFTWARE_LOOPBACK, 0));
+    }
+
+    #[test]
+    fn test_is_reportable_interface_with_loopback_keeps_loopback_and_drops_filters() {
+        assert!(is_reportable_interface_with_loopback(
+            IF_TYPE_SOFTWARE_LOOPBACK,
+            0,
+            true
+        ));
+        assert!(!is_reportable_interface_with_loopback(
+            IF_TYPE_SOFTWARE_LOOPBACK,
+            0,
+            false
+        ));
+        assert!(!is_reportable_interface_with_loopback(
+            71,
+            FILTER_INTERFACE_FLAG,
+            true
+        ));
     }
 
     /// The exclusion set `detect_networks` uses is the complement of the kept set, and it
