@@ -166,7 +166,7 @@ pub(crate) fn classify_sensor(chip: &str, label: &str) -> SensorCategory {
         return SensorCategory::Wifi;
     }
     if [
-        "acpitz", "nct6", "it87", "thinkpad", "asus", "dell_smm", "hp_wmi", "gigabyte", "cros_ec",
+        "acpitz", "nct", "it87", "thinkpad", "asus", "dell_smm", "hp_wmi", "gigabyte", "cros_ec",
     ]
     .iter()
     .any(|k| chip_l.contains(k))
@@ -641,6 +641,10 @@ mod tests {
         );
         assert_eq!(
             classify_sensor("cros_ec", "local"),
+            SensorCategory::Motherboard
+        );
+        assert_eq!(
+            classify_sensor("nct7802", "temp1"),
             SensorCategory::Motherboard
         );
         assert_eq!(

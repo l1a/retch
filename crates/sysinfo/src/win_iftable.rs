@@ -92,6 +92,19 @@ pub(crate) fn decode_sockaddr_inet(raw: &[u8; 28]) -> Option<std::net::IpAddr> {
     }
 }
 
+/// Converts NDIS transmit/receive bit rates to Mbit/s, filtering `0` and `u64::MAX` per side.
+#[cfg(any(target_os = "windows", test))]
+pub(crate) fn compute_link_speed_mbps(tx_bps: u64, rx_bps: u64) -> Option<u64> {
+    let valid = |bps: u64| (bps > 0 && bps != u64::MAX).then_some(bps);
+    let best = match (valid(tx_bps), valid(rx_bps)) {
+        (Some(a), Some(b)) => a.max(b),
+        (Some(a), None) | (None, Some(a)) => a,
+        (None, None) => return None,
+    };
+    let mbps = best / 1_000_000;
+    (mbps > 0).then_some(mbps)
+}
+
 /// Decides whether a `GetIfTable2` row is a real interface worth reporting.
 ///
 /// **This is the Windows equivalent of excluding partitions, and it is not cosmetic.**
@@ -330,10 +343,8 @@ mod ffi {
             if name.is_empty() {
                 return None;
             }
-            let bps = row.transmit_link_speed.max(row.receive_link_speed);
-            let link_speed_mbps = (bps > 0 && bps != u64::MAX)
-                .then_some(bps / 1_000_000)
-                .filter(|&m| m > 0);
+            let link_speed_mbps =
+                super::compute_link_speed_mbps(row.transmit_link_speed, row.receive_link_speed);
             Some(IfRow {
                 name,
                 is_up: row.oper_status == IF_OPER_STATUS_UP,
@@ -585,5 +596,24 @@ mod tests {
         // The real adapter must never land in the exclusion set, or `net` loses it.
         assert!(!excluded.contains(&"Wi-Fi"));
         assert!(!excluded.contains(&"wt0"));
+    }
+
+    #[test]
+    fn test_compute_link_speed_mbps_filters_unknown_per_direction() {
+        assert_eq!(
+            compute_link_speed_mbps(1_000_000_000, u64::MAX),
+            Some(1_000)
+        );
+        assert_eq!(
+            compute_link_speed_mbps(u64::MAX, 2_500_000_000),
+            Some(2_500)
+        );
+        assert_eq!(
+            compute_link_speed_mbps(1_000_000_000, 2_500_000_000),
+            Some(2_500)
+        );
+        assert_eq!(compute_link_speed_mbps(u64::MAX, u64::MAX), None);
+        assert_eq!(compute_link_speed_mbps(0, 0), None);
+        assert_eq!(compute_link_speed_mbps(500_000, 0), None);
     }
 }
