@@ -434,6 +434,26 @@ pub struct SystemInfo {
 
 pub(crate) mod cpu;
 mod system;
+fn finish_npu_usage_sample(
+    before: crate::npu_usage::NpuUsageSample,
+    after: Option<crate::npu_usage::NpuUsageSample>,
+    state: Option<&mut CollectState>,
+) -> Vec<String> {
+    if let Some(after) = after {
+        let entries = crate::npu_usage::compute_npu_usage(&before, &after);
+        let lines = crate::npu_usage::format_npu_usage_entries(&entries);
+        if let Some(st) = state {
+            st.npu_usage = Some(after);
+        }
+        lines
+    } else {
+        if let Some(st) = state {
+            st.npu_usage = Some(before);
+        }
+        Vec::new()
+    }
+}
+
 #[cfg(test)]
 mod tests;
 mod time;
@@ -1755,16 +1775,11 @@ impl SystemInfo {
                     Vec::new()
                 };
                 let npu_usage = if let Some((before, _)) = npu_usage_0 {
-                    if let Some(after) = crate::npu_usage::sample_npu_usage() {
-                        let entries = crate::npu_usage::compute_npu_usage(&before, &after);
-                        let lines = crate::npu_usage::format_npu_usage_entries(&entries);
-                        if let Some(st) = state.as_deref_mut() {
-                            st.npu_usage = Some(after);
-                        }
-                        lines
-                    } else {
-                        Vec::new()
-                    }
+                    finish_npu_usage_sample(
+                        before,
+                        crate::npu_usage::sample_npu_usage(),
+                        state.as_deref_mut(),
+                    )
                 } else {
                     Vec::new()
                 };

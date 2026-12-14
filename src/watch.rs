@@ -833,6 +833,11 @@ enum WaitAction {
     Key(WatchKey),
 }
 
+#[cfg(any(unix, test))]
+fn take_resize_action(flag: &AtomicBool, stdout_is_tty: bool, use_alt_screen: bool) -> bool {
+    flag.swap(false, Ordering::Relaxed) && stdout_is_tty && use_alt_screen
+}
+
 fn run_watch_loop_interactive_inner(
     interval: Duration,
     max_ticks: Option<usize>,
@@ -844,6 +849,7 @@ fn run_watch_loop_interactive_inner(
     let mut count = 0usize;
     let mut paused = false;
     let mut next_event = WatchEvent::Tick;
+    let mut next_tick_at = Instant::now() + interval;
 
     while !stop.load(Ordering::Relaxed) {
         if matches!(next_event, WatchEvent::Tick) && max_ticks.is_some_and(|max| count >= max) {
@@ -853,11 +859,24 @@ fn run_watch_loop_interactive_inner(
         if matches!(next_event, WatchEvent::Tick) {
             count += 1;
         }
+        if matches!(
+            next_event,
+            WatchEvent::Tick
+                | WatchEvent::ForceRefresh
+                | WatchEvent::CycleMode
+                | WatchEvent::PauseChanged(false)
+        ) || (matches!(next_event, WatchEvent::Redraw) && !paused)
+        {
+            next_tick_at = Instant::now() + interval;
+        }
 
         if max_ticks.is_some_and(|max| count >= max) || stop.load(Ordering::Relaxed) {
             break;
         }
-        let started = Instant::now();
+        if !paused && Instant::now() >= next_tick_at {
+            next_event = WatchEvent::Tick;
+            continue;
+        }
         match wait(Duration::ZERO) {
             WaitAction::Key(WatchKey::Quit) => return Ok(()),
             WaitAction::Key(WatchKey::TogglePause) => {
@@ -892,12 +911,12 @@ fn run_watch_loop_interactive_inner(
             let slice = if paused {
                 SLEEP_SLICE
             } else {
-                let elapsed = started.elapsed();
-                if elapsed >= interval {
+                let now = Instant::now();
+                if now >= next_tick_at {
                     next_event = WatchEvent::Tick;
                     break;
                 }
-                (interval - elapsed).min(SLEEP_SLICE)
+                next_tick_at.saturating_duration_since(now).min(SLEEP_SLICE)
             };
             match wait(slice) {
                 WaitAction::Key(WatchKey::Quit) => return Ok(()),
@@ -1053,7 +1072,7 @@ pub fn run_watch_interactive(
                 return WaitAction::Redraw;
             }
             #[cfg(unix)]
-            if RESIZE_REQUESTED.swap(false, Ordering::Relaxed) {
+            if take_resize_action(&RESIZE_REQUESTED, stdout_is_tty, use_alt_screen) {
                 return WaitAction::Resize;
             }
             let key = if let Some(ref mut guard) = *input_guard.borrow_mut() {
@@ -1069,7 +1088,8 @@ pub fn run_watch_interactive(
                 return WaitAction::Redraw;
             }
             #[cfg(unix)]
-            if key.is_none() && RESIZE_REQUESTED.swap(false, Ordering::Relaxed) {
+            if key.is_none() && take_resize_action(&RESIZE_REQUESTED, stdout_is_tty, use_alt_screen)
+            {
                 return WaitAction::Resize;
             }
             match key {
@@ -1891,5 +1911,67 @@ mod tests {
                 WatchEvent::Resize,
             ]
         );
+    }
+
+    #[test]
+    fn take_resize_action_clears_flag_and_requires_tty_alt_screen() {
+        let flag = AtomicBool::new(true);
+        assert!(take_resize_action(&flag, true, true));
+        assert!(!flag.load(Ordering::Relaxed));
+
+        // Second check sees cleared flag.
+        assert!(!take_resize_action(&flag, true, true));
+
+        // Piped or non-alt-screen sessions (e.g. JSONL) suppress Resize AND clear the flag.
+        flag.store(true, Ordering::Relaxed);
+        assert!(!take_resize_action(&flag, false, true));
+        assert!(!flag.load(Ordering::Relaxed));
+
+        flag.store(true, Ordering::Relaxed);
+        assert!(!take_resize_action(&flag, true, false));
+        assert!(!flag.load(Ordering::Relaxed));
+
+        flag.store(true, Ordering::Relaxed);
+        assert!(!take_resize_action(&flag, false, false));
+        assert!(!flag.load(Ordering::Relaxed));
+    }
+
+    #[test]
+    fn interactive_watch_loop_does_not_starve_ticks_during_scroll_and_resize() {
+        let stop = AtomicBool::new(false);
+        let mut events = Vec::new();
+        let mut wait_calls = 0usize;
+        run_watch_loop_interactive_inner(
+            Duration::from_millis(30),
+            Some(2),
+            &stop,
+            &mut |ev| {
+                events.push(ev);
+                Ok(())
+            },
+            &mut |_| {
+                wait_calls += 1;
+                if wait_calls > 40 {
+                    return WaitAction::Key(WatchKey::Quit);
+                }
+                std::thread::sleep(Duration::from_millis(8));
+                if wait_calls % 2 == 1 {
+                    WaitAction::Key(WatchKey::Scroll(ScrollAction::Down))
+                } else {
+                    WaitAction::Resize
+                }
+            },
+        )
+        .unwrap();
+
+        let ticks = events.iter().filter(|e| **e == WatchEvent::Tick).count();
+        let scrolls = events
+            .iter()
+            .filter(|e| matches!(e, WatchEvent::Scroll(_)))
+            .count();
+        let resizes = events.iter().filter(|e| **e == WatchEvent::Resize).count();
+        assert_eq!(ticks, 2, "expected 2 ticks without starvation: {events:?}");
+        assert!(scrolls >= 1, "expected scroll event: {events:?}");
+        assert!(resizes >= 1, "expected resize event: {events:?}");
     }
 }

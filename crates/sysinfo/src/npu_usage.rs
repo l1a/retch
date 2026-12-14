@@ -333,6 +333,26 @@ pub(crate) struct NpuUsageSample {
     ane: (String, MacAneTicks),
 }
 
+impl NpuUsageSample {
+    #[cfg(test)]
+    pub(crate) fn dummy_for_test() -> Self {
+        Self {
+            #[cfg(target_os = "linux")]
+            taken_at: Instant::now(),
+            #[cfg(target_os = "linux")]
+            devices: Vec::new(),
+            #[cfg(target_os = "macos")]
+            ane: (
+                "Apple Neural Engine".to_string(),
+                MacAneTicks {
+                    active_ticks: 0,
+                    total_ticks: 1,
+                },
+            ),
+        }
+    }
+}
+
 #[cfg(target_os = "linux")]
 fn scan_linux_accel_fdinfo(
     slot_filter: Option<&str>,
@@ -394,11 +414,99 @@ fn scan_linux_accel_fdinfo(
     clients
 }
 
+#[cfg(any(target_os = "linux", test))]
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct AmdGpuIpuCandidate {
+    pci_slot: Option<String>,
+    ipu_util_pct: u32,
+}
+
+#[cfg(any(target_os = "linux", test))]
+fn pci_domain(slot: &str) -> Option<&str> {
+    let mut parts = slot.trim().split(':');
+    let domain = parts.next()?;
+    let bus = parts.next()?;
+    let dev_fn = parts.next()?;
+    if parts.next().is_some()
+        || domain.is_empty()
+        || bus.is_empty()
+        || dev_fn.is_empty()
+        || !domain.bytes().all(|b| b.is_ascii_hexdigit())
+    {
+        return None;
+    }
+    Some(domain)
+}
+
+#[cfg(any(target_os = "linux", test))]
+fn pci_bus(slot: &str) -> Option<&str> {
+    let trimmed = slot.trim();
+    pci_domain(trimmed)?;
+    let (bus_prefix, dev_fn) = trimmed.rsplit_once(':')?;
+    (!dev_fn.is_empty() && dev_fn.contains('.')).then_some(bus_prefix)
+}
+
+#[cfg(any(target_os = "linux", test))]
+fn select_amdgpu_ipu_util_pct(
+    npu_slot: Option<&str>,
+    all_amd_npu_slots: &[Option<&str>],
+    candidates: &[AmdGpuIpuCandidate],
+) -> Option<u32> {
+    if let Some(dom) = npu_slot.and_then(pci_domain) {
+        let npus_in_dom = all_amd_npu_slots
+            .iter()
+            .filter_map(|s| s.and_then(pci_domain))
+            .filter(|d| d.eq_ignore_ascii_case(dom))
+            .count();
+        let gpus_in_dom: Vec<&AmdGpuIpuCandidate> = candidates
+            .iter()
+            .filter(|c| {
+                c.pci_slot
+                    .as_deref()
+                    .and_then(pci_domain)
+                    .is_some_and(|d| d.eq_ignore_ascii_case(dom))
+            })
+            .collect();
+        if gpus_in_dom.is_empty() {
+            return None;
+        }
+        if npus_in_dom == 1 && gpus_in_dom.len() == 1 {
+            return Some(gpus_in_dom[0].ipu_util_pct);
+        }
+        if let Some(bus) = npu_slot.and_then(pci_bus) {
+            let npus_on_bus = all_amd_npu_slots
+                .iter()
+                .filter_map(|s| s.and_then(pci_bus))
+                .filter(|b| b.eq_ignore_ascii_case(bus))
+                .count();
+            let gpus_on_bus: Vec<&AmdGpuIpuCandidate> = gpus_in_dom
+                .into_iter()
+                .filter(|c| {
+                    c.pci_slot
+                        .as_deref()
+                        .and_then(pci_bus)
+                        .is_some_and(|b| b.eq_ignore_ascii_case(bus))
+                })
+                .collect();
+            if npus_on_bus == 1 && gpus_on_bus.len() == 1 {
+                return Some(gpus_on_bus[0].ipu_util_pct);
+            }
+        }
+        return None;
+    }
+
+    if all_amd_npu_slots.len() == 1 && candidates.len() == 1 {
+        Some(candidates[0].ipu_util_pct)
+    } else {
+        None
+    }
+}
+
 #[cfg(target_os = "linux")]
-fn read_amdgpu_ipu_util_pct() -> Option<u32> {
+fn read_amdgpu_ipu_candidates() -> Vec<AmdGpuIpuCandidate> {
     use std::fs;
     let Ok(drm_dir) = fs::read_dir("/sys/class/drm") else {
-        return None;
+        return Vec::new();
     };
     let mut cards: Vec<(String, std::path::PathBuf)> = drm_dir
         .flatten()
@@ -409,7 +517,7 @@ fn read_amdgpu_ipu_util_pct() -> Option<u32> {
         .collect();
     cards.sort_by(|a, b| a.0.cmp(&b.0));
 
-    let mut best: Option<u32> = None;
+    let mut out = Vec::new();
     for (_, card_path) in cards {
         let dev_path = card_path.join("device");
         let vendor = fs::read_to_string(dev_path.join("vendor")).unwrap_or_default();
@@ -424,13 +532,30 @@ fn read_amdgpu_ipu_util_pct() -> Option<u32> {
         let Ok(bytes) = fs::read(dev_path.join("gpu_metrics")) else {
             continue;
         };
-        if let Some(metrics) = crate::gpu_usage::parse_amdgpu_metrics_v3(&bytes) {
-            if let Some(pct) = summarize_amd_ipu_activity(&metrics.average_ipu_activity) {
-                best = Some(best.map_or(pct, |cur| cur.max(pct)));
-            }
-        }
+        let Some(metrics) = crate::gpu_usage::parse_amdgpu_metrics_v3(&bytes) else {
+            continue;
+        };
+        let Some(ipu_util_pct) = summarize_amd_ipu_activity(&metrics.average_ipu_activity) else {
+            continue;
+        };
+        let uevent = fs::read_to_string(dev_path.join("uevent")).unwrap_or_default();
+        let pci_slot = uevent
+            .lines()
+            .find_map(|line| line.strip_prefix("PCI_SLOT_NAME="))
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .map(str::to_string)
+            .or_else(|| {
+                fs::canonicalize(&dev_path)
+                    .ok()
+                    .and_then(|p| p.file_name().map(|n| n.to_string_lossy().into_owned()))
+            });
+        out.push(AmdGpuIpuCandidate {
+            pci_slot,
+            ipu_util_pct,
+        });
     }
-    best
+    out
 }
 
 #[cfg(target_os = "linux")]
@@ -457,8 +582,17 @@ fn sample_linux_devices() -> Vec<LinuxNpuSample> {
     }
     nodes.sort_by(|a, b| a.0.cmp(&b.0).then_with(|| a.1.cmp(&b.1)));
 
+    struct ParsedAccelNode {
+        device_id: String,
+        dev_dir: std::path::PathBuf,
+        info: crate::npu::LinuxAccelInfo,
+        name: String,
+        suspended: bool,
+        is_amd_npu: bool,
+    }
+
     let read_u64 = |p: std::path::PathBuf| fs::read_to_string(p).ok()?.trim().parse::<u64>().ok();
-    let mut out = Vec::new();
+    let mut parsed_nodes = Vec::with_capacity(nodes.len());
     for (_, device_id, node_path) in nodes {
         let dev_dir = node_path.join("device");
         let uevent = fs::read_to_string(dev_dir.join("uevent")).unwrap_or_default();
@@ -503,10 +637,38 @@ fn sample_linux_devices() -> Vec<LinuxNpuSample> {
         // Check runtime_status BEFORE reading busy counters or scanning fdinfo.
         let runtime_status = fs::read_to_string(dev_dir.join("power/runtime_status")).ok();
         let suspended = crate::gpu_usage::is_runtime_suspended(runtime_status.as_deref());
-        if suspended {
+        let is_amd_npu =
+            info.driver.as_deref() == Some("amdxdna") || info.pci_vendor.as_deref() == Some("1022");
+        parsed_nodes.push(ParsedAccelNode {
+            device_id,
+            dev_dir,
+            info,
+            name,
+            suspended,
+            is_amd_npu,
+        });
+    }
+
+    let all_amd_npu_slots: Vec<Option<String>> = parsed_nodes
+        .iter()
+        .filter(|n| n.is_amd_npu)
+        .map(|n| n.info.pci_slot.clone())
+        .collect();
+    let all_amd_npu_slot_refs: Vec<Option<&str>> =
+        all_amd_npu_slots.iter().map(Option::as_deref).collect();
+    let need_amd_ipu = parsed_nodes.iter().any(|n| n.is_amd_npu && !n.suspended);
+    let amd_gpu_candidates = if need_amd_ipu {
+        read_amdgpu_ipu_candidates()
+    } else {
+        Vec::new()
+    };
+
+    let mut out = Vec::with_capacity(parsed_nodes.len());
+    for node in parsed_nodes {
+        if node.suspended {
             out.push(LinuxNpuSample {
-                device_id,
-                name,
+                device_id: node.device_id,
+                name: node.name,
                 suspended: true,
                 mem_used_bytes: None,
                 freq_mhz: None,
@@ -516,25 +678,31 @@ fn sample_linux_devices() -> Vec<LinuxNpuSample> {
             continue;
         }
 
-        let mem_used_bytes = read_u64(dev_dir.join("npu_memory_utilization"));
-        let freq_mhz = read_u64(dev_dir.join("npu_current_frequency_mhz"));
-        let is_amd_npu =
-            info.driver.as_deref() == Some("amdxdna") || info.pci_vendor.as_deref() == Some("1022");
-        let hw_util_pct = is_amd_npu.then(read_amdgpu_ipu_util_pct).flatten();
-        let counter = if let Some(busy_us) = read_u64(dev_dir.join("npu_busy_time_us")) {
+        let mem_used_bytes = read_u64(node.dev_dir.join("npu_memory_utilization"));
+        let freq_mhz = read_u64(node.dev_dir.join("npu_current_frequency_mhz"));
+        let hw_util_pct = if node.is_amd_npu {
+            select_amdgpu_ipu_util_pct(
+                node.info.pci_slot.as_deref(),
+                &all_amd_npu_slot_refs,
+                &amd_gpu_candidates,
+            )
+        } else {
+            None
+        };
+        let counter = if let Some(busy_us) = read_u64(node.dev_dir.join("npu_busy_time_us")) {
             Some(LinuxNpuCounter::BusyTimeUs(busy_us))
-        } else if is_amd_npu {
+        } else if node.is_amd_npu {
             Some(LinuxNpuCounter::FdinfoClients(scan_linux_accel_fdinfo(
-                info.pci_slot.as_deref(),
-                info.driver.as_deref(),
+                node.info.pci_slot.as_deref(),
+                node.info.driver.as_deref(),
             )))
         } else {
             None
         };
 
         out.push(LinuxNpuSample {
-            device_id,
-            name,
+            device_id: node.device_id,
+            name: node.name,
             suspended: false,
             mem_used_bytes,
             freq_mhz,
@@ -848,6 +1016,103 @@ drm-engine-npu:\t14003870 ns
         assert_eq!(
             compute_linux_npu_usage(&prev, &susp, 1.0)[0].util_pct,
             Some(0)
+        );
+    }
+
+    #[test]
+    fn select_amdgpu_ipu_util_pct_matches_by_pci_topology_and_rejects_ambiguity() {
+        let single_gpu = [AmdGpuIpuCandidate {
+            pci_slot: Some("0000:c4:00.0".to_string()),
+            ipu_util_pct: 42,
+        }];
+        assert_eq!(
+            select_amdgpu_ipu_util_pct(Some("0000:c5:00.1"), &[Some("0000:c5:00.1")], &single_gpu),
+            Some(42)
+        );
+
+        // Multi-domain dual-APU matches strictly within each PCI domain.
+        let dual_domain_gpus = [
+            AmdGpuIpuCandidate {
+                pci_slot: Some("0000:c4:00.0".to_string()),
+                ipu_util_pct: 15,
+            },
+            AmdGpuIpuCandidate {
+                pci_slot: Some("0001:c4:00.0".to_string()),
+                ipu_util_pct: 88,
+            },
+        ];
+        let dual_domain_npus = [Some("0000:c5:00.1"), Some("0001:c5:00.1")];
+        assert_eq!(
+            select_amdgpu_ipu_util_pct(Some("0000:c5:00.1"), &dual_domain_npus, &dual_domain_gpus),
+            Some(15)
+        );
+        assert_eq!(
+            select_amdgpu_ipu_util_pct(Some("0001:c5:00.1"), &dual_domain_npus, &dual_domain_gpus),
+            Some(88)
+        );
+
+        // Multiple GPUs in the same domain on different buses stay ambiguous.
+        let same_domain_gpus = [
+            AmdGpuIpuCandidate {
+                pci_slot: Some("0000:c4:00.0".to_string()),
+                ipu_util_pct: 20,
+            },
+            AmdGpuIpuCandidate {
+                pci_slot: Some("0000:c6:00.0".to_string()),
+                ipu_util_pct: 90,
+            },
+        ];
+        assert_eq!(
+            select_amdgpu_ipu_util_pct(
+                Some("0000:c5:00.1"),
+                &[Some("0000:c5:00.1")],
+                &same_domain_gpus
+            ),
+            None
+        );
+
+        // Multiple NPUs in the same domain stay ambiguous even with one GPU.
+        assert_eq!(
+            select_amdgpu_ipu_util_pct(
+                Some("0000:c5:00.1"),
+                &[Some("0000:c5:00.1"), Some("0000:c6:00.1")],
+                &single_gpu
+            ),
+            None
+        );
+
+        // Exact same-bus pairing resolves ambiguity inside a multi-GPU domain.
+        let same_bus_gpus = [
+            AmdGpuIpuCandidate {
+                pci_slot: Some("0000:c5:00.0".to_string()),
+                ipu_util_pct: 33,
+            },
+            AmdGpuIpuCandidate {
+                pci_slot: Some("0000:c6:00.0".to_string()),
+                ipu_util_pct: 77,
+            },
+        ];
+        assert_eq!(
+            select_amdgpu_ipu_util_pct(
+                Some("0000:c5:00.1"),
+                &[Some("0000:c5:00.1")],
+                &same_bus_gpus
+            ),
+            Some(33)
+        );
+
+        // Missing NPU slot matches only when there is a single NPU and single GPU.
+        assert_eq!(
+            select_amdgpu_ipu_util_pct(None, &[None], &single_gpu),
+            Some(42)
+        );
+        assert_eq!(
+            select_amdgpu_ipu_util_pct(None, &[None], &same_domain_gpus),
+            None
+        );
+        assert_eq!(
+            select_amdgpu_ipu_util_pct(None, &[None, None], &single_gpu),
+            None
         );
     }
 

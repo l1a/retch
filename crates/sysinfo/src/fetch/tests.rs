@@ -1494,3 +1494,20 @@ fn collect_with_state_clears_unrequested_baselines() {
     assert!(!state.has_npu_usage_baseline());
     assert!(!state.has_top_baseline());
 }
+
+#[test]
+fn finish_npu_usage_sample_restores_baseline_on_failed_resample() {
+    let mut state = CollectState::new();
+    let before = crate::npu_usage::NpuUsageSample::dummy_for_test();
+    let lines = finish_npu_usage_sample(before, None, Some(&mut state));
+    assert!(lines.is_empty());
+    assert!(
+        state.has_npu_usage_baseline(),
+        "failed NPU resample must restore prior baseline into CollectState"
+    );
+
+    let before2 = crate::npu_usage::NpuUsageSample::dummy_for_test();
+    let after2 = crate::npu_usage::NpuUsageSample::dummy_for_test();
+    let _ = finish_npu_usage_sample(before2, Some(after2), Some(&mut state));
+    assert!(state.has_npu_usage_baseline());
+}
