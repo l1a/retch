@@ -69,8 +69,8 @@ pub struct Config {
     pub custom_theme: Option<CustomTheme>,
     /// Location for weather lookup (city name, ZIP code, airport code, or coordinates).
     pub weather_location: Option<String>,
-    /// Temperature unit for weather: "fahrenheit" or "celsius". Defaults to "fahrenheit".
-    pub weather_unit: Option<String>,
+    /// Temperature unit for weather: `"fahrenheit"` (default) or `"celsius"` (aliases `"f"`, `"c"`).
+    pub weather_unit: Option<retch_sysinfo::WeatherUnit>,
 }
 
 /// Custom color overrides for themes.
@@ -210,11 +210,17 @@ impl Config {
         }
         if cli.no_logo {
             merged.show_logo = Some(false);
+        } else if cli.show_logo {
+            merged.show_logo = Some(true);
         }
-        if cli.ascii_logo {
+        if cli.no_ascii_logo {
+            merged.ascii_only = Some(false);
+        } else if cli.ascii_logo {
             merged.ascii_only = Some(true);
         }
-        if cli.chafa_logo {
+        if cli.no_chafa_logo {
+            merged.chafa = Some(false);
+        } else if cli.chafa_logo {
             merged.chafa = Some(true);
         }
         if let Some(logo) = &cli.logo {
@@ -226,7 +232,9 @@ impl Config {
         if let Some(pos) = cli.logo_position {
             merged.logo_position = Some(pos);
         }
-        if cli.bars {
+        if cli.no_bars {
+            merged.show_bars = Some(false);
+        } else if cli.bars {
             merged.show_bars = Some(true);
         }
         if cli.json {
@@ -238,7 +246,9 @@ impl Config {
         } else if let Some(format) = cli.format {
             merged.format = Some(format);
         }
-        if cli.sections {
+        if cli.no_sections {
+            merged.sections = Some(false);
+        } else if cli.sections {
             merged.sections = Some(true);
         }
         if let Some(fields) = cli.parsed_fields() {
@@ -247,13 +257,17 @@ impl Config {
         if let Some(loc) = &cli.weather_location {
             merged.weather_location = Some(loc.clone());
         }
-        if let Some(unit) = &cli.weather_unit {
-            merged.weather_unit = Some(unit.clone());
+        if let Some(unit) = cli.weather_unit {
+            merged.weather_unit = Some(unit.into());
         }
-        if cli.offline {
+        if cli.online {
+            merged.offline = Some(false);
+        } else if cli.offline {
             merged.offline = Some(true);
         }
-        if cli.private {
+        if cli.no_private {
+            merged.private = Some(false);
+        } else if cli.private {
             merged.private = Some(true);
         }
         if let Some(unit) = cli.temp_unit {
@@ -359,13 +373,13 @@ const DEFAULT_CUSTOM_THEME_BLOCK: &str = r##"# Custom theme color overrides (use
 # title_color = "bright_yellow"
 # separator_color = "bright_black""##;
 
-const DEFAULT_SHOW_LOGO_BLOCK: &str = r##"# Whether to show the ASCII logo
+const DEFAULT_SHOW_LOGO_BLOCK: &str = r##"# Whether to show the ASCII logo (CLI: --show-logo / --no-logo)
 # show_logo = true"##;
 
-const DEFAULT_ASCII_ONLY_BLOCK: &str = r##"# Force ASCII-only output (even if graphical logos are supported)
+const DEFAULT_ASCII_ONLY_BLOCK: &str = r##"# Force ASCII-only output (even if graphical logos are supported) (CLI: --ascii-logo / --no-ascii-logo)
 # ascii_only = false"##;
 
-const DEFAULT_CHAFA_BLOCK: &str = r##"# Force Chafa symbols output (even if graphical logos are supported)
+const DEFAULT_CHAFA_BLOCK: &str = r##"# Force Chafa symbols output (even if graphical logos are supported) (CLI: --chafa-logo / --no-chafa-logo)
 # chafa = false"##;
 
 const DEFAULT_LOGO_BLOCK: &str = r##"# Force a specific distribution logo by name/ID
@@ -377,7 +391,7 @@ const DEFAULT_LOGO_PATH_BLOCK: &str = r##"# Path to a custom logo file (PNG/imag
 const DEFAULT_LOGO_POSITION_BLOCK: &str = r##"# Logo placement relative to system information: "right" (default), "left", or "top" (CLI: --logo-position)
 # logo_position = "right""##;
 
-const DEFAULT_SHOW_BARS_BLOCK: &str = r##"# Show inline percentage progress bars on memory, swap, disk, battery, cpu-usage, and gpu-usage, plus rolling sparklines in --watch (CLI: --bars)
+const DEFAULT_SHOW_BARS_BLOCK: &str = r##"# Show inline percentage progress bars on memory, swap, disk, battery, cpu-usage, and gpu-usage, plus rolling sparklines in --watch (CLI: --bars / --no-bars)
 # show_bars = false"##;
 
 const DEFAULT_MODE_BLOCK: &str = r##"# Default output mode: "short", "standard" (default), "long", or "full"
@@ -388,7 +402,7 @@ const DEFAULT_FORMAT_BLOCK: &str = r##"# Default output format: "text" (default)
 # Overridden by --format, --json, --markdown, or --raw on the CLI.
 # format = "text""##;
 
-const DEFAULT_SECTIONS_BLOCK: &str = r##"# Group output fields under themed section headers (CLI: --sections)
+const DEFAULT_SECTIONS_BLOCK: &str = r##"# Group output fields under themed section headers (CLI: --sections / --no-sections)
 # sections = false"##;
 
 /// All recognized top-level [`Config`] keys (must stay 1:1 with [`Config`] fields;
@@ -467,13 +481,13 @@ pub fn unknown_key_warnings(table: &toml::Table) -> Vec<String> {
 const DEFAULT_EXCLUDE_FIELDS_BLOCK: &str = r##"# Fields to omit from the active mode or fields list (comma-separated on CLI via --exclude-fields)
 # exclude_fields = []"##;
 
-const DEFAULT_OFFLINE_BLOCK: &str = r##"# Skip network probes (public-ip, weather) by default (CLI: --offline)
+const DEFAULT_OFFLINE_BLOCK: &str = r##"# Skip network probes (public-ip, weather) by default (CLI: --offline / --online)
 # offline = false"##;
 
-const DEFAULT_PRIVATE_BLOCK: &str = r##"# Redact or omit identifying fields (host, user, IPs, Wi-Fi SSID, domains, weather location) (CLI: --private / --redact)
+const DEFAULT_PRIVATE_BLOCK: &str = r##"# Redact or omit identifying fields (host, user, IPs, Wi-Fi SSID, domains, weather location) (CLI: --private / --redact / --no-private)
 # private = false"##;
 
-const DEFAULT_TEMP_UNIT_BLOCK: &str = r##"# Unit for hardware sensor temperatures: "celsius" (default) or "fahrenheit" (CLI: --temp-unit)
+const DEFAULT_TEMP_UNIT_BLOCK: &str = r##"# Unit for hardware sensor temperatures: "celsius" (default) or "fahrenheit" (aliases "c", "f") (CLI: --temp-unit)
 # temp_unit = "celsius""##;
 
 const DEFAULT_WEATHER_LOCATION_BLOCK: &str = r##"# Location for weather lookup (city name, ZIP code, airport code, or lat/lon coordinates).
@@ -481,7 +495,7 @@ const DEFAULT_WEATHER_LOCATION_BLOCK: &str = r##"# Location for weather lookup (
 # Examples: "London", "10001", "SFO", "48.8566,2.3522"
 # weather_location = """##;
 
-const DEFAULT_WEATHER_UNIT_BLOCK: &str = r##"# Temperature unit for weather: "fahrenheit" or "celsius"
+const DEFAULT_WEATHER_UNIT_BLOCK: &str = r##"# Temperature unit for weather: "fahrenheit" (default) or "celsius" (aliases "f", "c") (CLI: --weather-unit)
 # weather_unit = "fahrenheit""##;
 
 fn contains_key_line(content: &str, key: &str) -> bool {

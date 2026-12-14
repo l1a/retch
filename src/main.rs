@@ -485,22 +485,16 @@ fn build_collect_options(
     mode: Mode,
     fields_override: Vec<String>,
 ) -> CollectOptions {
-    CollectOptions {
-        long: mode >= Mode::Long,
-        full: mode == Mode::Full,
-        fields: Some(fields_override),
-        weather_location: config.weather_location.clone(),
-        weather_unit: config
-            .weather_unit
-            .as_deref()
-            .unwrap_or("fahrenheit")
-            .parse()
-            .unwrap_or_default(),
-        timing: cli.timing,
-        offline: config.offline.unwrap_or(false),
-        private: config.private.unwrap_or(false),
-        temp_unit: config.temp_unit.unwrap_or_default(),
-    }
+    CollectOptions::new()
+        .with_long(mode >= Mode::Long)
+        .with_full(mode == Mode::Full)
+        .with_fields(Some(fields_override))
+        .with_weather_location(config.weather_location.clone())
+        .with_weather_unit(config.weather_unit.unwrap_or_default())
+        .with_timing(cli.timing)
+        .with_offline(config.offline.unwrap_or(false))
+        .with_private(config.private.unwrap_or(false))
+        .with_temp_unit(config.temp_unit.unwrap_or_default())
 }
 
 fn collect_system_info(
@@ -704,13 +698,13 @@ fn default_config_content() -> String {
 # title_color = "bright_yellow"
 # separator_color = "bright_black"
 
-# Whether to show the ASCII logo
+# Whether to show the ASCII logo (CLI: --show-logo / --no-logo)
 # show_logo = true
 
-# Force ASCII-only output (even if graphical logos are supported)
+# Force ASCII-only output (even if graphical logos are supported) (CLI: --ascii-logo / --no-ascii-logo)
 # ascii_only = false
 
-# Force Chafa symbols output (even if graphical logos are supported)
+# Force Chafa symbols output (even if graphical logos are supported) (CLI: --chafa-logo / --no-chafa-logo)
 # chafa = false
 
 # Force a specific distribution logo by name/ID
@@ -722,7 +716,7 @@ fn default_config_content() -> String {
 # Logo placement relative to system information: "right" (default), "left", or "top" (CLI: --logo-position)
 # logo_position = "right"
 
-# Show inline percentage progress bars on memory, swap, disk, battery, cpu-usage, and gpu-usage, plus rolling sparklines in --watch (CLI: --bars)
+# Show inline percentage progress bars on memory, swap, disk, battery, cpu-usage, and gpu-usage, plus rolling sparklines in --watch (CLI: --bars / --no-bars)
 # show_bars = false
 
 # Default output mode: "short", "standard" (default), "long", or "full"
@@ -733,19 +727,19 @@ fn default_config_content() -> String {
 # Overridden by --format, --json, --markdown, or --raw on the CLI.
 # format = "text"
 
-# Group output fields under themed section headers (CLI: --sections)
+# Group output fields under themed section headers (CLI: --sections / --no-sections)
 # sections = false
 
 # Fields to omit from the active mode or fields list (comma-separated on CLI via --exclude-fields)
 # exclude_fields = []
 
-# Skip network probes (public-ip, weather) by default (CLI: --offline)
+# Skip network probes (public-ip, weather) by default (CLI: --offline / --online)
 # offline = false
 
-# Redact or omit identifying fields (host, user, IPs, Wi-Fi SSID, domains, weather location) (CLI: --private / --redact)
+# Redact or omit identifying fields (host, user, IPs, Wi-Fi SSID, domains, weather location) (CLI: --private / --redact / --no-private)
 # private = false
 
-# Unit for hardware sensor temperatures: "celsius" (default) or "fahrenheit" (CLI: --temp-unit)
+# Unit for hardware sensor temperatures: "celsius" (default) or "fahrenheit" (aliases "c", "f") (CLI: --temp-unit)
 # temp_unit = "celsius"
 
 # Location for weather lookup (city name, ZIP code, airport code, or lat/lon coordinates).
@@ -753,7 +747,7 @@ fn default_config_content() -> String {
 # Examples: "London", "10001", "SFO", "48.8566,2.3522"
 # weather_location = ""
 
-# Temperature unit for weather: "fahrenheit" or "celsius"
+# Temperature unit for weather: "fahrenheit" (default) or "celsius" (aliases "f", "c") (CLI: --weather-unit)
 # weather_unit = "fahrenheit""##;
 
     format!("{}\n\n{}\n", header, fields::config_fields_block())

@@ -30,6 +30,7 @@ use retch_sysinfo::network::NetworkInterface;
 fn should_show_logo(
     config_show_logo: Option<bool>,
     no_logo: bool,
+    show_logo: bool,
     ascii_logo: bool,
     explicit_ascii_logo_path: bool,
     stdout_is_tty: bool,
@@ -40,15 +41,27 @@ fn should_show_logo(
     if ascii_logo || explicit_ascii_logo_path {
         return true; // explicit ASCII flag/path forces the logo on even without a TTY
     }
+    if show_logo {
+        return stdout_is_tty; // overrides config show_logo=false, still TTY-gated
+    }
     config_show_logo.unwrap_or(true) && stdout_is_tty // auto mode: default-on, but TTY-gated
 }
 
 /// Whether to draw the ASCII logo instead of an image or Chafa logo: the `--ascii-logo` flag
-/// or `ascii_only = true` in the config. Until v0.20.12 only the flag was read here, so the
-/// config key did nothing. (`should_show_logo` still keys on the flag alone: forcing a logo
-/// into a pipe is for an explicit command-line request, not a standing config preference.)
-fn wants_ascii_logo(cli_ascii_logo: bool, config_ascii_only: Option<bool>) -> bool {
-    cli_ascii_logo || config_ascii_only.unwrap_or(false)
+/// or `ascii_only = true` in the config, overridden off by `--no-ascii-logo`. Until v0.20.12 only
+/// the flag was read here, so the config key did nothing. (`should_show_logo` still keys on
+/// `--ascii-logo` alone: forcing a logo into a pipe is for an explicit command-line request, not
+/// a standing config preference.)
+fn wants_ascii_logo(
+    cli_ascii_logo: bool,
+    cli_no_ascii_logo: bool,
+    config_ascii_only: Option<bool>,
+) -> bool {
+    if cli_no_ascii_logo {
+        false
+    } else {
+        cli_ascii_logo || config_ascii_only.unwrap_or(false)
+    }
 }
 
 /// Decide whether to emit ANSI colour.
@@ -774,6 +787,7 @@ pub fn render_frame_with_options(
     let show_logo = should_show_logo(
         _config.show_logo,
         cli.no_logo,
+        cli.show_logo,
         cli.ascii_logo,
         explicit_ascii_logo_path,
         stdout_is_tty,
@@ -880,7 +894,7 @@ pub fn render_frame_with_options(
             .map(str::trim)
             .filter(|p| !p.is_empty())
             .map(logo::expand_tilde);
-        let want_ascii = wants_ascii_logo(cli.ascii_logo, _config.ascii_only);
+        let want_ascii = wants_ascii_logo(cli.ascii_logo, cli.no_ascii_logo, _config.ascii_only);
 
         if let Some(path) = custom_logo_path
             .as_deref()
@@ -894,7 +908,11 @@ pub fn render_frame_with_options(
                 active_logo = ActiveLogo::Lines(lines);
             }
         } else {
-            let want_chafa = _config.chafa.unwrap_or(false) || cli.chafa_logo;
+            let want_chafa = if cli.no_chafa_logo {
+                false
+            } else {
+                cli.chafa_logo || _config.chafa.unwrap_or(false)
+            };
 
             #[cfg(feature = "graphics")]
             let (can_kitty, can_iterm2, can_sixel) = if want_chafa {

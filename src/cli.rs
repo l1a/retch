@@ -36,20 +36,36 @@ pub struct Cli {
     pub logo_position: Option<LogoPosition>,
 
     /// Disable logo
-    #[arg(long)]
+    #[arg(long, conflicts_with = "show_logo")]
     pub no_logo: bool,
 
+    /// Show logo (overrides show_logo = false in config; still TTY-gated)
+    #[arg(long, conflicts_with = "no_logo")]
+    pub show_logo: bool,
+
     /// Show only ASCII logo (even if graphics are supported)
-    #[arg(long)]
+    #[arg(long, conflicts_with = "no_ascii_logo")]
     pub ascii_logo: bool,
 
+    /// Disable forced ASCII logo (overrides ascii_only = true in config)
+    #[arg(long, conflicts_with = "ascii_logo")]
+    pub no_ascii_logo: bool,
+
     /// Force Chafa symbols output (even if graphics are supported)
-    #[arg(long)]
+    #[arg(long, conflicts_with = "no_chafa_logo")]
     pub chafa_logo: bool,
 
+    /// Disable forced Chafa logo (overrides chafa = true in config)
+    #[arg(long, conflicts_with = "chafa_logo")]
+    pub no_chafa_logo: bool,
+
     /// Show inline percentage progress bars on resource/battery lines (and history sparklines in --watch)
-    #[arg(long)]
+    #[arg(long, conflicts_with = "no_bars")]
     pub bars: bool,
+
+    /// Disable inline progress bars and watch sparklines (overrides show_bars = true in config)
+    #[arg(long, conflicts_with = "bars")]
+    pub no_bars: bool,
 
     /// Short output mode (Host, OS, Kernel, CPU, GPU, Memory, Disk)
     #[arg(short, long)]
@@ -128,8 +144,12 @@ pub struct Cli {
     pub format: Option<OutputFormat>,
 
     /// Group output fields under themed section headers
-    #[arg(long)]
+    #[arg(long, conflicts_with = "no_sections")]
     pub sections: bool,
+
+    /// Disable section headers (overrides sections = true in config)
+    #[arg(long, conflicts_with = "sections")]
+    pub no_sections: bool,
 
     /// List all supported field keys and their minimum output mode
     #[arg(long)]
@@ -140,28 +160,36 @@ pub struct Cli {
     pub timing: bool,
 
     /// Skip network probes (public-ip, weather)
-    #[arg(long)]
+    #[arg(long, conflicts_with = "online")]
     pub offline: bool,
 
+    /// Enable network probes (overrides offline = true in config)
+    #[arg(long, conflicts_with = "offline", alias = "no-offline")]
+    pub online: bool,
+
     /// Redact or omit identifying details (host, user, IPs, Wi-Fi SSID, domains, weather location)
-    #[arg(long, visible_alias = "redact")]
+    #[arg(long, visible_alias = "redact", conflicts_with = "no_private")]
     pub private: bool,
+
+    /// Disable redaction (overrides private = true in config)
+    #[arg(long, conflicts_with = "private", alias = "no-redact")]
+    pub no_private: bool,
 
     /// Continuously refresh output every SECS seconds (default: 2, minimum: 0.5; keys: p pause, r refresh, m mode, q/Ctrl+C quit)
     #[arg(short = 'w', long, value_name = "SECS", num_args = 0..=1, default_missing_value = "2", allow_negative_numbers = true)]
     pub watch: Option<f64>,
 
     /// Unit for hardware temperatures: "celsius" (default) or "fahrenheit". Overrides config
-    #[arg(long, value_enum, value_name = "UNIT")]
+    #[arg(long, value_enum, ignore_case = true, value_name = "UNIT")]
     pub temp_unit: Option<TempUnitChoice>,
 
     /// Location for weather lookup (city name, ZIP code, airport code, or coordinates). Overrides config
     #[arg(long)]
     pub weather_location: Option<String>,
 
-    /// Temperature unit for weather: "fahrenheit" or "celsius". Overrides config
-    #[arg(long)]
-    pub weather_unit: Option<String>,
+    /// Temperature unit for weather: "fahrenheit" (default) or "celsius". Overrides config
+    #[arg(long, value_enum, ignore_case = true, value_name = "UNIT")]
+    pub weather_unit: Option<WeatherUnitChoice>,
 
     /// Generate shell completions
     #[arg(long, value_enum)]
@@ -234,6 +262,26 @@ impl From<TempUnitChoice> for retch_sysinfo::TempUnit {
     }
 }
 
+/// Temperature unit for weather display, from `--weather-unit`.
+#[derive(ValueEnum, Clone, Copy, Debug, PartialEq, Eq)]
+pub enum WeatherUnitChoice {
+    /// Degrees Fahrenheit (default).
+    #[value(alias = "f")]
+    Fahrenheit,
+    /// Degrees Celsius.
+    #[value(alias = "c")]
+    Celsius,
+}
+
+impl From<WeatherUnitChoice> for retch_sysinfo::WeatherUnit {
+    fn from(choice: WeatherUnitChoice) -> Self {
+        match choice {
+            WeatherUnitChoice::Fahrenheit => Self::Fahrenheit,
+            WeatherUnitChoice::Celsius => Self::Celsius,
+        }
+    }
+}
+
 /// Logo placement relative to system information fields.
 #[derive(
     ValueEnum, Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize,
@@ -255,7 +303,7 @@ pub enum CompletionShell {
     Bash,
     Elvish,
     Fish,
-    #[clap(name = "power-shell")]
+    #[value(name = "powershell", alias = "power-shell")]
     PowerShell,
     Zsh,
     Nushell,

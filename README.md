@@ -333,7 +333,7 @@ retch --completions zsh > ~/.local/share/zsh/site-functions/_retch
 retch --completions fish > ~/.config/fish/completions/retch.fish
 ```
 
-Supported shells: `bash`, `elvish`, `fish`, `power-shell`, `zsh`, `nushell`.
+Supported shells: `bash`, `elvish`, `fish`, `powershell` (alias `power-shell`), `zsh`, `nushell`.
 
 ## Documentation
 
@@ -343,6 +343,7 @@ Retch provides standard documentation and quick-reference guides:
   man retch
   ```
 - **TL;DR Page**: [`docs/retch.md`](docs/retch.md) holds a page in tldr-pages format. It is not yet in the upstream tldr-pages collection, so `tldr retch` will not find it until it is.
+- **JSON Schema**: [`docs/json-schema.json`](docs/json-schema.json) defines the Draft 2020-12 output schema for `--json` and `--format jsonl`.
 
 ## Configuration
 
@@ -397,13 +398,13 @@ theme = "auto"
 # Overrides NO_COLOR and TERM=dumb; overridden by --color.
 # color = "auto"
 
-# Whether to show the distribution ASCII/graphical logo
+# Whether to show the distribution ASCII/graphical logo (CLI: --show-logo / --no-logo)
 show_logo = true
 
-# Force ASCII-only logo output (even if graphical protocols are supported)
+# Force ASCII-only logo output (even if graphical protocols are supported) (CLI: --ascii-logo / --no-ascii-logo)
 ascii_only = false
 
-# Force Chafa (Unicode block art) logo output, like --chafa-logo
+# Force Chafa (Unicode block art) logo output, like --chafa-logo (CLI: --chafa-logo / --no-chafa-logo)
 chafa = false
 
 # Override the detected distribution logo (built-in IDs, or any custom <id>.png/.txt in your
@@ -417,7 +418,7 @@ logo = "pop"
 # Logo placement relative to system information: "right" (default), "left", or "top" (CLI: --logo-position)
 # logo_position = "right"
 
-# Show inline percentage progress bars on memory, swap, disk, battery, cpu-usage, and gpu-usage, plus rolling sparklines in --watch (CLI: --bars)
+# Show inline percentage progress bars on memory, swap, disk, battery, cpu-usage, and gpu-usage, plus rolling sparklines in --watch (CLI: --bars / --no-bars)
 # show_bars = false
 
 # Default output mode ("short", "standard"/"default", "long", or "full")
@@ -428,7 +429,7 @@ logo = "pop"
 # Overridden by --format, --json, --markdown, or --raw on the CLI.
 # format = "text"
 
-# Group output fields under themed section headers (CLI: --sections)
+# Group output fields under themed section headers (CLI: --sections / --no-sections)
 # sections = false
 
 # Custom theme colors (applied if theme = "custom" or as partial overrides)
@@ -444,7 +445,7 @@ separator_color = "bright_black"
 # If unset, your location is auto-detected from your IP address.
 # weather_location = "London"
 
-# Temperature unit for weather: "fahrenheit" (default) or "celsius"
+# Temperature unit for weather: "fahrenheit" (default) or "celsius" (aliases "f", "c") (CLI: --weather-unit)
 # weather_unit = "fahrenheit"
 
 # Which system information fields to display (explicit lists also control display order; omit or leave empty for the active mode's default set)
@@ -481,10 +482,10 @@ fields = [
 # Fields to exclude from the active mode or fields list (CLI: --exclude-fields)
 # exclude_fields = ["public-ip", "dns"]
 
-# Skip network probes (public-ip, weather) by default (CLI: --offline)
+# Skip network probes (public-ip, weather) by default (CLI: --offline / --online)
 # offline = false
 
-# Redact or omit identifying details (host, user, IPs, SSID, domains, weather location) (CLI: --private / --redact)
+# Redact or omit identifying details (host, user, IPs, SSID, domains, weather location) (CLI: --private / --redact / --no-private)
 # private = false
 
 # Unit for hardware sensor temperatures: "celsius" (default) or "fahrenheit" (CLI: --temp-unit)
