@@ -127,10 +127,11 @@ fmt:
 fmt-check:
     cargo fmt -- --check
 
-# Run clippy lints (all workspace members, plus retch-cli without default `graphics` feature)
+# Run clippy lints (all workspace members, plus feature-gated builds)
 lint:
     cargo clippy --workspace --all-targets -- -D warnings
     cargo clippy -p retch-cli --no-default-features --all-targets -- -D warnings
+    cargo clippy -p retch-sysinfo --no-default-features --features live --all-targets -- -D warnings
 
 # Alias for `lint` (cross-repo standard name)
 clippy: lint
