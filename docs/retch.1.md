@@ -25,16 +25,28 @@ retch - a fast, feature-rich system information fetcher
 :   Path to a custom configuration file instead of the default.
 
 **--ascii-logo**
-:   Force ASCII logo output, disabling graphical and Chafa rendering.
+:   Force ASCII logo output, disabling graphical and Chafa rendering. Conflicts with `--no-ascii-logo`.
+
+**--no-ascii-logo**
+:   Disable forced ASCII logo output (overrides `ascii_only = true` in *config.toml*). Conflicts with `--ascii-logo`.
 
 **--chafa-logo**
-:   Force Chafa symbols output, disabling high-res graphical protocols (Kitty, Sixel, iTerm2).
+:   Force Chafa symbols output, disabling high-res graphical protocols (Kitty, Sixel, iTerm2). Conflicts with `--no-chafa-logo`.
+
+**--no-chafa-logo**
+:   Disable forced Chafa logo output (overrides `chafa = true` in *config.toml*). Conflicts with `--chafa-logo`.
 
 **--bars**
-:   Show inline percentage progress bars on `memory`, `swap`, `disk`, `battery`, `cpu-usage`, and `gpu-usage` (and rolling 8-sample Unicode history sparklines on percentage fields, `disk-io`, and `net-io` when combined with `--watch`).
+:   Show inline percentage progress bars on `memory`, `swap`, `disk`, `battery`, `cpu-usage`, and `gpu-usage` (and rolling 8-sample Unicode history sparklines on percentage fields, `disk-io`, and `net-io` when combined with `--watch`). Conflicts with `--no-bars`.
+
+**--no-bars**
+:   Disable inline progress bars and watch sparklines (overrides `show_bars = true` in *config.toml*). Conflicts with `--bars`.
+
+**--show-logo**
+:   Show the logo (overrides `show_logo = false` in *config.toml*; still TTY-gated). Conflicts with `--no-logo`.
 
 **--no-logo**
-:   Disable the logo entirely.
+:   Disable the logo entirely. Conflicts with `--show-logo`.
 
 **--color** *WHEN*
 :   When to use colour: `auto`, `always` or `never` (default: `color` in *config.toml*, or `auto`). Under `auto`, colour is enabled only when stdout is a terminal, `NO_COLOR` is unset or empty, and `TERM` is not `dumb`. See **COLOR**.
@@ -64,7 +76,7 @@ retch - a fast, feature-rich system information fetcher
 :   List known supported distributions, noting any data-directory overrides and custom logos.
 
 **--completions** *SHELL*
-:   Generate shell completion scripts for the specified shell. Supported shells are: `bash`, `elvish`, `fish`, `power-shell`, `zsh`, `nushell`.
+:   Generate shell completion scripts for the specified shell. Supported shells are: `bash`, `elvish`, `fish`, `powershell` (alias `power-shell`), `zsh`, `nushell`.
 
 **--generate-config**
 :   Print a default configuration file to stdout.
@@ -88,7 +100,7 @@ retch - a fast, feature-rich system information fetcher
 :   Comma-separated list of fields to omit from the active mode or field list.
 
 **--json**
-:   Emit machine-readable pretty-printed JSON for the active fields (no logo or ANSI escapes). Conflicts with `--markdown`, `--raw`, and `--format`.
+:   Emit machine-readable pretty-printed JSON for the active fields (no logo or ANSI escapes), matching the Draft 2020-12 schema in *docs/json-schema.json*. Conflicts with `--markdown`, `--raw`, and `--format`.
 
 **--markdown**
 :   Emit a GitHub-Flavored Markdown table (`| Field | Value |`) suitable for bug reports and notes. Strips ANSI escapes and control characters, escapes literal pipe characters (`|`), omits color swatches (`colors`), and honors `--private` and `--sections`. Conflicts with `--json`, `--raw`, and `--format`.
@@ -97,10 +109,13 @@ retch - a fast, feature-rich system information fetcher
 :   Emit bare unstyled field values (one line per value, without labels, logos, or ANSI sequences), suitable for scripts and status bars. Conflicts with `--json`, `--markdown`, and `--format`.
 
 **--format** *FORMAT*
-:   Select output format: `text` (default), `json` (pretty JSON), `jsonl` (compact single-line JSON / NDJSON), `markdown`, or `raw`. Overrides `format` in *config.toml* and conflicts with `--json`, `--markdown`, and `--raw`.
+:   Select output format: `text` (default), `json` (pretty JSON), `jsonl` (compact single-line JSON / NDJSON; each line matches *docs/json-schema.json*), `markdown`, or `raw`. Overrides `format` in *config.toml* and conflicts with `--json`, `--markdown`, and `--raw`.
 
 **--sections**
-:   Group output fields under themed section headers (`System`, `Hardware`, `Peripherals`, `Power`, `Memory`, `Processes`, `Storage`, `Sensors`, `Network`, `Environment`), omitting any section with no emitted fields. In Markdown output, emits `### <Section>` headings above each section's table.
+:   Group output fields under themed section headers (`System`, `Hardware`, `Peripherals`, `Power`, `Memory`, `Processes`, `Storage`, `Sensors`, `Network`, `Environment`), omitting any section with no emitted fields. In Markdown output, emits `### <Section>` headings above each section's table. Conflicts with `--no-sections`.
+
+**--no-sections**
+:   Disable section headers (overrides `sections = true` in *config.toml*). Conflicts with `--sections`.
 
 **--list-fields**
 :   List all supported field keys and their minimum default output mode.
@@ -109,16 +124,25 @@ retch - a fast, feature-rich system information fetcher
 :   Print per-probe timing offsets and durations to stderr (equivalent to `RETCH_TIMING=1`).
 
 **--offline**
-:   Skip network probes (`public-ip` and `weather`).
+:   Skip network probes (`public-ip` and `weather`). Conflicts with `--online`.
+
+**--online, --no-offline**
+:   Enable network probes (overrides `offline = true` in *config.toml*). Conflicts with `--offline`.
 
 **--private, --redact**
-:   Omit `public-ip`, `domain`, `domain-search`, and `dns`, and mask `host`, `user`, local interface IPs in `net`, Wi-Fi SSID in `wifi`, location in `weather`, and home usernames in `wallpaper` paths across terminal and JSON output.
+:   Omit `public-ip`, `domain`, `domain-search`, and `dns`, and mask `host`, `user`, local interface IPs in `net`, Wi-Fi SSID in `wifi`, location in `weather`, and home usernames in `wallpaper` paths across terminal and JSON output. Conflicts with `--no-private`.
+
+**--no-private, --no-redact**
+:   Disable redaction (overrides `private = true` in *config.toml*). Conflicts with `--private`.
 
 **-w, --watch** [*SECS*]
 :   Continuously refresh output every *SECS* seconds (default: `2`, minimum: `0.5`). When invoked without an explicit mode or field list (`--fields`, `--short`/`--long`/`--full`/`--mode`, `config.fields`, or `config.mode`), defaults to a curated 17-field live telemetry set (`host`, `os`, `uptime`, `datetime`, `cpu-usage`, `cpu-freq`, `gpu-usage`, `battery`, `power-profile`, `memory`, `swap`, `procs`, `load`, `top`, `disk-io`, `temp`, `net-io`), while still honoring `--exclude-fields` and `config.exclude_fields`. Caches static hardware and network fields (`weather`, `public-ip`) across ticks and carries CPU, process (`top`), disk-I/O, and network-I/O counter baselines from tick to tick for full-interval averages without repeated baseline waits. When stdout is a TTY in text mode, enters the alternate terminal screen, wraps updates in DEC Mode 2026 synchronized output, displays a status footer, and handles interactive keys on stdin: `p` (pause/resume), `r` (force full refresh), `m` (cycle display mode), and `q`/`Q`/`Ctrl+C` (quit), restoring cursor, screen, and input state on exit. In Markdown TTY mode, uses synchronized alternate-screen updates with `q`/`Q`/`Ctrl+C` exit. With `--json` or `--format jsonl`, streams one compact NDJSON line per tick without alternate-screen switching.
 
 **--temp-unit** *UNIT*
-:   Unit for hardware sensor temperatures: `celsius` (`c`, default) or `fahrenheit` (`f`). Overrides `temp_unit` in *config.toml*.
+:   Unit for hardware sensor temperatures: `celsius` (`c`, default) or `fahrenheit` (`f`, case-insensitive). Overrides `temp_unit` in *config.toml*.
+
+**--weather-unit** *UNIT*
+:   Temperature unit for weather: `fahrenheit` (`f`, default) or `celsius` (`c`, case-insensitive). Overrides `weather_unit` in *config.toml*.
 
 **-s, --short**
 :   Short output mode. Equivalent to `--mode short`. Shows: OS, Kernel, Host, CPU, GPU, Memory, Disk, Net.
@@ -160,21 +184,21 @@ default path with:
 - **include**: Path string or array of path strings to other TOML files merged into this config. Relative paths resolve against the including file's directory. Included tables are deep-merged left-to-right as a base; keys in the including file then overlay them. Nested includes are allowed (depth capped). Missing paths and include cycles are errors.
 - **include_optional**: Like **include**, except missing paths are silently skipped instead of erroring (non-`NotFound` errors such as invalid TOML, directories, permission errors, and cycles still fail). Optional includes merge after required **include** files and before this file's own keys. Recommended for theme fragments written by external tools (e.g. a Noctalia colour template writing `themes/noctalia.toml` while `config.toml` sets `include_optional = "themes/noctalia.toml"`).
 - **color**: When to use colour: `"auto"` (default), `"always"`, or `"never"`. Overrides `NO_COLOR` and `TERM=dumb`, and is overridden by `--color`. See **COLOR**.
-- **show_logo**: Boolean indicating whether to show the logo (default: `true`).
-- **ascii_only**: Boolean: always draw the ASCII logo, like `--ascii-logo` (default: `false`).
-- **chafa**: Boolean: draw the logo as Chafa symbols, like `--chafa-logo` (default: `false`).
+- **show_logo**: Boolean indicating whether to show the logo (default: `true`). Overridden by `--show-logo` / `--no-logo`.
+- **ascii_only**: Boolean: always draw the ASCII logo, like `--ascii-logo` (default: `false`). Overridden by `--ascii-logo` / `--no-ascii-logo`.
+- **chafa**: Boolean: draw the logo as Chafa symbols, like `--chafa-logo` (default: `false`). Overridden by `--chafa-logo` / `--no-chafa-logo`.
 - **logo**: Distro name/ID to force override logo detection. For a picture of your own, set **logo_path** below or put a *logo.png* in the same folder as *config.toml* (replaces the distro logo in Kitty, iTerm2, Sixel and Chafa output).
 - **logo_path**: Path to a custom logo file (PNG/image or ASCII `.txt`/`.asc`/`.ansi`). Supports leading `~/` and resolves relative paths against the defining config file's directory; overrides **logo** and detected distro, and is overridden by `--logo-path`.
 - **logo_position**: Logo placement relative to system information: `"right"` (default), `"left"`, or `"top"`. Overridden by `--logo-position`.
-- **show_bars**: Boolean: show inline percentage progress bars on `memory`, `swap`, `disk`, `battery`, `cpu-usage`, and `gpu-usage`, plus rolling sparklines in `--watch` (`false` by default). Overridden on by `--bars`.
+- **show_bars**: Boolean: show inline percentage progress bars on `memory`, `swap`, `disk`, `battery`, `cpu-usage`, and `gpu-usage`, plus rolling sparklines in `--watch` (`false` by default). Overridden by `--bars` / `--no-bars`.
 - **weather_location**: Location for weather lookup. Accepts a city name (`"London"`, `"Thousand Oaks, CA"`), US ZIP code (`"10001"`), airport code (`"SFO"`), lat/lon coordinates (`"48.8566,2.3522"`) or a landmark (`"~Eiffel Tower"`), and is shown as written. If unset, wttr.in locates you from your outbound IP and the location is shown as city and state (US) or city and country.
-- **weather_unit**: Temperature unit for the `weather` field. Accepts `"fahrenheit"` (default) or `"celsius"`. Can also be set via `--weather-unit` on the CLI.
-- **offline**: Boolean: skip network probes (`public-ip`, `weather`) by default (`false`). Overridden on by `--offline`.
-- **private**: Boolean: redact or omit identifying details by default (`false`). Overridden on by `--private` / `--redact`.
+- **weather_unit**: Temperature unit for the `weather` field. Accepts `"fahrenheit"` (default) or `"celsius"` (aliases `"f"`, `"c"`). Overridden by `--weather-unit` on the CLI.
+- **offline**: Boolean: skip network probes (`public-ip`, `weather`) by default (`false`). Overridden by `--offline` / `--online`.
+- **private**: Boolean: redact or omit identifying details by default (`false`). Overridden by `--private` / `--redact` / `--no-private`.
 - **temp_unit**: Unit for hardware sensor temperatures (`temp`). Accepts `"celsius"` (default) or `"fahrenheit"`. Overridden by `--temp-unit` on the CLI.
 - **mode**: Default output mode (`"short"`, `"standard"` / `"default"`, `"long"`, or `"full"`). Overridden by `--mode`, `--short`, `--long`, or `--full`.
 - **format**: Default output format (`"text"`, `"json"`, `"jsonl"`, `"markdown"`, or `"raw"`). Overridden by `--format`, `--json`, `--markdown`, or `--raw`.
-- **sections**: Boolean: group output fields under themed section headers (`false` by default). Overridden on by `--sections`.
+- **sections**: Boolean: group output fields under themed section headers (`false` by default). Overridden by `--sections` / `--no-sections`.
 - **exclude_fields**: Array of field names to omit from the active mode or `fields` list (not applied when `--fields` is passed explicitly on the CLI).
 - **fields**: Array of strings selecting which fields are shown and in what order (when non-empty). Omit or leave empty to use the active mode's canonical order. Available fields are:
   - `os`: Operating system name.

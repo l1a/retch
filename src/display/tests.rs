@@ -12,11 +12,11 @@ fn net(name: &str, is_up: bool) -> NetworkInterface {
     } else {
         "\x1b[31mDown\x1b[39m"
     };
-    NetworkInterface {
-        name: name.to_string(),
+    NetworkInterface::new(
+        name,
         is_up,
-        line: format!("{name} (10.0.0.1) [{status}] RX: 1.0 MB TX: 1.0 MB"),
-    }
+        format!("{name} (10.0.0.1) [{status}] RX: 1.0 MB TX: 1.0 MB"),
+    )
 }
 
 #[test]
@@ -91,14 +91,18 @@ fn test_standard_mode_reports_nothing_when_every_interface_is_down() {
 #[test]
 fn test_ascii_only_config_selects_the_ascii_logo() {
     // The regression: `ascii_only = true` in config.toml was never read here.
-    assert!(wants_ascii_logo(false, Some(true)));
-    assert!(wants_ascii_logo(true, None));
+    assert!(wants_ascii_logo(false, false, Some(true)));
+    assert!(wants_ascii_logo(true, false, None));
     assert!(
-        wants_ascii_logo(true, Some(false)),
+        wants_ascii_logo(true, false, Some(false)),
         "the flag wins over a config false"
     );
-    assert!(!wants_ascii_logo(false, Some(false)));
-    assert!(!wants_ascii_logo(false, None));
+    assert!(
+        !wants_ascii_logo(false, true, Some(true)),
+        "--no-ascii-logo overrides ascii_only = true"
+    );
+    assert!(!wants_ascii_logo(false, false, Some(false)));
+    assert!(!wants_ascii_logo(false, false, None));
 }
 
 // ── should_show_logo ──────────────────────────────────────────────────────
@@ -106,38 +110,76 @@ fn test_ascii_only_config_selects_the_ascii_logo() {
 #[test]
 fn test_show_logo_auto_requires_tty() {
     // Auto mode (no explicit flags): logo only on a TTY.
-    assert!(should_show_logo(None, false, false, false, true));
-    assert!(!should_show_logo(None, false, false, false, false));
+    assert!(should_show_logo(None, false, false, false, false, true));
+    assert!(!should_show_logo(None, false, false, false, false, false));
 }
 
 #[test]
 fn test_show_logo_ascii_forces_without_tty() {
     // --ascii-logo forces the logo even when stdout is not a TTY (pipe / CI).
-    assert!(should_show_logo(None, false, true, false, false));
-    assert!(should_show_logo(None, false, true, false, true));
+    assert!(should_show_logo(None, false, false, true, false, false));
+    assert!(should_show_logo(None, false, false, true, false, true));
 }
 
 #[test]
 fn test_show_logo_explicit_path_forces_without_tty() {
     // Pipe-safe ASCII --logo-path forces logo display without a TTY unless --no-logo.
-    assert!(should_show_logo(None, false, false, true, false));
-    assert!(should_show_logo(Some(false), false, false, true, false));
-    assert!(!should_show_logo(None, true, false, true, true));
+    assert!(should_show_logo(None, false, false, false, true, false));
+    assert!(should_show_logo(
+        Some(false),
+        false,
+        false,
+        false,
+        true,
+        false
+    ));
+    assert!(!should_show_logo(None, true, false, false, true, true));
 }
 
 #[test]
 fn test_show_logo_no_logo_always_wins() {
     // --no-logo suppresses even when --ascii-logo is set or on a TTY.
-    assert!(!should_show_logo(None, true, true, false, true));
-    assert!(!should_show_logo(None, true, false, false, true));
+    assert!(!should_show_logo(None, true, false, true, false, true));
+    assert!(!should_show_logo(None, true, false, false, false, true));
 }
 
 #[test]
 fn test_show_logo_config_disable() {
     // config show_logo=false suppresses in auto mode...
-    assert!(!should_show_logo(Some(false), false, false, false, true));
-    // ...but an explicit --ascii-logo still forces it on (CLI overrides config default).
-    assert!(should_show_logo(Some(false), false, true, false, false));
+    assert!(!should_show_logo(
+        Some(false),
+        false,
+        false,
+        false,
+        false,
+        true
+    ));
+    // ...--show-logo overrides config false on a TTY, still TTY-gated when piped...
+    assert!(should_show_logo(
+        Some(false),
+        false,
+        true,
+        false,
+        false,
+        true
+    ));
+    assert!(!should_show_logo(
+        Some(false),
+        false,
+        true,
+        false,
+        false,
+        false
+    ));
+    // ...and an explicit --ascii-logo still forces it on even when piped.
+    assert!(should_show_logo(
+        Some(false),
+        false,
+        false,
+        true,
+        false,
+        false
+    ));
 }
 
 // ── visible_len ───────────────────────────────────────────────────────────

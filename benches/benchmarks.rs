@@ -31,11 +31,11 @@ fn bench_system_info_collect(c: &mut Criterion) {
 
     c.bench_function("SystemInfo::collect", |b| {
         b.iter(|| {
-            let _ = SystemInfo::collect(CollectOptions {
-                long: cli.long,
-                full: cli.full,
-                ..Default::default()
-            });
+            let _ = SystemInfo::collect(
+                CollectOptions::new()
+                    .with_long(cli.long)
+                    .with_full(cli.full),
+            );
         });
     });
 }

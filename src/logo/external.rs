@@ -479,7 +479,7 @@ pub fn effective_show_logo(config: &crate::config::Config, cli: &crate::cli::Cli
     if cli.no_logo {
         return false;
     }
-    if cli.ascii_logo || explicit_ascii_logo_path(cli) {
+    if cli.ascii_logo || explicit_ascii_logo_path(cli) || cli.show_logo {
         return true;
     }
     config.show_logo.unwrap_or(true)
@@ -530,7 +530,11 @@ pub fn describe_logo_resolution_in(
         };
     }
 
-    let want_ascii = cli.ascii_logo || config.ascii_only.unwrap_or(false);
+    let want_ascii = if cli.no_ascii_logo {
+        false
+    } else {
+        cli.ascii_logo || config.ascii_only.unwrap_or(false)
+    };
 
     if let Some(path) = config
         .logo_path

@@ -209,94 +209,34 @@ mod tests {
 
     #[test]
     fn redact_info_clears_and_masks_all_identifying_fields() {
-        let mut info = SystemInfo {
-            os: "Fedora Linux 45".into(),
-            kernel: None,
-            hostname: Some("my-laptop".into()),
-            arch: "x86_64".into(),
-            cpu: "CPU".into(),
-            cpu_cores: 8,
-            cpu_core_info: "8C".into(),
-            memory: "1 GiB / 16 GiB".into(),
-            swap: "0 B / 0 B".into(),
-            uptime: "10s".into(),
-            processes: 10,
-            load_avg: None,
-            disks: vec![],
-            temps: vec![],
-            networks: vec![NetworkInterface {
-                name: "wlan0".into(),
-                is_up: true,
-                line: "wlan0 (192.168.1.10) [Up] RX: 1 MB TX: 2 MB".into(),
-            }],
-            boot_time: "2026-12-02".into(),
-            battery: None,
-            shell: None,
-            terminal: None,
-            desktop: None,
-            cpu_freq: None,
-            users: 1,
-            gpu: vec![],
-            packages: None,
-            current_user: Some("alice".into()),
-            local_ip: Some("192.168.1.10".into()),
-            public_ip: Some("203.0.113.9".into()),
-            active_interface: Some("wlan0".into()),
-            motherboard: None,
-            bios: None,
-            displays: vec![],
-            audio: None,
-            wifi: Some("Intel [wlan0] - CorpNet (5 GHz)".into()),
-            bluetooth: None,
-            ui_theme: None,
-            icons: None,
-            cursor: None,
-            font: None,
-            terminal_font: None,
-            camera: vec![],
-            gamepad: vec![],
-            cpu_cache: None,
-            cpu_usage: None,
-            physical_disks: vec![],
-            vulkan: None,
-            opengl: None,
-            opencl: None,
-            disk_io: vec![],
-            net_io: vec![],
-            physical_memory: None,
-            init_system: None,
-            chassis: None,
-            locale: None,
-            bootmgr: None,
-            editor: None,
-            weather: Some("Seattle, Washington: ☁️ 50°F".into()),
-            wm: None,
-            dns: vec!["10.0.0.1".into()],
-            domain: Some("corp.internal".into()),
-            domain_search: vec!["corp.internal".into()],
-            terminal_size: None,
-            btrfs: vec![],
-            zpool: vec![],
-            login_manager: None,
-            brightness: None,
-            power_adapter: None,
-            keyboard: vec![],
-            mouse: vec![],
-            tpm: None,
-            media: None,
-            player: None,
-            wm_theme: None,
-            wallpaper: Some("/home/alice/wall.png".into()),
-            terminal_theme: None,
-            virtualization: None,
-            security: None,
-            datetime: None,
-            top: vec![],
-            codec: None,
-            power_profile: None,
-            gpu_usage: vec![],
-            npu: vec![],
-        };
+        let mut info = SystemInfo::default();
+        info.os = "Fedora Linux 45".into();
+        info.hostname = Some("my-laptop".into());
+        info.arch = "x86_64".into();
+        info.cpu = "CPU".into();
+        info.cpu_cores = 8;
+        info.cpu_core_info = "8C".into();
+        info.memory = "1 GiB / 16 GiB".into();
+        info.swap = "0 B / 0 B".into();
+        info.uptime = "10s".into();
+        info.processes = 10;
+        info.networks = vec![NetworkInterface::new(
+            "wlan0",
+            true,
+            "wlan0 (192.168.1.10) [Up] RX: 1 MB TX: 2 MB",
+        )];
+        info.boot_time = "2026-12-02".into();
+        info.users = 1;
+        info.current_user = Some("alice".into());
+        info.local_ip = Some("192.168.1.10".into());
+        info.public_ip = Some("203.0.113.9".into());
+        info.active_interface = Some("wlan0".into());
+        info.wifi = Some("Intel [wlan0] - CorpNet (5 GHz)".into());
+        info.weather = Some("Seattle, Washington: ☁️ 50°F".into());
+        info.dns = vec!["10.0.0.1".into()];
+        info.domain = Some("corp.internal".into());
+        info.domain_search = vec!["corp.internal".into()];
+        info.wallpaper = Some("/home/alice/wall.png".into());
 
         redact_info(&mut info);
         assert_eq!(info.hostname.as_deref(), Some("<redacted>"));

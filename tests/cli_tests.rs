@@ -2032,7 +2032,7 @@ fn test_cli_print_config_and_check_config() {
         (
             "invalid weather_unit",
             "weather_unit = \"kelvin\"\n",
-            "invalid weather_unit",
+            "Failed to parse config",
         ),
         (
             "missing logo_path",
@@ -2095,4 +2095,326 @@ fn test_cli_print_config_and_check_config() {
     assert!(!conflict_ok);
 
     let _ = fs::remove_dir_all(&dir);
+}
+
+fn validate_json_against_schema(
+    root: &serde_json::Value,
+    schema: &serde_json::Value,
+    value: &serde_json::Value,
+    path: &str,
+) {
+    if let Some(ref_path) = schema.get("$ref").and_then(serde_json::Value::as_str) {
+        let def_name = ref_path
+            .strip_prefix("#/$defs/")
+            .unwrap_or_else(|| panic!("{path}: unsupported $ref {ref_path}"));
+        let target = &root["$defs"][def_name];
+        assert!(!target.is_null(), "{path}: missing $defs.{def_name}");
+        validate_json_against_schema(root, target, value, path);
+        return;
+    }
+
+    if let Some(expected_type) = schema.get("type").and_then(serde_json::Value::as_str) {
+        match expected_type {
+            "object" => {
+                let obj = value
+                    .as_object()
+                    .unwrap_or_else(|| panic!("{path}: expected object, got {value}"));
+                if let Some(req) = schema.get("required").and_then(serde_json::Value::as_array) {
+                    for r in req {
+                        let name = r.as_str().unwrap();
+                        assert!(
+                            obj.contains_key(name),
+                            "{path}: missing required key {name:?}"
+                        );
+                    }
+                }
+                let props = schema
+                    .get("properties")
+                    .and_then(serde_json::Value::as_object);
+                let forbid_extra = schema
+                    .get("additionalProperties")
+                    .and_then(serde_json::Value::as_bool)
+                    == Some(false);
+                for (k, v) in obj {
+                    if let Some(prop_schema) = props.and_then(|p| p.get(k)) {
+                        validate_json_against_schema(root, prop_schema, v, &format!("{path}.{k}"));
+                    } else if forbid_extra {
+                        panic!("{path}: unexpected additional property {k:?}");
+                    }
+                }
+            }
+            "array" => {
+                let arr = value
+                    .as_array()
+                    .unwrap_or_else(|| panic!("{path}: expected array, got {value}"));
+                if let Some(min_items) = schema.get("minItems").and_then(serde_json::Value::as_u64)
+                {
+                    assert!(
+                        arr.len() as u64 >= min_items,
+                        "{path}: len {} < minItems {min_items}",
+                        arr.len()
+                    );
+                }
+                if let Some(max_items) = schema.get("maxItems").and_then(serde_json::Value::as_u64)
+                {
+                    assert!(
+                        arr.len() as u64 <= max_items,
+                        "{path}: len {} > maxItems {max_items}",
+                        arr.len()
+                    );
+                }
+                if let Some(item_schema) = schema.get("items") {
+                    for (i, item) in arr.iter().enumerate() {
+                        validate_json_against_schema(
+                            root,
+                            item_schema,
+                            item,
+                            &format!("{path}[{i}]"),
+                        );
+                    }
+                }
+            }
+            "string" => {
+                let s = value
+                    .as_str()
+                    .unwrap_or_else(|| panic!("{path}: expected string, got {value}"));
+                if let Some(min_len) = schema.get("minLength").and_then(serde_json::Value::as_u64) {
+                    assert!(
+                        s.chars().count() as u64 >= min_len,
+                        "{path}: string shorter than minLength {min_len}: {s:?}"
+                    );
+                }
+                if let Some(enum_vals) = schema.get("enum").and_then(serde_json::Value::as_array) {
+                    assert!(
+                        enum_vals.iter().any(|e| e.as_str() == Some(s)),
+                        "{path}: value {s:?} not in enum"
+                    );
+                }
+            }
+            "integer" => {
+                let n = value
+                    .as_i64()
+                    .unwrap_or_else(|| panic!("{path}: expected integer, got {value}"));
+                if let Some(min) = schema.get("minimum").and_then(serde_json::Value::as_i64) {
+                    assert!(n >= min, "{path}: integer {n} < minimum {min}");
+                }
+            }
+            "boolean" => {
+                assert!(value.is_boolean(), "{path}: expected boolean, got {value}");
+            }
+            other => panic!("{path}: unsupported schema type {other:?}"),
+        }
+    }
+}
+
+#[test]
+fn test_cli_weather_unit_powershell_and_negating_flags() {
+    let dir = std::env::temp_dir().join(format!("retch_cli_v1_ergo_{}", std::process::id()));
+    let _ = fs::remove_dir_all(&dir);
+    fs::create_dir_all(&dir).unwrap();
+
+    // --weather-unit accepts case-insensitive full names and c/f aliases.
+    for (arg, expected) in [
+        ("c", "celsius"),
+        ("f", "fahrenheit"),
+        ("C", "celsius"),
+        ("celsius", "celsius"),
+        ("fahrenheit", "fahrenheit"),
+    ] {
+        let (out, err, ok) = run_retch(&["--weather-unit", arg, "--print-config", "--json"]);
+        assert!(ok, "--weather-unit {arg} failed: {err}");
+        let parsed: serde_json::Value = serde_json::from_str(&out).expect("valid JSON report");
+        assert_eq!(parsed["effective"]["weather_unit"], expected);
+    }
+    let (_, _, bad_unit_ok) = run_retch(&["--weather-unit", "kelvin", "--print-config"]);
+    assert!(!bad_unit_ok, "expected --weather-unit kelvin to fail");
+
+    // Config weather_unit accepts aliases and rejects unknown variants.
+    let cfg = dir.join("weather.toml");
+    let cfg_path = cfg.to_str().unwrap();
+    fs::write(&cfg, "weather_unit = \"c\"\n").unwrap();
+    let (out, err, ok) = run_retch(&["--config", cfg_path, "--print-config", "--json"]);
+    assert!(ok, "weather_unit = \"c\" failed: {err}");
+    let parsed: serde_json::Value = serde_json::from_str(&out).expect("valid JSON report");
+    assert_eq!(parsed["effective"]["weather_unit"], "celsius");
+
+    fs::write(&cfg, "weather_unit = \"kelvin\"\n").unwrap();
+    let (_, _, bad_cfg_ok) = run_retch(&["--config", cfg_path, "--check-config"]);
+    assert!(
+        !bad_cfg_ok,
+        "expected weather_unit = \"kelvin\" in config to fail"
+    );
+
+    // --completions powershell and legacy alias power-shell emit identical non-empty output.
+    let (ps_out, ps_err, ps_ok) = run_retch(&["--completions", "powershell"]);
+    let (legacy_out, legacy_err, legacy_ok) = run_retch(&["--completions", "power-shell"]);
+    assert!(ps_ok, "--completions powershell failed: {ps_err}");
+    assert!(legacy_ok, "--completions power-shell failed: {legacy_err}");
+    assert!(!ps_out.trim().is_empty());
+    assert_eq!(ps_out, legacy_out);
+
+    // All 7 negating boolean flags (and aliases) override opposite config values.
+    let neg_cfg = dir.join("negate.toml");
+    let neg_path = neg_cfg.to_str().unwrap();
+    fs::write(
+        &neg_cfg,
+        concat!(
+            "show_logo = false\n",
+            "ascii_only = true\n",
+            "chafa = true\n",
+            "show_bars = true\n",
+            "sections = true\n",
+            "offline = true\n",
+            "private = true\n",
+        ),
+    )
+    .unwrap();
+
+    let (eff_out, eff_err, eff_ok) = run_retch(&[
+        "--config",
+        neg_path,
+        "--show-logo",
+        "--no-ascii-logo",
+        "--no-chafa-logo",
+        "--no-bars",
+        "--no-sections",
+        "--online",
+        "--no-private",
+        "--print-config",
+        "--json",
+    ]);
+    assert!(eff_ok, "negating flags --print-config failed: {eff_err}");
+    let eff: serde_json::Value = serde_json::from_str(&eff_out).expect("valid JSON report");
+    assert_eq!(eff["effective"]["show_logo"], true);
+    assert_eq!(eff["effective"]["ascii_only"], false);
+    assert_eq!(eff["effective"]["chafa"], false);
+    assert_eq!(eff["effective"]["show_bars"], false);
+    assert_eq!(eff["effective"]["sections"], false);
+    assert_eq!(eff["effective"]["offline"], false);
+    assert_eq!(eff["effective"]["private"], false);
+
+    // Aliases --no-offline and --no-redact override config too.
+    let (alias_out, alias_err, alias_ok) = run_retch(&[
+        "--config",
+        neg_path,
+        "--no-offline",
+        "--no-redact",
+        "--print-config",
+        "--json",
+    ]);
+    assert!(alias_ok, "alias negating flags failed: {alias_err}");
+    let alias_eff: serde_json::Value = serde_json::from_str(&alias_out).expect("valid JSON report");
+    assert_eq!(alias_eff["effective"]["offline"], false);
+    assert_eq!(alias_eff["effective"]["private"], false);
+
+    // Live behavior checks for --no-bars, --no-sections, and --no-private.
+    let (bars_on, bars_on_err, bars_on_ok) =
+        run_retch(&["--config", neg_path, "--fields", "memory", "--no-logo"]);
+    assert!(bars_on_ok, "bars on run failed: {bars_on_err}");
+    assert!(
+        bars_on.contains('█') || bars_on.contains('░'),
+        "expected progress bar with show_bars = true, got:\n{bars_on}"
+    );
+    let (bars_off, bars_off_err, bars_off_ok) = run_retch(&[
+        "--config",
+        neg_path,
+        "--fields",
+        "memory",
+        "--no-bars",
+        "--no-logo",
+    ]);
+    assert!(bars_off_ok, "--no-bars run failed: {bars_off_err}");
+    assert!(
+        !bars_off.contains('█') && !bars_off.contains('░'),
+        "expected no progress bar with --no-bars, got:\n{bars_off}"
+    );
+
+    let (sec_on, sec_on_err, sec_on_ok) =
+        run_retch(&["--config", neg_path, "--fields", "os", "--no-logo"]);
+    assert!(sec_on_ok, "sections on run failed: {sec_on_err}");
+    assert!(
+        sec_on.contains("System"),
+        "expected System section header with sections = true, got:\n{sec_on}"
+    );
+    let (sec_off, sec_off_err, sec_off_ok) = run_retch(&[
+        "--config",
+        neg_path,
+        "--fields",
+        "os",
+        "--no-sections",
+        "--no-logo",
+    ]);
+    assert!(sec_off_ok, "--no-sections run failed: {sec_off_err}");
+    assert!(
+        !sec_off.contains("System"),
+        "expected no System section header with --no-sections, got:\n{sec_off}"
+    );
+
+    let (priv_on, priv_on_err, priv_on_ok) =
+        run_retch(&["--config", neg_path, "--fields", "host", "--no-logo"]);
+    assert!(priv_on_ok, "private on run failed: {priv_on_err}");
+    assert!(
+        priv_on.contains("<redacted>"),
+        "expected redacted host with private = true, got:\n{priv_on}"
+    );
+    let (priv_off, priv_off_err, priv_off_ok) = run_retch(&[
+        "--config",
+        neg_path,
+        "--fields",
+        "host",
+        "--no-private",
+        "--no-logo",
+    ]);
+    assert!(priv_off_ok, "--no-private run failed: {priv_off_err}");
+    assert!(
+        !priv_off.contains("<redacted>"),
+        "expected unredacted host with --no-private, got:\n{priv_off}"
+    );
+
+    // All 7 pairs conflict mutually.
+    for conflict in [
+        ["--show-logo", "--no-logo"],
+        ["--ascii-logo", "--no-ascii-logo"],
+        ["--chafa-logo", "--no-chafa-logo"],
+        ["--bars", "--no-bars"],
+        ["--sections", "--no-sections"],
+        ["--offline", "--online"],
+        ["--private", "--no-private"],
+    ] {
+        let (_, _, ok) = run_retch(&conflict);
+        assert!(!ok, "expected conflict failure for {conflict:?}");
+    }
+
+    let _ = fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn test_cli_json_and_jsonl_match_schema() {
+    let schema: serde_json::Value =
+        serde_json::from_str(include_str!("../docs/json-schema.json")).expect("valid schema");
+
+    let (short_json, short_err, short_ok) = run_retch(&["--short", "--json"]);
+    assert!(short_ok, "--short --json failed: {short_err}");
+    let parsed_short: serde_json::Value =
+        serde_json::from_str(&short_json).expect("valid --short --json output");
+    validate_json_against_schema(&schema, &schema, &parsed_short, "$");
+
+    let (short_jsonl, jsonl_err, jsonl_ok) = run_retch(&["--short", "--format", "jsonl"]);
+    assert!(jsonl_ok, "--short --format jsonl failed: {jsonl_err}");
+    let line = short_jsonl.strip_suffix('\n').unwrap_or(&short_jsonl);
+    let line = line.strip_suffix('\r').unwrap_or(line);
+    assert!(
+        !line.contains('\n') && !line.contains('\r'),
+        "expected single-line JSONL, got:\n{short_jsonl}"
+    );
+    let parsed_jsonl: serde_json::Value =
+        serde_json::from_str(line).expect("valid --short --format jsonl output");
+    validate_json_against_schema(&schema, &schema, &parsed_jsonl, "$");
+
+    let (fields_json, fields_err, fields_ok) =
+        run_retch(&["--fields", "host,os,procs,net,colors", "--json"]);
+    assert!(fields_ok, "--fields ... --json failed: {fields_err}");
+    let parsed_fields: serde_json::Value =
+        serde_json::from_str(&fields_json).expect("valid --fields --json output");
+    validate_json_against_schema(&schema, &schema, &parsed_fields, "$");
 }

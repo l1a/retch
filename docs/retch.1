@@ -1,4 +1,4 @@
-.TH "RETCH" "1" "" "retch 0.34.1" "System Information Fetcher"
+.TH "RETCH" "1" "" "retch 0.35.0" "System Information Fetcher"
 
 .SH "NAME"
 .PP
@@ -31,19 +31,35 @@ Path to a custom configuration file instead of the default\.
 .RE
 \fB\-\-ascii\-logo\fP
 .RS
-Force ASCII logo output, disabling graphical and Chafa rendering\.
+Force ASCII logo output, disabling graphical and Chafa rendering\. Conflicts with `\f[CR]\-\-no\-ascii\-logo\fP`\.
+.RE
+\fB\-\-no\-ascii\-logo\fP
+.RS
+Disable forced ASCII logo output (overrides `\f[CR]ascii_only = true\fP` in \fIconfig\.toml\fP)\. Conflicts with `\f[CR]\-\-ascii\-logo\fP`\.
 .RE
 \fB\-\-chafa\-logo\fP
 .RS
-Force Chafa symbols output, disabling high\-res graphical protocols (Kitty, Sixel, iTerm2)\.
+Force Chafa symbols output, disabling high\-res graphical protocols (Kitty, Sixel, iTerm2)\. Conflicts with `\f[CR]\-\-no\-chafa\-logo\fP`\.
+.RE
+\fB\-\-no\-chafa\-logo\fP
+.RS
+Disable forced Chafa logo output (overrides `\f[CR]chafa = true\fP` in \fIconfig\.toml\fP)\. Conflicts with `\f[CR]\-\-chafa\-logo\fP`\.
 .RE
 \fB\-\-bars\fP
 .RS
-Show inline percentage progress bars on `\f[CR]memory\fP`, `\f[CR]swap\fP`, `\f[CR]disk\fP`, `\f[CR]battery\fP`, `\f[CR]cpu\-usage\fP`, and `\f[CR]gpu\-usage\fP` (and rolling 8\-sample Unicode history sparklines on percentage fields, `\f[CR]disk\-io\fP`, and `\f[CR]net\-io\fP` when combined with `\f[CR]\-\-watch\fP`)\.
+Show inline percentage progress bars on `\f[CR]memory\fP`, `\f[CR]swap\fP`, `\f[CR]disk\fP`, `\f[CR]battery\fP`, `\f[CR]cpu\-usage\fP`, and `\f[CR]gpu\-usage\fP` (and rolling 8\-sample Unicode history sparklines on percentage fields, `\f[CR]disk\-io\fP`, and `\f[CR]net\-io\fP` when combined with `\f[CR]\-\-watch\fP`)\. Conflicts with `\f[CR]\-\-no\-bars\fP`\.
+.RE
+\fB\-\-no\-bars\fP
+.RS
+Disable inline progress bars and watch sparklines (overrides `\f[CR]show_bars = true\fP` in \fIconfig\.toml\fP)\. Conflicts with `\f[CR]\-\-bars\fP`\.
+.RE
+\fB\-\-show\-logo\fP
+.RS
+Show the logo (overrides `\f[CR]show_logo = false\fP` in \fIconfig\.toml\fP; still TTY\-gated)\. Conflicts with `\f[CR]\-\-no\-logo\fP`\.
 .RE
 \fB\-\-no\-logo\fP
 .RS
-Disable the logo entirely\.
+Disable the logo entirely\. Conflicts with `\f[CR]\-\-show\-logo\fP`\.
 .RE
 \fB\-\-color\fP \fIWHEN\fP
 .RS
@@ -83,7 +99,7 @@ List known supported distributions, noting any data\-directory overrides and cus
 .RE
 \fB\-\-completions\fP \fISHELL\fP
 .RS
-Generate shell completion scripts for the specified shell\. Supported shells are: `\f[CR]bash\fP`, `\f[CR]elvish\fP`, `\f[CR]fish\fP`, `\f[CR]power\-shell\fP`, `\f[CR]zsh\fP`, `\f[CR]nushell\fP`\.
+Generate shell completion scripts for the specified shell\. Supported shells are: `\f[CR]bash\fP`, `\f[CR]elvish\fP`, `\f[CR]fish\fP`, `\f[CR]powershell\fP` (alias `\f[CR]power\-shell\fP`), `\f[CR]zsh\fP`, `\f[CR]nushell\fP`\.
 .RE
 \fB\-\-generate\-config\fP
 .RS
@@ -115,7 +131,7 @@ Comma\-separated list of fields to omit from the active mode or field list\.
 .RE
 \fB\-\-json\fP
 .RS
-Emit machine\-readable pretty\-printed JSON for the active fields (no logo or ANSI escapes)\. Conflicts with `\f[CR]\-\-markdown\fP`, `\f[CR]\-\-raw\fP`, and `\f[CR]\-\-format\fP`\.
+Emit machine\-readable pretty\-printed JSON for the active fields (no logo or ANSI escapes), matching the Draft 2020\-12 schema in \fIdocs/json\-schema\.json\fP\. Conflicts with `\f[CR]\-\-markdown\fP`, `\f[CR]\-\-raw\fP`, and `\f[CR]\-\-format\fP`\.
 .RE
 \fB\-\-markdown\fP
 .RS
@@ -127,11 +143,15 @@ Emit bare unstyled field values (one line per value, without labels, logos, or A
 .RE
 \fB\-\-format\fP \fIFORMAT\fP
 .RS
-Select output format: `\f[CR]text\fP` (default), `\f[CR]json\fP` (pretty JSON), `\f[CR]jsonl\fP` (compact single\-line JSON / NDJSON), `\f[CR]markdown\fP`, or `\f[CR]raw\fP`\. Overrides `\f[CR]format\fP` in \fIconfig\.toml\fP and conflicts with `\f[CR]\-\-json\fP`, `\f[CR]\-\-markdown\fP`, and `\f[CR]\-\-raw\fP`\.
+Select output format: `\f[CR]text\fP` (default), `\f[CR]json\fP` (pretty JSON), `\f[CR]jsonl\fP` (compact single\-line JSON / NDJSON; each line matches \fIdocs/json\-schema\.json\fP), `\f[CR]markdown\fP`, or `\f[CR]raw\fP`\. Overrides `\f[CR]format\fP` in \fIconfig\.toml\fP and conflicts with `\f[CR]\-\-json\fP`, `\f[CR]\-\-markdown\fP`, and `\f[CR]\-\-raw\fP`\.
 .RE
 \fB\-\-sections\fP
 .RS
-Group output fields under themed section headers (`\f[CR]System\fP`, `\f[CR]Hardware\fP`, `\f[CR]Peripherals\fP`, `\f[CR]Power\fP`, `\f[CR]Memory\fP`, `\f[CR]Processes\fP`, `\f[CR]Storage\fP`, `\f[CR]Sensors\fP`, `\f[CR]Network\fP`, `\f[CR]Environment\fP`), omitting any section with no emitted fields\. In Markdown output, emits `\f[CR]### <Section>\fP` headings above each section's table\.
+Group output fields under themed section headers (`\f[CR]System\fP`, `\f[CR]Hardware\fP`, `\f[CR]Peripherals\fP`, `\f[CR]Power\fP`, `\f[CR]Memory\fP`, `\f[CR]Processes\fP`, `\f[CR]Storage\fP`, `\f[CR]Sensors\fP`, `\f[CR]Network\fP`, `\f[CR]Environment\fP`), omitting any section with no emitted fields\. In Markdown output, emits `\f[CR]### <Section>\fP` headings above each section's table\. Conflicts with `\f[CR]\-\-no\-sections\fP`\.
+.RE
+\fB\-\-no\-sections\fP
+.RS
+Disable section headers (overrides `\f[CR]sections = true\fP` in \fIconfig\.toml\fP)\. Conflicts with `\f[CR]\-\-sections\fP`\.
 .RE
 \fB\-\-list\-fields\fP
 .RS
@@ -143,11 +163,19 @@ Print per\-probe timing offsets and durations to stderr (equivalent to `\f[CR]RE
 .RE
 \fB\-\-offline\fP
 .RS
-Skip network probes (`\f[CR]public\-ip\fP` and `\f[CR]weather\fP`)\.
+Skip network probes (`\f[CR]public\-ip\fP` and `\f[CR]weather\fP`)\. Conflicts with `\f[CR]\-\-online\fP`\.
+.RE
+\fB\-\-online, \-\-no\-offline\fP
+.RS
+Enable network probes (overrides `\f[CR]offline = true\fP` in \fIconfig\.toml\fP)\. Conflicts with `\f[CR]\-\-offline\fP`\.
 .RE
 \fB\-\-private, \-\-redact\fP
 .RS
-Omit `\f[CR]public\-ip\fP`, `\f[CR]domain\fP`, `\f[CR]domain\-search\fP`, and `\f[CR]dns\fP`, and mask `\f[CR]host\fP`, `\f[CR]user\fP`, local interface IPs in `\f[CR]net\fP`, Wi\-Fi SSID in `\f[CR]wifi\fP`, location in `\f[CR]weather\fP`, and home usernames in `\f[CR]wallpaper\fP` paths across terminal and JSON output\.
+Omit `\f[CR]public\-ip\fP`, `\f[CR]domain\fP`, `\f[CR]domain\-search\fP`, and `\f[CR]dns\fP`, and mask `\f[CR]host\fP`, `\f[CR]user\fP`, local interface IPs in `\f[CR]net\fP`, Wi\-Fi SSID in `\f[CR]wifi\fP`, location in `\f[CR]weather\fP`, and home usernames in `\f[CR]wallpaper\fP` paths across terminal and JSON output\. Conflicts with `\f[CR]\-\-no\-private\fP`\.
+.RE
+\fB\-\-no\-private, \-\-no\-redact\fP
+.RS
+Disable redaction (overrides `\f[CR]private = true\fP` in \fIconfig\.toml\fP)\. Conflicts with `\f[CR]\-\-private\fP`\.
 .RE
 \fB\-w, \-\-watch\fP [\fISECS\fP]\fP
 .RS
@@ -155,7 +183,11 @@ Continuously refresh output every \fISECS\fP seconds (default: `\f[CR]2\fP`, min
 .RE
 \fB\-\-temp\-unit\fP \fIUNIT\fP
 .RS
-Unit for hardware sensor temperatures: `\f[CR]celsius\fP` (`\f[CR]c\fP`, default) or `\f[CR]fahrenheit\fP` (`\f[CR]f\fP`)\. Overrides `\f[CR]temp_unit\fP` in \fIconfig\.toml\fP\.
+Unit for hardware sensor temperatures: `\f[CR]celsius\fP` (`\f[CR]c\fP`, default) or `\f[CR]fahrenheit\fP` (`\f[CR]f\fP`, case\-insensitive)\. Overrides `\f[CR]temp_unit\fP` in \fIconfig\.toml\fP\.
+.RE
+\fB\-\-weather\-unit\fP \fIUNIT\fP
+.RS
+Temperature unit for weather: `\f[CR]fahrenheit\fP` (`\f[CR]f\fP`, default) or `\f[CR]celsius\fP` (`\f[CR]c\fP`, case\-insensitive)\. Overrides `\f[CR]weather_unit\fP` in \fIconfig\.toml\fP\.
 .RE
 \fB\-s, \-\-short\fP
 .RS
@@ -226,11 +258,11 @@ retch \-\-write\-config
 .IP \(bu 4
 \fBcolor\fP: When to use colour: `\f[CR]"auto"\fP` (default), `\f[CR]"always"\fP`, or `\f[CR]"never"\fP`\. Overrides `\f[CR]NO_COLOR\fP` and `\f[CR]TERM=dumb\fP`, and is overridden by `\f[CR]\-\-color\fP`\. See \fBCOLOR\fP\.
 .IP \(bu 4
-\fBshow_logo\fP: Boolean indicating whether to show the logo (default: `\f[CR]true\fP`)\.
+\fBshow_logo\fP: Boolean indicating whether to show the logo (default: `\f[CR]true\fP`)\. Overridden by `\f[CR]\-\-show\-logo\fP` / `\f[CR]\-\-no\-logo\fP`\.
 .IP \(bu 4
-\fBascii_only\fP: Boolean: always draw the ASCII logo, like `\f[CR]\-\-ascii\-logo\fP` (default: `\f[CR]false\fP`)\.
+\fBascii_only\fP: Boolean: always draw the ASCII logo, like `\f[CR]\-\-ascii\-logo\fP` (default: `\f[CR]false\fP`)\. Overridden by `\f[CR]\-\-ascii\-logo\fP` / `\f[CR]\-\-no\-ascii\-logo\fP`\.
 .IP \(bu 4
-\fBchafa\fP: Boolean: draw the logo as Chafa symbols, like `\f[CR]\-\-chafa\-logo\fP` (default: `\f[CR]false\fP`)\.
+\fBchafa\fP: Boolean: draw the logo as Chafa symbols, like `\f[CR]\-\-chafa\-logo\fP` (default: `\f[CR]false\fP`)\. Overridden by `\f[CR]\-\-chafa\-logo\fP` / `\f[CR]\-\-no\-chafa\-logo\fP`\.
 .IP \(bu 4
 \fBlogo\fP: Distro name/ID to force override logo detection\. For a picture of your own, set \fBlogo_path\fP below or put a \fIlogo\.png\fP in the same folder as \fIconfig\.toml\fP (replaces the distro logo in Kitty, iTerm2, Sixel and Chafa output)\.
 .IP \(bu 4
@@ -238,15 +270,15 @@ retch \-\-write\-config
 .IP \(bu 4
 \fBlogo_position\fP: Logo placement relative to system information: `\f[CR]"right"\fP` (default), `\f[CR]"left"\fP`, or `\f[CR]"top"\fP`\. Overridden by `\f[CR]\-\-logo\-position\fP`\.
 .IP \(bu 4
-\fBshow_bars\fP: Boolean: show inline percentage progress bars on `\f[CR]memory\fP`, `\f[CR]swap\fP`, `\f[CR]disk\fP`, `\f[CR]battery\fP`, `\f[CR]cpu\-usage\fP`, and `\f[CR]gpu\-usage\fP`, plus rolling sparklines in `\f[CR]\-\-watch\fP` (`\f[CR]false\fP` by default)\. Overridden on by `\f[CR]\-\-bars\fP`\.
+\fBshow_bars\fP: Boolean: show inline percentage progress bars on `\f[CR]memory\fP`, `\f[CR]swap\fP`, `\f[CR]disk\fP`, `\f[CR]battery\fP`, `\f[CR]cpu\-usage\fP`, and `\f[CR]gpu\-usage\fP`, plus rolling sparklines in `\f[CR]\-\-watch\fP` (`\f[CR]false\fP` by default)\. Overridden by `\f[CR]\-\-bars\fP` / `\f[CR]\-\-no\-bars\fP`\.
 .IP \(bu 4
 \fBweather_location\fP: Location for weather lookup\. Accepts a city name (`\f[CR]"London"\fP`, `\f[CR]"Thousand Oaks, CA"\fP`), US ZIP code (`\f[CR]"10001"\fP`), airport code (`\f[CR]"SFO"\fP`), lat/lon coordinates (`\f[CR]"48\.8566,2\.3522"\fP`) or a landmark (`\f[CR]"~Eiffel Tower"\fP`), and is shown as written\. If unset, wttr\.in locates you from your outbound IP and the location is shown as city and state (US) or city and country\.
 .IP \(bu 4
-\fBweather_unit\fP: Temperature unit for the `\f[CR]weather\fP` field\. Accepts `\f[CR]"fahrenheit"\fP` (default) or `\f[CR]"celsius"\fP`\. Can also be set via `\f[CR]\-\-weather\-unit\fP` on the CLI\.
+\fBweather_unit\fP: Temperature unit for the `\f[CR]weather\fP` field\. Accepts `\f[CR]"fahrenheit"\fP` (default) or `\f[CR]"celsius"\fP` (aliases `\f[CR]"f"\fP`, `\f[CR]"c"\fP`)\. Overridden by `\f[CR]\-\-weather\-unit\fP` on the CLI\.
 .IP \(bu 4
-\fBoffline\fP: Boolean: skip network probes (`\f[CR]public\-ip\fP`, `\f[CR]weather\fP`) by default (`\f[CR]false\fP`)\. Overridden on by `\f[CR]\-\-offline\fP`\.
+\fBoffline\fP: Boolean: skip network probes (`\f[CR]public\-ip\fP`, `\f[CR]weather\fP`) by default (`\f[CR]false\fP`)\. Overridden by `\f[CR]\-\-offline\fP` / `\f[CR]\-\-online\fP`\.
 .IP \(bu 4
-\fBprivate\fP: Boolean: redact or omit identifying details by default (`\f[CR]false\fP`)\. Overridden on by `\f[CR]\-\-private\fP` / `\f[CR]\-\-redact\fP`\.
+\fBprivate\fP: Boolean: redact or omit identifying details by default (`\f[CR]false\fP`)\. Overridden by `\f[CR]\-\-private\fP` / `\f[CR]\-\-redact\fP` / `\f[CR]\-\-no\-private\fP`\.
 .IP \(bu 4
 \fBtemp_unit\fP: Unit for hardware sensor temperatures (`\f[CR]temp\fP`)\. Accepts `\f[CR]"celsius"\fP` (default) or `\f[CR]"fahrenheit"\fP`\. Overridden by `\f[CR]\-\-temp\-unit\fP` on the CLI\.
 .IP \(bu 4
@@ -254,7 +286,7 @@ retch \-\-write\-config
 .IP \(bu 4
 \fBformat\fP: Default output format (`\f[CR]"text"\fP`, `\f[CR]"json"\fP`, `\f[CR]"jsonl"\fP`, `\f[CR]"markdown"\fP`, or `\f[CR]"raw"\fP`)\. Overridden by `\f[CR]\-\-format\fP`, `\f[CR]\-\-json\fP`, `\f[CR]\-\-markdown\fP`, or `\f[CR]\-\-raw\fP`\.
 .IP \(bu 4
-\fBsections\fP: Boolean: group output fields under themed section headers (`\f[CR]false\fP` by default)\. Overridden on by `\f[CR]\-\-sections\fP`\.
+\fBsections\fP: Boolean: group output fields under themed section headers (`\f[CR]false\fP` by default)\. Overridden by `\f[CR]\-\-sections\fP` / `\f[CR]\-\-no\-sections\fP`\.
 .IP \(bu 4
 \fBexclude_fields\fP: Array of field names to omit from the active mode or `\f[CR]fields\fP` list (not applied when `\f[CR]\-\-fields\fP` is passed explicitly on the CLI)\.
 .IP \(bu 4

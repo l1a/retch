@@ -49,7 +49,7 @@ pub struct EffectiveConfig {
     /// Hardware temperature unit (`celsius` or `fahrenheit`).
     pub temp_unit: retch_sysinfo::TempUnit,
     /// Weather temperature unit (`fahrenheit` or `celsius`).
-    pub weather_unit: String,
+    pub weather_unit: retch_sysinfo::WeatherUnit,
     /// Optional explicit location for `weather`.
     pub weather_location: Option<String>,
     /// Effective ordered field list after mode/config/CLI resolution and exclusions.
@@ -75,17 +75,6 @@ pub struct ConfigReport {
     pub logo: LogoResolution,
     /// Configuration, field, theme, weather unit, path, and explicit-source warnings.
     pub warnings: Vec<String>,
-}
-
-fn normalize_weather_unit_display(raw: Option<&str>) -> String {
-    match raw {
-        Some(val) => match val.to_ascii_lowercase().as_str() {
-            "celsius" | "c" => "celsius".to_string(),
-            "fahrenheit" | "f" => "fahrenheit".to_string(),
-            _ => val.to_string(),
-        },
-        None => "fahrenheit".to_string(),
-    }
 }
 
 /// Collects non-fatal and validation warnings across `loaded` config and CLI-merged options.
@@ -116,17 +105,6 @@ pub fn validate_config(loaded: &LoadedConfig, merged: &Config, cli: &Cli) -> Vec
                     ));
                 }
             }
-        }
-    }
-
-    if let Some(unit) = merged.weather_unit.as_deref() {
-        if !matches!(
-            unit.to_ascii_lowercase().as_str(),
-            "fahrenheit" | "f" | "celsius" | "c"
-        ) {
-            warnings.push(format!(
-                "warning: invalid weather_unit \"{unit}\" (expected 'fahrenheit' or 'celsius')"
-            ));
         }
     }
 
@@ -197,7 +175,7 @@ pub fn build_config_report_with_logo(
         offline: merged.offline.unwrap_or(false),
         private: merged.private.unwrap_or(false),
         temp_unit: merged.temp_unit.unwrap_or_default(),
-        weather_unit: normalize_weather_unit_display(merged.weather_unit.as_deref()),
+        weather_unit: merged.weather_unit.unwrap_or_default(),
         weather_location: merged.weather_location.clone(),
         fields: selection.fields,
         exclude_fields,
@@ -248,13 +226,6 @@ fn logo_position_name(pos: LogoPosition) -> &'static str {
         LogoPosition::Right => "right",
         LogoPosition::Left => "left",
         LogoPosition::Top => "top",
-    }
-}
-
-fn temp_unit_name(unit: retch_sysinfo::TempUnit) -> &'static str {
-    match unit {
-        retch_sysinfo::TempUnit::Celsius => "celsius",
-        retch_sysinfo::TempUnit::Fahrenheit => "fahrenheit",
     }
 }
 
@@ -320,8 +291,8 @@ pub fn format_config_report_text(report: &ConfigReport) -> String {
     let _ = writeln!(out, "  sections:      {}", eff.sections);
     let _ = writeln!(out, "  offline:       {}", eff.offline);
     let _ = writeln!(out, "  private:       {}", eff.private);
-    let _ = writeln!(out, "  temp_unit:     {}", temp_unit_name(eff.temp_unit));
-    let _ = writeln!(out, "  weather_unit:  {}", eff.weather_unit);
+    let _ = writeln!(out, "  temp_unit:     {}", eff.temp_unit.as_str());
+    let _ = writeln!(out, "  weather_unit:  {}", eff.weather_unit.as_str());
     if let Some(loc) = &eff.weather_location {
         let _ = writeln!(out, "  weather_loc:   {loc}");
     }
@@ -437,7 +408,10 @@ mod tests {
         assert_eq!(report.include_chain.len(), 3);
         assert_eq!(report.effective.mode, Mode::Long);
         assert_eq!(report.effective.format, OutputFormat::Raw);
-        assert_eq!(report.effective.weather_unit, "celsius");
+        assert_eq!(
+            report.effective.weather_unit,
+            retch_sysinfo::WeatherUnit::Celsius
+        );
 
         let text = format_config_report_text(&report);
         assert!(text.contains("(loaded)"));
@@ -485,7 +459,7 @@ mod tests {
         let bad = dir.join("bad.toml");
         std::fs::write(
             &bad,
-            "bogus_key = true\ntheme = \"not-a-theme\"\nweather_unit = \"kelvin\"\nlogo_path = \"./missing_logo.png\"\nfields = [\"os\", \"bogus_field\"]\n\n[custom_theme]\nlabel_color = \"notacolor\"\n",
+            "bogus_key = true\ntheme = \"not-a-theme\"\nlogo_path = \"./missing_logo.png\"\nfields = [\"os\", \"bogus_field\"]\n\n[custom_theme]\nlabel_color = \"notacolor\"\n",
         )
         .unwrap();
 
@@ -502,8 +476,22 @@ mod tests {
         assert!(warnings
             .iter()
             .any(|w| w.contains("[custom_theme].label_color")));
-        assert!(warnings.iter().any(|w| w.contains("invalid weather_unit")));
         assert!(warnings.iter().any(|w| w.contains("logo_path")));
+
+        // Invalid or whitespace-padded weather_unit values fail at TOML parse time.
+        let bad_unit = dir.join("bad_unit.toml");
+        for bad_body in [
+            "weather_unit = \"kelvin\"\n",
+            "weather_unit = \" celsius \"\n",
+        ] {
+            std::fs::write(&bad_unit, bad_body).unwrap();
+            let err = Config::load_with_diagnostics(Some(bad_unit.to_str().unwrap()))
+                .expect_err("invalid weather_unit should fail parse");
+            assert!(
+                err.to_string().contains("Failed to parse config"),
+                "unexpected error for {bad_body:?}: {err}"
+            );
+        }
 
         // Explicit missing --config path flags missing source file too.
         let missing_path = dir.join("does_not_exist.toml");
@@ -521,22 +509,11 @@ mod tests {
             .iter()
             .any(|w| w.contains("does not exist")));
 
-        // Runtime theme and weather_unit lookups do not trim whitespace or treat "" as "auto".
+        // Runtime theme lookups do not trim whitespace or treat "" as "auto".
         let padded_cfg = dir.join("padded.toml");
-        for (cfg_body, expected_theme, expected_unit, expected_warn) in [
-            ("theme = \"\"\n", "", "fahrenheit", "unknown theme"),
-            (
-                "theme = \" nord \"\n",
-                " nord ",
-                "fahrenheit",
-                "unknown theme",
-            ),
-            (
-                "weather_unit = \" celsius \"\n",
-                "auto",
-                " celsius ",
-                "invalid weather_unit",
-            ),
+        for (cfg_body, expected_theme, expected_warn) in [
+            ("theme = \"\"\n", "", "unknown theme"),
+            ("theme = \" nord \"\n", " nord ", "unknown theme"),
         ] {
             std::fs::write(&padded_cfg, cfg_body).unwrap();
             let pcli = Cli::try_parse_from([
@@ -560,7 +537,10 @@ mod tests {
                 },
             );
             assert_eq!(preport.effective.theme, expected_theme);
-            assert_eq!(preport.effective.weather_unit, expected_unit);
+            assert_eq!(
+                preport.effective.weather_unit,
+                retch_sysinfo::WeatherUnit::Fahrenheit
+            );
             assert!(
                 preport.warnings.iter().any(|w| w.contains(expected_warn)),
                 "expected {expected_warn:?} for {cfg_body:?}, got: {:?}",
