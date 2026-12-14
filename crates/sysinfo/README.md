@@ -47,6 +47,8 @@ retch-sysinfo = { version = "0.3", default-features = false, features = ["live"]
 ### Live Telemetry Example
 
 ```rust,no_run
+# #[cfg(feature = "live")]
+# fn main() {
 use retch_sysinfo::live::{LiveCollector, StaticHardware};
 
 let hw = StaticHardware::detect();
@@ -55,6 +57,9 @@ println!("{} ({} logical cores)", hw.cpu_brand, hw.cpu_topology.logical_cores);
 let mut collector = LiveCollector::new();
 let snap = collector.sample();
 println!("RAM used: {} / {} bytes", snap.memory.unwrap().used_bytes, hw.total_memory_bytes);
+# }
+# #[cfg(not(feature = "live"))]
+# fn main() {}
 ```
 
 ### Basic Example
