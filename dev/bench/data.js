@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797216670638,
+  "lastUpdate": 1797216670909,
   "repoUrl": "https://github.com/l1a/retch",
   "entries": {
     "Local - Linux x64 (real hardware)": [
@@ -50641,6 +50641,118 @@ window.BENCHMARK_DATA = {
           {
             "name": "systeminfo__collect",
             "value": 291936325,
+            "unit": "ns"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "634380+l1a@users.noreply.github.com",
+            "name": "Ken Tobias",
+            "username": "l1a"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "ff86f5a12e1d725acde87a83d4f232387b19c085",
+          "message": "Optimize full probes and split core modules (#387)\n\nAssisted-By: Gemini 4 Neon",
+          "timestamp": "2026-12-13T18:41:44-08:00",
+          "tree_id": "ac09bdbaabcb26995cd570764322ddf64a662e1a",
+          "url": "https://github.com/l1a/retch/commit/ff86f5a12e1d725acde87a83d4f232387b19c085"
+        },
+        "date": 1797216670858,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "CLI execution - fastfetch (default)",
+            "value": 47510440.000000015,
+            "unit": "ns",
+            "extra": "v0.34.1"
+          },
+          {
+            "name": "CLI execution - fastfetch (full)",
+            "value": 2559985870,
+            "unit": "ns",
+            "extra": "v0.34.1"
+          },
+          {
+            "name": "CLI execution - fastfetch (long)",
+            "value": 1359077269.9999998,
+            "unit": "ns",
+            "extra": "v0.34.1"
+          },
+          {
+            "name": "CLI execution - fastfetch (short)",
+            "value": 27882430.000000004,
+            "unit": "ns",
+            "extra": "v0.34.1"
+          },
+          {
+            "name": "CLI execution - retch",
+            "value": 30965800,
+            "unit": "ns",
+            "extra": "v0.34.1"
+          },
+          {
+            "name": "CLI execution - retch --full",
+            "value": 825710450.0000001,
+            "unit": "ns",
+            "extra": "v0.34.1"
+          },
+          {
+            "name": "CLI execution - retch --long",
+            "value": 469671660.00000006,
+            "unit": "ns",
+            "extra": "v0.34.1"
+          },
+          {
+            "name": "CLI execution - retch --short",
+            "value": 28345650,
+            "unit": "ns",
+            "extra": "v0.34.1"
+          },
+          {
+            "name": "display__parse_monitor_name_from_edid",
+            "value": 253.65694485453986,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_refresh_rate_from_edid",
+            "value": 2.9510351629203395,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_serial_number_from_edid",
+            "value": 169.4281063623204,
+            "unit": "ns"
+          },
+          {
+            "name": "fetch__format_cpu_cores",
+            "value": 1510.237928258105,
+            "unit": "ns"
+          },
+          {
+            "name": "gpu__detect_gpus",
+            "value": 48616.7169879941,
+            "unit": "ns"
+          },
+          {
+            "name": "network__parse_iw_link_output",
+            "value": 567.0304681286962,
+            "unit": "ns"
+          },
+          {
+            "name": "network__parse_netsh_output",
+            "value": 690.6764351745954,
+            "unit": "ns"
+          },
+          {
+            "name": "systeminfo__collect",
+            "value": 661715485,
             "unit": "ns"
           }
         ]
