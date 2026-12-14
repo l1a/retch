@@ -635,8 +635,9 @@ impl ProcessCollector {
     pub(crate) fn new() -> Self {
         #[cfg(target_os = "linux")]
         {
-            // SAFETY: `sysconf` queries read-only kernel constants.
+            // SAFETY: `sysconf(_SC_CLK_TCK)` queries a read-only kernel constant.
             let clk_tck = unsafe { libc::sysconf(libc::_SC_CLK_TCK) }.max(1) as u64;
+            // SAFETY: `sysconf(_SC_PAGESIZE)` queries a read-only kernel constant.
             let page_size = unsafe { libc::sysconf(libc::_SC_PAGESIZE) }.max(1) as u64;
             let mem_total_bytes = std::fs::read_to_string("/proc/meminfo")
                 .ok()
