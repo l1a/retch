@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797284238100,
+  "lastUpdate": 1797284238393,
   "repoUrl": "https://github.com/l1a/retch",
   "entries": {
     "Local - Linux x64 (real hardware)": [
@@ -27067,6 +27067,138 @@ window.BENCHMARK_DATA = {
           {
             "name": "network__parse_proc_net_route",
             "value": 250.60000050818698,
+            "unit": "ns"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "634380+l1a@users.noreply.github.com",
+            "name": "Ken Tobias",
+            "username": "l1a"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "d09470f5d422543e3fed7f09d0c25c9b23b47704",
+          "message": "Add npu-usage, GPU engines, and scrollable watch presets (#391)\n\n* Add npu-usage, watch presets, and default bars\n\nAdd cross-platform live NPU utilization (npu-usage and LiveMask::NPU / NpuLiveSnapshot) using macOS unprivileged IOReport RTBuddy(ANE) residency and Linux intel_vpu sysfs / amdxdna DRM fdinfo, omitted on Windows and non-NPU hosts. Add NAND sensor classification, macOS GPU vendor inference, and macOS live CPU/memory unit tests. Replace --watch mode cycling with live-only presets (compact, telemetry, detailed), bounded viewport scrolling with SIGWINCH reflow, and Kitty placement cleanup on scroll-off. Default progress bars and rolling 8-sample sparklines on in --watch via display::effective_show_bars (respecting --no-bars and show_bars = false; one-shot runs stay unchanged). Update src/lib.rs docs to retch-sysinfo 0.3, bump retch-cli to 0.36.0 and retch-sysinfo to 0.3.2, and regenerate docs/retch.1 and fastfetch benchmark configs.\n\nAssisted-By: Gemini 4 Neon\n\n* Add per-engine GPU and metrics v3 telemetry\n\nAdd cross-platform per-engine GPU telemetry (GpuEngineKind, GpuEngineSnapshot, GpuLiveSnapshot::engines) using Linux single-pass DRM fdinfo deltas merged with amdgpu sysfs and gpu_metrics v3.0, NVML encoder/decoder utilization, and macOS IOAccelerator Renderer/Tiler stats. Add AMD gpu_metrics v3.0 IPU/NPU fallback in npu_usage (D3cold-safe). Also add unit test coverage for display::layout::truncate_visible per review feedback.\n\nAssisted-By: Gemini 4 Neon\n\n* Fix PR #391 NPU and watch review findings\n\nRestore the prior NPU baseline in CollectState when resampling fails, scope AMD gpu_metrics v3.0 IPU fallback by unambiguous PCI topology instead of taking a global max across GPUs, gate SIGWINCH WaitAction::Resize to TTY alt-screen sessions so piped/JSONL watch never emits duplicate frames on resize, and preserve next_tick_at across Scroll and Resize events so live ticks are not starved. Add unit tests for all four fixes.\n\nAssisted-By: Gemini 4 Neon\n\n* Keep graphical logo when scroll fits viewport\n\nClamp requested scroll_offset against info_lines.saturating_sub(body_viewport) before deciding whether to drop a graphical side-by-side logo, so pressing scroll keys when output already fits never clears Kitty/iTerm2/Sixel placements. Add unit test coverage.\n\nAssisted-By: Gemini 4 Neon",
+          "timestamp": "2026-12-14T13:20:20-08:00",
+          "tree_id": "5cd66f2180eb90f7cd20b15bb8478ed64d41aec4",
+          "url": "https://github.com/l1a/retch/commit/d09470f5d422543e3fed7f09d0c25c9b23b47704"
+        },
+        "date": 1797284238339,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "CLI execution - fastfetch (default)",
+            "value": 1435086.4999999998,
+            "unit": "ns",
+            "extra": "v0.36.0"
+          },
+          {
+            "name": "CLI execution - fastfetch (full)",
+            "value": 354839061.7,
+            "unit": "ns",
+            "extra": "v0.36.0"
+          },
+          {
+            "name": "CLI execution - fastfetch (long)",
+            "value": 252891160.90000004,
+            "unit": "ns",
+            "extra": "v0.36.0"
+          },
+          {
+            "name": "CLI execution - fastfetch (short)",
+            "value": 815454.3,
+            "unit": "ns",
+            "extra": "v0.36.0"
+          },
+          {
+            "name": "CLI execution - retch",
+            "value": 2067254.0999999996,
+            "unit": "ns",
+            "extra": "v0.36.0"
+          },
+          {
+            "name": "CLI execution - retch --full",
+            "value": 335550204,
+            "unit": "ns",
+            "extra": "v0.36.0"
+          },
+          {
+            "name": "CLI execution - retch --long",
+            "value": 204829220.9,
+            "unit": "ns",
+            "extra": "v0.36.0"
+          },
+          {
+            "name": "CLI execution - retch --short",
+            "value": 1364405.8,
+            "unit": "ns",
+            "extra": "v0.36.0"
+          },
+          {
+            "name": "SystemInfo__collect",
+            "value": 328291888.3,
+            "unit": "ns"
+          },
+          {
+            "name": "audio__parse_asound_cards",
+            "value": 619.5139096847475,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_monitor_name_from_edid",
+            "value": 99.47748870732126,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_refresh_rate_from_edid",
+            "value": 1.7415801669924953,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_serial_number_from_edid",
+            "value": 61.047684473841755,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_xrandr_displays",
+            "value": 6980.889091924444,
+            "unit": "ns"
+          },
+          {
+            "name": "fetch__detect_cpu_cache",
+            "value": 279570.9325562346,
+            "unit": "ns"
+          },
+          {
+            "name": "fetch__detect_cpu_freq_range",
+            "value": 4386.022351582977,
+            "unit": "ns"
+          },
+          {
+            "name": "fetch__format_cpu_cores",
+            "value": 3088.7694830065802,
+            "unit": "ns"
+          },
+          {
+            "name": "gpu__detect_gpus",
+            "value": 40510.67401605936,
+            "unit": "ns"
+          },
+          {
+            "name": "network__parse_iw_link_output",
+            "value": 282.1255049976648,
+            "unit": "ns"
+          },
+          {
+            "name": "network__parse_proc_net_route",
+            "value": 178.52418507529097,
             "unit": "ns"
           }
         ]
