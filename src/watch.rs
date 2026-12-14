@@ -16,6 +16,8 @@ const SPARK_BLOCKS: [char; 8] = ['▁', '▂', '▃', '▄', '▅', '▆', '▇'
 static STOP_REQUESTED: AtomicBool = AtomicBool::new(false);
 #[cfg(unix)]
 static SUSPEND_REQUESTED: AtomicBool = AtomicBool::new(false);
+#[cfg(unix)]
+static RESIZE_REQUESTED: AtomicBool = AtomicBool::new(false);
 
 /// Minimum allowed `--watch` refresh interval in seconds.
 pub const MIN_WATCH_SECS: f64 = 0.5;
@@ -108,6 +110,11 @@ extern "C" fn handle_unix_tstp(_sig: libc::c_int) {
 }
 
 #[cfg(unix)]
+extern "C" fn handle_unix_winch(_sig: libc::c_int) {
+    RESIZE_REQUESTED.store(true, Ordering::Relaxed);
+}
+
+#[cfg(unix)]
 fn install_unix_signal_if_not_ignored(sig: libc::c_int, handler: libc::sighandler_t) {
     // SAFETY: `handler` is an async-signal-safe `extern "C"` function storing only to an atomic
     // flag, and if the parent process explicitly ignored `sig` (`SIG_IGN`) we preserve that mask.
@@ -146,6 +153,23 @@ extern "system" {
     ) -> i32;
 }
 
+/// Scroll actions recognized during interactive `--watch` sessions.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ScrollAction {
+    /// Scroll up by one row (`↑`, `k`).
+    Up,
+    /// Scroll down by one row (`↓`, `j`).
+    Down,
+    /// Scroll up by one viewport page (`PgUp`, `b`, `u`).
+    PageUp,
+    /// Scroll down by one viewport page (`PgDn`, `Space`, `d`).
+    PageDown,
+    /// Jump to the first row (`Home`, `g`).
+    Top,
+    /// Jump to the last row (`End`, `G`).
+    Bottom,
+}
+
 /// Interactive key commands recognized during `--watch` sessions.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum WatchKey {
@@ -157,6 +181,8 @@ pub enum WatchKey {
     ForceRefresh,
     /// `m` or `M`: cycle active display mode/field view.
     CycleMode,
+    /// Arrow/page/home/end/vi navigation keys: scroll the viewport.
+    Scroll(ScrollAction),
 }
 
 /// Event delivered to the `--watch` frame callback.
@@ -170,6 +196,10 @@ pub enum WatchEvent {
     PauseChanged(bool),
     /// User pressed `m`/`M`: cycle active display mode/field view.
     CycleMode,
+    /// User pressed a viewport scroll key.
+    Scroll(ScrollAction),
+    /// Terminal dimensions changed (`SIGWINCH`): re-render cached data for the new size.
+    Resize,
     /// Terminal resumed after suspend (`Ctrl+Z` / `SIGCONT`): redraw immediately.
     Redraw,
 }
@@ -187,16 +217,37 @@ pub fn format_watch_interval(interval: Duration) -> String {
 
 /// Format the single-line interactive status footer rendered below `--watch` TTY frames.
 pub fn format_watch_footer(interval: Duration, mode_label: &str, paused: bool) -> String {
+    format_watch_footer_with_scroll(interval, mode_label, paused, None)
+}
+
+/// Format the single-line `--watch` status footer with an optional `(first, last, total)`
+/// viewport scroll indicator when output exceeds the terminal height.
+pub fn format_watch_footer_with_scroll(
+    interval: Duration,
+    mode_label: &str,
+    paused: bool,
+    scroll_window: Option<(usize, usize, usize)>,
+) -> String {
     let iv = format_watch_interval(interval);
+    let pause_hint = if paused { "[p]resume" } else { "[p]ause" };
+    let mut parts = vec![format!("watch {iv}"), mode_label.to_string()];
     if paused {
-        format!("watch {iv} · {mode_label} · PAUSED · [p]resume [r]efresh [m]ode [q]uit")
-    } else {
-        format!("watch {iv} · {mode_label} · [p]ause [r]efresh [m]ode [q]uit")
+        parts.push("PAUSED".to_string());
     }
+    if let Some((first, last, total)) = scroll_window {
+        parts.push(format!("lines {first}-{last}/{total}"));
+    }
+    let controls = if scroll_window.is_some() {
+        format!("↑/↓/j/k scroll {pause_hint} [r]efresh [m]ode [q]uit")
+    } else {
+        format!("{pause_hint} [r]efresh [m]ode [q]uit")
+    };
+    parts.push(controls);
+    parts.join(" · ")
 }
 
 /// Stateful escape-sequence scanner for Unix `--watch` key detection (`q`/`Q`/`Ctrl+C`, `p`/`P`,
-/// `r`/`R`, and `m`/`M`).
+/// `r`/`R`, `m`/`M`, and scroll keys).
 ///
 /// Tracks incomplete SS3 (`ESC O`) and CSI (`ESC [ ...`) sequences across separate `read()` calls
 /// and 64-byte buffer boundaries so function keys (`\x1bOP`, `\x1bOQ`, `\x1bOR`) and mouse/CSI
@@ -215,6 +266,9 @@ enum EscState {
 #[derive(Debug, Default)]
 pub(crate) struct WatchKeyParser {
     state: EscState,
+    csi_buf: [u8; 16],
+    csi_len: usize,
+    csi_overflow: bool,
     pending: VecDeque<WatchKey>,
 }
 
@@ -222,11 +276,30 @@ pub(crate) struct WatchKeyParser {
 impl WatchKeyParser {
     pub(crate) fn reset(&mut self) {
         self.state = EscState::Ground;
+        self.csi_len = 0;
+        self.csi_overflow = false;
         self.pending.clear();
     }
 
     pub(crate) fn pop_pending(&mut self) -> Option<WatchKey> {
         self.pending.pop_front()
+    }
+
+    fn decode_csi(&self, final_byte: u8) -> Option<WatchKey> {
+        if self.csi_overflow {
+            return None;
+        }
+        match (&self.csi_buf[..self.csi_len], final_byte) {
+            (b"", b'A') => Some(WatchKey::Scroll(ScrollAction::Up)),
+            (b"", b'B') => Some(WatchKey::Scroll(ScrollAction::Down)),
+            (b"", b'H') | (b"1", b'~') | (b"7", b'~') => Some(WatchKey::Scroll(ScrollAction::Top)),
+            (b"", b'F') | (b"4", b'~') | (b"8", b'~') => {
+                Some(WatchKey::Scroll(ScrollAction::Bottom))
+            }
+            (b"5", b'~') => Some(WatchKey::Scroll(ScrollAction::PageUp)),
+            (b"6", b'~') => Some(WatchKey::Scroll(ScrollAction::PageDown)),
+            _ => None,
+        }
     }
 
     pub(crate) fn feed(&mut self, bytes: &[u8]) -> Option<WatchKey> {
@@ -247,10 +320,26 @@ impl WatchKeyParser {
                     b'm' | b'M' => {
                         self.pending.push_back(WatchKey::CycleMode);
                     }
+                    b'k' => self.pending.push_back(WatchKey::Scroll(ScrollAction::Up)),
+                    b'j' => self.pending.push_back(WatchKey::Scroll(ScrollAction::Down)),
+                    b'b' | b'u' => self
+                        .pending
+                        .push_back(WatchKey::Scroll(ScrollAction::PageUp)),
+                    b' ' | b'd' => self
+                        .pending
+                        .push_back(WatchKey::Scroll(ScrollAction::PageDown)),
+                    b'g' => self.pending.push_back(WatchKey::Scroll(ScrollAction::Top)),
+                    b'G' => self
+                        .pending
+                        .push_back(WatchKey::Scroll(ScrollAction::Bottom)),
                     _ => {}
                 },
                 EscState::Esc => match b {
-                    b'[' => self.state = EscState::Csi,
+                    b'[' => {
+                        self.state = EscState::Csi;
+                        self.csi_len = 0;
+                        self.csi_overflow = false;
+                    }
                     b'O' => self.state = EscState::Ss3,
                     0x1b => self.state = EscState::Esc,
                     0x03 => {
@@ -261,6 +350,23 @@ impl WatchKeyParser {
                     _ => self.state = EscState::Ground,
                 },
                 EscState::Ss3 => match b {
+                    b'A' => {
+                        self.pending.push_back(WatchKey::Scroll(ScrollAction::Up));
+                        self.state = EscState::Ground;
+                    }
+                    b'B' => {
+                        self.pending.push_back(WatchKey::Scroll(ScrollAction::Down));
+                        self.state = EscState::Ground;
+                    }
+                    b'H' => {
+                        self.pending.push_back(WatchKey::Scroll(ScrollAction::Top));
+                        self.state = EscState::Ground;
+                    }
+                    b'F' => {
+                        self.pending
+                            .push_back(WatchKey::Scroll(ScrollAction::Bottom));
+                        self.state = EscState::Ground;
+                    }
                     0x1b => self.state = EscState::Esc,
                     0x03 => {
                         self.state = EscState::Ground;
@@ -270,15 +376,39 @@ impl WatchKeyParser {
                     _ => self.state = EscState::Ground,
                 },
                 EscState::Csi => match b {
-                    0x20..=0x3f => {}
-                    0x40..=0x7e => self.state = EscState::Ground,
-                    0x1b => self.state = EscState::Esc,
+                    0x20..=0x3f => {
+                        if self.csi_len < self.csi_buf.len() {
+                            self.csi_buf[self.csi_len] = b;
+                            self.csi_len += 1;
+                        } else {
+                            self.csi_overflow = true;
+                        }
+                    }
+                    0x40..=0x7e => {
+                        if let Some(key) = self.decode_csi(b) {
+                            self.pending.push_back(key);
+                        }
+                        self.state = EscState::Ground;
+                        self.csi_len = 0;
+                        self.csi_overflow = false;
+                    }
+                    0x1b => {
+                        self.state = EscState::Esc;
+                        self.csi_len = 0;
+                        self.csi_overflow = false;
+                    }
                     0x03 => {
                         self.state = EscState::Ground;
+                        self.csi_len = 0;
+                        self.csi_overflow = false;
                         self.pending.clear();
                         return Some(WatchKey::Quit);
                     }
-                    _ => self.state = EscState::Ground,
+                    _ => {
+                        self.state = EscState::Ground;
+                        self.csi_len = 0;
+                        self.csi_overflow = false;
+                    }
                 },
             }
         }
@@ -334,11 +464,30 @@ pub(crate) fn windows_watch_key_event(rec: &InputRecord) -> Option<WatchKey> {
     if (rec.key_event.dw_control_key_state & CTRL_OR_ALT_MASK) != 0 {
         return None;
     }
+    match rec.key_event.w_virtual_key_code {
+        0x26 => return Some(WatchKey::Scroll(ScrollAction::Up)), // VK_UP
+        0x28 => return Some(WatchKey::Scroll(ScrollAction::Down)), // VK_DOWN
+        0x21 => return Some(WatchKey::Scroll(ScrollAction::PageUp)), // VK_PRIOR
+        0x22 => return Some(WatchKey::Scroll(ScrollAction::PageDown)), // VK_NEXT
+        0x24 => return Some(WatchKey::Scroll(ScrollAction::Top)), // VK_HOME
+        0x23 => return Some(WatchKey::Scroll(ScrollAction::Bottom)), // VK_END
+        _ => {}
+    }
     match rec.key_event.unicode_char {
         ch if ch == u16::from(b'q') || ch == u16::from(b'Q') => Some(WatchKey::Quit),
         ch if ch == u16::from(b'p') || ch == u16::from(b'P') => Some(WatchKey::TogglePause),
         ch if ch == u16::from(b'r') || ch == u16::from(b'R') => Some(WatchKey::ForceRefresh),
         ch if ch == u16::from(b'm') || ch == u16::from(b'M') => Some(WatchKey::CycleMode),
+        ch if ch == u16::from(b'k') => Some(WatchKey::Scroll(ScrollAction::Up)),
+        ch if ch == u16::from(b'j') => Some(WatchKey::Scroll(ScrollAction::Down)),
+        ch if ch == u16::from(b'b') || ch == u16::from(b'u') => {
+            Some(WatchKey::Scroll(ScrollAction::PageUp))
+        }
+        ch if ch == u16::from(b' ') || ch == u16::from(b'd') => {
+            Some(WatchKey::Scroll(ScrollAction::PageDown))
+        }
+        ch if ch == u16::from(b'g') => Some(WatchKey::Scroll(ScrollAction::Top)),
+        ch if ch == u16::from(b'G') => Some(WatchKey::Scroll(ScrollAction::Bottom)),
         _ => None,
     }
 }
@@ -614,6 +763,7 @@ fn install_stop_handler() {
     #[cfg(unix)]
     {
         SUSPEND_REQUESTED.store(false, Ordering::Relaxed);
+        RESIZE_REQUESTED.store(false, Ordering::Relaxed);
         // SAFETY: `handle_unix_signal` only performs an atomic store (`Ordering::Relaxed`),
         // which is async-signal-safe per POSIX, and `SIGINT`/`SIGTERM` are standard signals.
         unsafe {
@@ -633,6 +783,10 @@ fn install_stop_handler() {
         install_unix_signal_if_not_ignored(
             libc::SIGTSTP,
             handle_unix_tstp as *const () as libc::sighandler_t,
+        );
+        install_unix_signal_if_not_ignored(
+            libc::SIGWINCH,
+            handle_unix_winch as *const () as libc::sighandler_t,
         );
     }
     #[cfg(windows)]
@@ -674,6 +828,8 @@ enum WaitAction {
     Continue,
     #[cfg_attr(not(any(unix, test)), allow(dead_code))]
     Redraw,
+    #[cfg_attr(not(any(unix, test)), allow(dead_code))]
+    Resize,
     Key(WatchKey),
 }
 
@@ -717,6 +873,14 @@ fn run_watch_loop_interactive_inner(
                 next_event = WatchEvent::CycleMode;
                 continue;
             }
+            WaitAction::Key(WatchKey::Scroll(action)) => {
+                next_event = WatchEvent::Scroll(action);
+                continue;
+            }
+            WaitAction::Resize => {
+                next_event = WatchEvent::Resize;
+                continue;
+            }
             WaitAction::Redraw => {
                 next_event = WatchEvent::Redraw;
                 continue;
@@ -750,6 +914,14 @@ fn run_watch_loop_interactive_inner(
                     next_event = WatchEvent::CycleMode;
                     break;
                 }
+                WaitAction::Key(WatchKey::Scroll(action)) => {
+                    next_event = WatchEvent::Scroll(action);
+                    break;
+                }
+                WaitAction::Resize => {
+                    next_event = WatchEvent::Resize;
+                    break;
+                }
                 WaitAction::Redraw => {
                     next_event = WatchEvent::Redraw;
                     break;
@@ -773,10 +945,11 @@ fn run_watch_loop_inner(
         max_ticks,
         stop,
         &mut |event| match event {
-            WatchEvent::Tick | WatchEvent::Redraw => tick(),
-            WatchEvent::ForceRefresh | WatchEvent::PauseChanged(_) | WatchEvent::CycleMode => {
-                Ok(())
-            }
+            WatchEvent::Tick | WatchEvent::Redraw | WatchEvent::Resize => tick(),
+            WatchEvent::ForceRefresh
+            | WatchEvent::PauseChanged(_)
+            | WatchEvent::CycleMode
+            | WatchEvent::Scroll(_) => Ok(()),
         },
         wait,
     )
@@ -835,6 +1008,8 @@ pub fn run_watch_interactive(
     // Declared so `input_guard` drops before `screen_guard` when unwinding/returning.
     let screen_guard: std::cell::RefCell<Option<WatchScreenGuard>> = std::cell::RefCell::new(None);
     let input_guard: std::cell::RefCell<Option<WatchInputGuard>> = std::cell::RefCell::new(None);
+    let mut prev_was_graphical = false;
+    let mut prev_had_kitty = false;
 
     run_watch_loop_interactive_inner(
         interval,
@@ -854,8 +1029,18 @@ pub fn run_watch_interactive(
             }
             let mut out = std::io::stdout().lock();
             if stdout_is_tty && use_alt_screen {
-                let wrapped = format_tty_watch_frame(&frame_bytes, is_graphical, is_kitty);
+                // Clear prior graphics (and delete Kitty placements) when scrolling off a
+                // graphical logo into text mode.
+                let clear_prior_graphics = prev_was_graphical && !is_graphical;
+                let delete_kitty = is_kitty || (prev_had_kitty && !is_graphical);
+                let wrapped = format_tty_watch_frame(
+                    &frame_bytes,
+                    is_graphical || clear_prior_graphics,
+                    delete_kitty,
+                );
                 out.write_all(&wrapped)?;
+                prev_was_graphical = is_graphical;
+                prev_had_kitty = is_kitty;
             } else {
                 out.write_all(&frame_bytes)?;
             }
@@ -866,6 +1051,10 @@ pub fn run_watch_interactive(
             #[cfg(unix)]
             if handle_pending_suspend(&screen_guard, &input_guard) {
                 return WaitAction::Redraw;
+            }
+            #[cfg(unix)]
+            if RESIZE_REQUESTED.swap(false, Ordering::Relaxed) {
+                return WaitAction::Resize;
             }
             let key = if let Some(ref mut guard) = *input_guard.borrow_mut() {
                 guard.poll_key(wait)
@@ -878,6 +1067,10 @@ pub fn run_watch_interactive(
             #[cfg(unix)]
             if handle_pending_suspend(&screen_guard, &input_guard) {
                 return WaitAction::Redraw;
+            }
+            #[cfg(unix)]
+            if key.is_none() && RESIZE_REQUESTED.swap(false, Ordering::Relaxed) {
+                return WaitAction::Resize;
             }
             match key {
                 Some(WatchKey::Quit) => WaitAction::Key(WatchKey::Quit),
@@ -899,8 +1092,11 @@ pub fn run_watch(
     mut next_frame: impl FnMut() -> anyhow::Result<(Vec<u8>, bool, bool)>,
 ) -> anyhow::Result<()> {
     run_watch_interactive(interval, use_alt_screen, false, |event| match event {
-        WatchEvent::Tick | WatchEvent::Redraw => Ok(Some(next_frame()?)),
-        WatchEvent::ForceRefresh | WatchEvent::PauseChanged(_) | WatchEvent::CycleMode => Ok(None),
+        WatchEvent::Tick | WatchEvent::Redraw | WatchEvent::Resize => Ok(Some(next_frame()?)),
+        WatchEvent::ForceRefresh
+        | WatchEvent::PauseChanged(_)
+        | WatchEvent::CycleMode
+        | WatchEvent::Scroll(_) => Ok(None),
     })
 }
 
@@ -990,6 +1186,12 @@ impl WatchHistory {
             let clean = crate::display::sanitize_terminal_text(usage);
             if let Some((_, pct)) = crate::display::extract_bar_percentage("GPU Usage", &clean) {
                 self.push(&format!("gpu-usage:{idx}"), pct);
+            }
+        }
+        for (idx, usage) in info.npu_usage.iter().enumerate() {
+            let clean = crate::display::sanitize_terminal_text(usage);
+            if let Some((_, pct)) = crate::display::extract_bar_percentage("NPU Usage", &clean) {
+                self.push(&format!("npu-usage:{idx}"), pct);
             }
         }
         let mem_clean = crate::display::sanitize_terminal_text(&info.memory);
@@ -1477,5 +1679,217 @@ mod tests {
 
         hist.clear();
         assert_eq!(hist.render_fixed("cpu-usage"), None);
+    }
+
+    #[test]
+    fn watch_key_parser_decodes_scroll_keys_and_ignores_invalid_csi() {
+        let mut parser = WatchKeyParser::default();
+        assert_eq!(
+            parser.feed(b"\x1b[A"),
+            Some(WatchKey::Scroll(ScrollAction::Up))
+        );
+        assert_eq!(
+            parser.feed(b"\x1b[B"),
+            Some(WatchKey::Scroll(ScrollAction::Down))
+        );
+        assert_eq!(
+            parser.feed(b"\x1bOA"),
+            Some(WatchKey::Scroll(ScrollAction::Up))
+        );
+        assert_eq!(
+            parser.feed(b"\x1bOB"),
+            Some(WatchKey::Scroll(ScrollAction::Down))
+        );
+        assert_eq!(
+            parser.feed(b"\x1b[5~"),
+            Some(WatchKey::Scroll(ScrollAction::PageUp))
+        );
+        assert_eq!(
+            parser.feed(b"\x1b[6~"),
+            Some(WatchKey::Scroll(ScrollAction::PageDown))
+        );
+        assert_eq!(
+            parser.feed(b"\x1b[H"),
+            Some(WatchKey::Scroll(ScrollAction::Top))
+        );
+        assert_eq!(
+            parser.feed(b"\x1bOH"),
+            Some(WatchKey::Scroll(ScrollAction::Top))
+        );
+        assert_eq!(
+            parser.feed(b"\x1b[1~"),
+            Some(WatchKey::Scroll(ScrollAction::Top))
+        );
+        assert_eq!(
+            parser.feed(b"\x1b[7~"),
+            Some(WatchKey::Scroll(ScrollAction::Top))
+        );
+        assert_eq!(
+            parser.feed(b"\x1b[F"),
+            Some(WatchKey::Scroll(ScrollAction::Bottom))
+        );
+        assert_eq!(
+            parser.feed(b"\x1bOF"),
+            Some(WatchKey::Scroll(ScrollAction::Bottom))
+        );
+        assert_eq!(
+            parser.feed(b"\x1b[4~"),
+            Some(WatchKey::Scroll(ScrollAction::Bottom))
+        );
+        assert_eq!(
+            parser.feed(b"\x1b[8~"),
+            Some(WatchKey::Scroll(ScrollAction::Bottom))
+        );
+
+        // Split arrow and PageDown sequences across reads.
+        assert_eq!(parser.feed(b"\x1b["), None);
+        assert_eq!(parser.feed(b"A"), Some(WatchKey::Scroll(ScrollAction::Up)));
+        assert_eq!(parser.feed(b"\x1b[6"), None);
+        assert_eq!(
+            parser.feed(b"~"),
+            Some(WatchKey::Scroll(ScrollAction::PageDown))
+        );
+
+        // Vi/pager navigation keys.
+        assert_eq!(parser.feed(b"k"), Some(WatchKey::Scroll(ScrollAction::Up)));
+        assert_eq!(
+            parser.feed(b"j"),
+            Some(WatchKey::Scroll(ScrollAction::Down))
+        );
+        assert_eq!(
+            parser.feed(b"b"),
+            Some(WatchKey::Scroll(ScrollAction::PageUp))
+        );
+        assert_eq!(
+            parser.feed(b"u"),
+            Some(WatchKey::Scroll(ScrollAction::PageUp))
+        );
+        assert_eq!(
+            parser.feed(b" "),
+            Some(WatchKey::Scroll(ScrollAction::PageDown))
+        );
+        assert_eq!(
+            parser.feed(b"d"),
+            Some(WatchKey::Scroll(ScrollAction::PageDown))
+        );
+        assert_eq!(parser.feed(b"g"), Some(WatchKey::Scroll(ScrollAction::Top)));
+        assert_eq!(
+            parser.feed(b"G"),
+            Some(WatchKey::Scroll(ScrollAction::Bottom))
+        );
+
+        // Function keys, modified CSI, SGR mouse, and oversized CSI params stay ignored.
+        assert_eq!(
+            parser.feed(b"\x1bOP\x1bOQ\x1bOR\x1bOS\x1b[1;2Q\x1b[<64;10;20M"),
+            None
+        );
+        assert_eq!(parser.feed(b"\x1b[12345678901234567A"), None);
+
+        let mk_vk = |vk: u16, ch: u16, state: u32| InputRecord {
+            event_type: 0x0001,
+            _pad: 0,
+            key_event: KeyEventRecord {
+                b_key_down: 1,
+                w_repeat_count: 1,
+                w_virtual_key_code: vk,
+                w_virtual_scan_code: 0,
+                unicode_char: ch,
+                dw_control_key_state: state,
+            },
+        };
+        assert_eq!(
+            windows_watch_key_event(&mk_vk(0x26, 0, 0)),
+            Some(WatchKey::Scroll(ScrollAction::Up))
+        );
+        assert_eq!(
+            windows_watch_key_event(&mk_vk(0x28, 0, 0)),
+            Some(WatchKey::Scroll(ScrollAction::Down))
+        );
+        assert_eq!(
+            windows_watch_key_event(&mk_vk(0x21, 0, 0)),
+            Some(WatchKey::Scroll(ScrollAction::PageUp))
+        );
+        assert_eq!(
+            windows_watch_key_event(&mk_vk(0x22, 0, 0)),
+            Some(WatchKey::Scroll(ScrollAction::PageDown))
+        );
+        assert_eq!(
+            windows_watch_key_event(&mk_vk(0x24, 0, 0)),
+            Some(WatchKey::Scroll(ScrollAction::Top))
+        );
+        assert_eq!(
+            windows_watch_key_event(&mk_vk(0x23, 0, 0)),
+            Some(WatchKey::Scroll(ScrollAction::Bottom))
+        );
+        assert_eq!(
+            windows_watch_key_event(&mk_vk(0, b'j' as u16, 0)),
+            Some(WatchKey::Scroll(ScrollAction::Down))
+        );
+        assert_eq!(windows_watch_key_event(&mk_vk(0x26, 0, 0x0008)), None);
+    }
+
+    #[test]
+    fn format_watch_footer_with_scroll_and_npu_history() {
+        assert_eq!(
+            format_watch_footer_with_scroll(
+                Duration::from_secs(2),
+                "telemetry",
+                false,
+                Some((1, 10, 40)),
+            ),
+            "watch 2s · telemetry · lines 1-10/40 · ↑/↓/j/k scroll [p]ause [r]efresh [m]ode [q]uit"
+        );
+        assert_eq!(
+            format_watch_footer_with_scroll(
+                Duration::from_secs(2),
+                "detailed",
+                true,
+                Some((11, 20, 40)),
+            ),
+            "watch 2s · detailed · PAUSED · lines 11-20/40 · ↑/↓/j/k scroll [p]resume [r]efresh [m]ode [q]uit"
+        );
+
+        let mut info1 = crate::json::tests::sample_system_info();
+        info1.npu_usage = vec!["0%".into()];
+        let mut info2 = info1.clone();
+        info2.npu_usage = vec!["100%".into()];
+        let mut hist = WatchHistory::default();
+        hist.record_snapshot(&info1);
+        assert_eq!(hist.render_fixed("npu-usage:0"), None);
+        hist.record_snapshot(&info2);
+        assert_eq!(hist.render_fixed("npu-usage:0").as_deref(), Some("▁█"));
+    }
+
+    #[test]
+    fn interactive_watch_loop_dispatches_scroll_and_resize() {
+        let stop = AtomicBool::new(false);
+        let mut events = Vec::new();
+        let mut step = 0usize;
+        run_watch_loop_interactive_inner(
+            Duration::from_secs(60),
+            None,
+            &stop,
+            &mut |ev| {
+                events.push(ev);
+                Ok(())
+            },
+            &mut |_| {
+                step += 1;
+                match step {
+                    1 => WaitAction::Key(WatchKey::Scroll(ScrollAction::Down)),
+                    2 => WaitAction::Resize,
+                    _ => WaitAction::Key(WatchKey::Quit),
+                }
+            },
+        )
+        .unwrap();
+        assert_eq!(
+            events,
+            vec![
+                WatchEvent::Tick,
+                WatchEvent::Scroll(ScrollAction::Down),
+                WatchEvent::Resize,
+            ]
+        );
     }
 }

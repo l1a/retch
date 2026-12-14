@@ -170,7 +170,7 @@ pub fn build_config_report_with_logo(
         logo_position: merged.logo_position.unwrap_or_default(),
         ascii_only: merged.ascii_only.unwrap_or(false),
         chafa: merged.chafa.unwrap_or(false),
-        show_bars: merged.show_bars.unwrap_or(false),
+        show_bars: crate::display::effective_show_bars(merged, cli),
         sections: merged.sections.unwrap_or(false),
         offline: merged.offline.unwrap_or(false),
         private: merged.private.unwrap_or(false),
@@ -549,5 +549,53 @@ mod tests {
         }
 
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn watch_effective_show_bars_defaults_on_and_respects_overrides() {
+        let logo = || LogoResolution {
+            enabled: false,
+            source: "disabled".to_string(),
+            candidates: vec![],
+            search_dirs: vec![],
+        };
+        let loaded_with = |show_bars: Option<bool>| LoadedConfig {
+            config: Config {
+                show_bars,
+                ..Default::default()
+            },
+            source_path: None,
+            source_exists: false,
+            include_chain: vec![],
+            warnings: vec![],
+        };
+
+        for (args, cfg_bars, expected) in [
+            (vec!["retch", "--watch", "--print-config"], None, true),
+            (
+                vec!["retch", "--watch", "--print-config"],
+                Some(false),
+                false,
+            ),
+            (
+                vec!["retch", "--watch", "--no-bars", "--print-config"],
+                None,
+                false,
+            ),
+            (
+                vec!["retch", "--watch", "--bars", "--print-config"],
+                Some(false),
+                true,
+            ),
+        ] {
+            let cli = Cli::try_parse_from(&args).unwrap();
+            let loaded = loaded_with(cfg_bars);
+            let merged = loaded.config.merge_with_cli(&cli);
+            let report = build_config_report_with_logo(&loaded, &merged, &cli, logo());
+            assert_eq!(
+                report.effective.show_bars, expected,
+                "unexpected effective.show_bars for args={args:?} cfg={cfg_bars:?}"
+            );
+        }
     }
 }

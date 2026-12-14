@@ -1913,22 +1913,41 @@ fn test_cli_npu_field_and_list_fields() {
             .any(|line| line.split_whitespace().next() == Some("npu")),
         "expected npu in --list-fields output:\n{list_out}"
     );
+    assert!(
+        list_out
+            .lines()
+            .any(|line| line.split_whitespace().next() == Some("npu-usage")),
+        "expected npu-usage in --list-fields output:\n{list_out}"
+    );
 
-    let (text_out, text_err, text_ok) = run_retch(&["--fields", "os,npu", "--no-logo"]);
-    assert!(text_ok, "--fields os,npu failed: {text_err}");
+    let (text_out, text_err, text_ok) =
+        run_retch(&["--fields", "os,npu,npu-usage", "--bars", "--no-logo"]);
+    assert!(text_ok, "--fields os,npu,npu-usage failed: {text_err}");
     assert!(text_err.is_empty(), "unexpected stderr: {text_err:?}");
     assert!(
         text_out.contains("OS:"),
-        "expected OS line in --fields os,npu output:\n{text_out}"
+        "expected OS line in --fields os,npu,npu-usage output:\n{text_out}"
     );
 
-    let (json_out, json_err, json_ok) = run_retch(&["--fields", "os,npu", "--json"]);
-    assert!(json_ok, "--fields os,npu --json failed: {json_err}");
+    let schema: serde_json::Value =
+        serde_json::from_str(include_str!("../docs/json-schema.json")).expect("valid schema");
+    let (json_out, json_err, json_ok) = run_retch(&["--fields", "os,npu,npu-usage", "--json"]);
+    assert!(
+        json_ok,
+        "--fields os,npu,npu-usage --json failed: {json_err}"
+    );
     assert!(json_err.is_empty(), "unexpected stderr: {json_err:?}");
     let parsed: serde_json::Value = serde_json::from_str(&json_out).expect("valid JSON");
+    validate_json_against_schema(&schema, &schema, &parsed, "$");
     assert!(parsed.get("os").is_some(), "missing os key in {json_out}");
     if let Some(npu) = parsed.get("npu") {
         assert!(npu.is_array(), "npu JSON value must be an array: {npu}");
+    }
+    if let Some(npu_usage) = parsed.get("npu-usage") {
+        assert!(
+            npu_usage.is_array(),
+            "npu-usage JSON value must be an array: {npu_usage}"
+        );
     }
 }
 
@@ -2417,4 +2436,70 @@ fn test_cli_json_and_jsonl_match_schema() {
     let parsed_fields: serde_json::Value =
         serde_json::from_str(&fields_json).expect("valid --fields --json output");
     validate_json_against_schema(&schema, &schema, &parsed_fields, "$");
+}
+
+#[test]
+fn test_cli_watch_bars_default_and_overrides() {
+    let empty_cfg = TempPhase2Config::write("retch_cli_watch_bars_empty", "");
+    let off_cfg = TempPhase2Config::write("retch_cli_watch_bars_off", "show_bars = false\n");
+
+    let cases: &[(&[&str], bool)] = &[
+        (
+            &["--config", empty_cfg.as_str(), "--print-config", "--json"],
+            false,
+        ),
+        (
+            &[
+                "--config",
+                empty_cfg.as_str(),
+                "--watch",
+                "--print-config",
+                "--json",
+            ],
+            true,
+        ),
+        (
+            &[
+                "--config",
+                empty_cfg.as_str(),
+                "--watch",
+                "--no-bars",
+                "--print-config",
+                "--json",
+            ],
+            false,
+        ),
+        (
+            &[
+                "--config",
+                off_cfg.as_str(),
+                "--watch",
+                "--print-config",
+                "--json",
+            ],
+            false,
+        ),
+        (
+            &[
+                "--config",
+                off_cfg.as_str(),
+                "--watch",
+                "--bars",
+                "--print-config",
+                "--json",
+            ],
+            true,
+        ),
+    ];
+
+    for &(args, expected) in cases {
+        let (stdout, stderr, ok) = run_retch(args);
+        assert!(ok, "args {args:?} failed: {stderr}");
+        let parsed: serde_json::Value =
+            serde_json::from_str(&stdout).expect("valid --print-config --json output");
+        assert_eq!(
+            parsed["effective"]["show_bars"], expected,
+            "unexpected effective.show_bars for args={args:?}"
+        );
+    }
 }

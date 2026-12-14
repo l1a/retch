@@ -78,6 +78,7 @@ MAPPING = {
     "gpu": ["gpu"],
     "gpu-usage": "no fastfetch module reports live GPU utilization and VRAM usage",
     "npu": "no fastfetch module detects Neural Processing Units (NPUs)",
+    "npu-usage": "no fastfetch module reports live NPU utilization",
     "display": ["display"],
     "vulkan": ["vulkan"],
     "opengl": ["opengl"],

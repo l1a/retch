@@ -23,6 +23,7 @@
     "gpu": { "$ref": "#/$defs/stringList" },
     "gpu-usage": { "$ref": "#/$defs/stringList" },
     "npu": { "$ref": "#/$defs/stringList" },
+    "npu-usage": { "$ref": "#/$defs/stringList" },
     "vulkan": { "$ref": "#/$defs/nonEmptyString" },
     "opengl": { "$ref": "#/$defs/nonEmptyString" },
     "opencl": { "$ref": "#/$defs/nonEmptyString" },

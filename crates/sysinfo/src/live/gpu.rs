@@ -535,16 +535,34 @@ fn read_linux_sysfs_gpu(
     }
 }
 
+#[cfg(any(target_os = "macos", test))]
+pub(crate) fn infer_gpu_vendor_from_name(name: &str) -> Option<&'static str> {
+    let lower = name.to_ascii_lowercase();
+    if lower.contains("apple") {
+        Some("Apple")
+    } else if lower.contains("amd") || lower.contains("radeon") {
+        Some("AMD")
+    } else if lower.contains("nvidia") || lower.contains("geforce") || lower.contains("quadro") {
+        Some("NVIDIA")
+    } else if lower.contains("intel") {
+        Some("Intel")
+    } else {
+        None
+    }
+}
+
 #[cfg(target_os = "macos")]
 fn sample_macos() -> Vec<GpuLiveSnapshot> {
     crate::macos_ffi::detect_gpu_usage()
         .into_iter()
         .map(|entry| {
             let mem_util_pct = compute_vram_util_pct(entry.vram_used_bytes, entry.vram_total_bytes);
+            let name = entry.name.unwrap_or_else(|| "GPU".to_string());
+            let vendor = infer_gpu_vendor_from_name(&name).map(str::to_string);
             GpuLiveSnapshot {
-                name: entry.name.unwrap_or_else(|| "GPU".to_string()),
+                name,
                 card_id: None,
-                vendor: None,
+                vendor,
                 suspended: false,
                 util_pct: entry.util_pct.filter(|&u| u <= 100),
                 mem_util_pct,
@@ -608,5 +626,23 @@ mod tests {
         assert_eq!(compute_vram_util_pct(Some(1500), Some(1000)), Some(100));
         assert_eq!(compute_vram_util_pct(Some(512), Some(0)), None);
         assert_eq!(compute_vram_util_pct(None, Some(1000)), None);
+    }
+
+    #[test]
+    fn infer_gpu_vendor_from_name_maps_known_vendors() {
+        assert_eq!(infer_gpu_vendor_from_name("Apple M3 Pro"), Some("Apple"));
+        assert_eq!(
+            infer_gpu_vendor_from_name("AMD Radeon Pro 5500M"),
+            Some("AMD")
+        );
+        assert_eq!(
+            infer_gpu_vendor_from_name("Intel Iris Plus Graphics"),
+            Some("Intel")
+        );
+        assert_eq!(
+            infer_gpu_vendor_from_name("NVIDIA GeForce RTX 4080"),
+            Some("NVIDIA")
+        );
+        assert_eq!(infer_gpu_vendor_from_name("GPU"), None);
     }
 }

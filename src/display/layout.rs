@@ -164,6 +164,26 @@ pub fn visible_len(s: &str) -> usize {
     visible.width()
 }
 
+/// Truncate a plain (escape-free) string to at most `max_width` terminal columns.
+pub(super) fn truncate_visible(s: &str, max_width: usize) -> String {
+    use unicode_width::UnicodeWidthChar;
+
+    if max_width == 0 {
+        return String::new();
+    }
+    let mut out = String::with_capacity(s.len().min(max_width.saturating_mul(4)));
+    let mut used = 0usize;
+    for ch in s.chars() {
+        let w = ch.width().unwrap_or(0);
+        if used + w > max_width {
+            break;
+        }
+        out.push(ch);
+        used += w;
+    }
+    out
+}
+
 /// Wrap a formatted info line (key: value) at logical boundaries to fit within `max_width`.
 ///
 /// Continuation lines are indented to align with the start of the value portion.

@@ -12,7 +12,7 @@ use retch_cli::config::Config;
 use retch_cli::display;
 use retch_cli::fetch::{CollectOptions, CollectState, SystemInfo};
 use retch_cli::fields::{self, Mode};
-use retch_cli::watch::{format_watch_footer, run_watch_interactive, WatchEvent, WatchHistory};
+use retch_cli::watch::{run_watch_interactive, WatchEvent, WatchHistory};
 use std::io::Write;
 
 fn main() -> anyhow::Result<()> {
@@ -304,6 +304,8 @@ fn main() -> anyhow::Result<()> {
         let mut collect_state = CollectState::new();
         let mut history = WatchHistory::default();
         let mut paused = false;
+        let mut scroll_offset: usize = 0;
+        let mut last_page_size: usize = 10;
 
         run_watch_interactive(interval, use_alt_screen, interactive_controls, |event| {
             let refresh_cached = |cached: &mut Option<SystemInfo>,
@@ -385,6 +387,7 @@ fn main() -> anyhow::Result<()> {
                     active_mode = view.active_mode();
                     active_selection = view.current_selection(&cli, &config);
                     dynamic_fields = fields::dynamic_fields_subset(&active_selection.fields);
+                    scroll_offset = 0;
                     // Discard cross-pause baselines so cycling modes while paused does not
                     // average CPU, top, or I/O counters across the frozen interval.
                     if paused {
@@ -399,6 +402,39 @@ fn main() -> anyhow::Result<()> {
                         &active_selection,
                         &dynamic_fields,
                     )?;
+                }
+                WatchEvent::Scroll(action) => {
+                    use retch_cli::watch::ScrollAction;
+                    scroll_offset = match action {
+                        ScrollAction::Up => scroll_offset.saturating_sub(1),
+                        ScrollAction::Down => scroll_offset.saturating_add(1),
+                        ScrollAction::PageUp => scroll_offset.saturating_sub(last_page_size),
+                        ScrollAction::PageDown => scroll_offset.saturating_add(last_page_size),
+                        ScrollAction::Top => 0,
+                        ScrollAction::Bottom => usize::MAX,
+                    };
+                    if cached_info.is_none() {
+                        refresh_cached(
+                            &mut cached_info,
+                            &mut collect_state,
+                            &mut history,
+                            active_mode,
+                            &active_selection,
+                            &dynamic_fields,
+                        )?;
+                    }
+                }
+                WatchEvent::Resize => {
+                    if cached_info.is_none() {
+                        refresh_cached(
+                            &mut cached_info,
+                            &mut collect_state,
+                            &mut history,
+                            active_mode,
+                            &active_selection,
+                            &dynamic_fields,
+                        )?;
+                    }
                 }
                 WatchEvent::Redraw => {
                     if !paused || cached_info.is_none() {
@@ -418,14 +454,25 @@ fn main() -> anyhow::Result<()> {
             let base = cached_info
                 .as_ref()
                 .expect("cached_info initialized on every watch event");
-            let footer_str =
-                interactive_controls.then(|| format_watch_footer(interval, view.label(), paused));
+            let viewport_height = if interactive_controls {
+                terminal_size::terminal_size().map(|(_, terminal_size::Height(h))| h as usize)
+            } else {
+                None
+            };
+            let scroll_footer = interactive_controls.then_some(display::WatchFooterSpec {
+                interval,
+                mode_label: view.label(),
+                paused,
+            });
             let render_opts = display::RenderOptions {
                 mode_override: Some(active_mode),
                 selection_override: Some(&active_selection),
                 sparklines: (output_format == OutputFormat::Text).then_some(&history),
-                footer: footer_str.as_deref(),
+                footer: None,
                 footer_paused: paused,
+                viewport_height,
+                scroll_offset,
+                scroll_footer,
             };
             let frame = render_output_frame(
                 base,
@@ -438,13 +485,17 @@ fn main() -> anyhow::Result<()> {
                 true,
                 &render_opts,
             )?;
-            Ok(Some(frame))
+            scroll_offset = frame.scroll_offset;
+            if frame.visible_lines > 0 {
+                last_page_size = frame.visible_lines.saturating_sub(1).max(1);
+            }
+            Ok(Some((frame.bytes, frame.is_graphical, frame.is_kitty)))
         })?;
         return Ok(());
     }
 
     let info = collect_system_info(&cli, &config, mode, selection.fields.clone())?;
-    let (bytes, _, _) = render_output_frame(
+    let frame = render_output_frame(
         &info,
         &cli,
         &config,
@@ -456,7 +507,7 @@ fn main() -> anyhow::Result<()> {
         &display::RenderOptions::default(),
     )?;
     let mut stdout = std::io::stdout().lock();
-    stdout.write_all(&bytes)?;
+    stdout.write_all(&frame.bytes)?;
     stdout.flush()?;
     Ok(())
 }
@@ -521,16 +572,16 @@ fn collect_system_info_with_state(
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum WatchBaseKind {
-    Telemetry,
+    PresetsOnly,
     Custom,
-    ModesOnly,
+    InitialMode,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum WatchActive {
-    Telemetry,
-    Custom,
-    Mode(Mode),
+    Preset(fields::WatchPreset),
+    InitialCustom,
+    InitialMode(Mode),
 }
 
 #[derive(Debug, Clone)]
@@ -554,11 +605,17 @@ impl WatchViewState {
         let has_cfg_mode = config.mode.is_some();
 
         let (base, active) = if has_cli_fields || (!has_cli_mode && has_cfg_fields) {
-            (WatchBaseKind::Custom, WatchActive::Custom)
+            (WatchBaseKind::Custom, WatchActive::InitialCustom)
         } else if !has_cli_mode && !has_cfg_mode && cli.watch.is_some() {
-            (WatchBaseKind::Telemetry, WatchActive::Telemetry)
+            (
+                WatchBaseKind::PresetsOnly,
+                WatchActive::Preset(fields::WatchPreset::Telemetry),
+            )
         } else {
-            (WatchBaseKind::ModesOnly, WatchActive::Mode(initial_mode))
+            (
+                WatchBaseKind::InitialMode,
+                WatchActive::InitialMode(initial_mode),
+            )
         };
         Self {
             base,
@@ -570,37 +627,44 @@ impl WatchViewState {
 
     fn cycle(&mut self) {
         self.active = match self.active {
-            WatchActive::Telemetry | WatchActive::Custom => WatchActive::Mode(Mode::Short),
-            WatchActive::Mode(Mode::Short) => WatchActive::Mode(Mode::Standard),
-            WatchActive::Mode(Mode::Standard) => WatchActive::Mode(Mode::Long),
-            WatchActive::Mode(Mode::Long) => WatchActive::Mode(Mode::Full),
-            WatchActive::Mode(Mode::Full) => match self.base {
-                WatchBaseKind::Telemetry => WatchActive::Telemetry,
-                WatchBaseKind::Custom => WatchActive::Custom,
-                WatchBaseKind::ModesOnly => WatchActive::Mode(Mode::Short),
+            WatchActive::InitialCustom | WatchActive::InitialMode(_) => {
+                WatchActive::Preset(fields::WatchPreset::Telemetry)
+            }
+            WatchActive::Preset(fields::WatchPreset::Telemetry) => {
+                WatchActive::Preset(fields::WatchPreset::Detailed)
+            }
+            WatchActive::Preset(fields::WatchPreset::Detailed) => {
+                WatchActive::Preset(fields::WatchPreset::Compact)
+            }
+            WatchActive::Preset(fields::WatchPreset::Compact) => match self.base {
+                WatchBaseKind::PresetsOnly => WatchActive::Preset(fields::WatchPreset::Telemetry),
+                WatchBaseKind::Custom => WatchActive::InitialCustom,
+                WatchBaseKind::InitialMode => WatchActive::InitialMode(self.initial_mode),
             },
         };
     }
 
     fn active_mode(&self) -> Mode {
         match self.active {
-            WatchActive::Telemetry | WatchActive::Custom => self.initial_mode,
-            WatchActive::Mode(m) => m,
+            WatchActive::Preset(p) => p.detail_mode(),
+            WatchActive::InitialCustom => self.initial_mode,
+            WatchActive::InitialMode(m) => m,
         }
     }
 
     fn current_selection(&self, cli: &Cli, config: &Config) -> fields::FieldSelection {
         match self.active {
-            WatchActive::Telemetry | WatchActive::Custom => self.initial_selection.clone(),
-            WatchActive::Mode(m) => fields::field_selection_for_mode(m, cli, config),
+            WatchActive::Preset(p) => fields::watch_preset_selection(p, cli, config),
+            WatchActive::InitialCustom => self.initial_selection.clone(),
+            WatchActive::InitialMode(m) => fields::field_selection_for_mode(m, cli, config),
         }
     }
 
     fn label(&self) -> &'static str {
         match self.active {
-            WatchActive::Telemetry => "telemetry",
-            WatchActive::Custom => "custom",
-            WatchActive::Mode(m) => m.as_str(),
+            WatchActive::Preset(p) => p.label(),
+            WatchActive::InitialCustom => "custom",
+            WatchActive::InitialMode(m) => m.as_str(),
         }
     }
 }
@@ -616,7 +680,7 @@ fn render_output_frame(
     sections: bool,
     is_watch: bool,
     render_opts: &display::RenderOptions<'_>,
-) -> anyhow::Result<(Vec<u8>, bool, bool)> {
+) -> anyhow::Result<display::RenderedFrame> {
     let mut rendered = info.clone();
     if config.private.unwrap_or(false) {
         retch_cli::redact::redact_info(&mut rendered);
@@ -624,33 +688,60 @@ fn render_output_frame(
 
     match output_format {
         OutputFormat::Text => {
-            let frame = display::render_frame_with_options(&rendered, cli, config, render_opts)?;
-            Ok((frame.bytes, frame.is_graphical, frame.is_kitty))
+            display::render_frame_with_options(&rendered, cli, config, render_opts)
         }
         OutputFormat::Json if !is_watch => {
             let mut bytes = retch_cli::json::format_json(&rendered, selection, mode)?.into_bytes();
             bytes.push(b'\n');
-            Ok((bytes, false, false))
+            Ok(display::RenderedFrame {
+                bytes,
+                is_graphical: false,
+                is_kitty: false,
+                total_lines: 0,
+                visible_lines: 0,
+                scroll_offset: 0,
+            })
         }
         OutputFormat::Json | OutputFormat::Jsonl => {
             let mut bytes =
                 retch_cli::json::format_json_compact(&rendered, selection, mode)?.into_bytes();
             bytes.push(b'\n');
-            Ok((bytes, false, false))
+            Ok(display::RenderedFrame {
+                bytes,
+                is_graphical: false,
+                is_kitty: false,
+                total_lines: 0,
+                visible_lines: 0,
+                scroll_offset: 0,
+            })
         }
         OutputFormat::Markdown => {
             let mut bytes =
                 retch_cli::markdown::format_markdown(&rendered, selection, mode, sections)
                     .into_bytes();
             bytes.push(b'\n');
-            Ok((bytes, false, false))
+            Ok(display::RenderedFrame {
+                bytes,
+                is_graphical: false,
+                is_kitty: false,
+                total_lines: 0,
+                visible_lines: 0,
+                scroll_offset: 0,
+            })
         }
         OutputFormat::Raw => {
             let mut bytes = retch_cli::raw::format_raw(&rendered, selection, mode).into_bytes();
             if !bytes.is_empty() {
                 bytes.push(b'\n');
             }
-            Ok((bytes, false, false))
+            Ok(display::RenderedFrame {
+                bytes,
+                is_graphical: false,
+                is_kitty: false,
+                total_lines: 0,
+                visible_lines: 0,
+                scroll_offset: 0,
+            })
         }
     }
 }
@@ -716,7 +807,7 @@ fn default_config_content() -> String {
 # Logo placement relative to system information: "right" (default), "left", or "top" (CLI: --logo-position)
 # logo_position = "right"
 
-# Show inline percentage progress bars on memory, swap, disk, battery, cpu-usage, and gpu-usage, plus rolling sparklines in --watch (CLI: --bars / --no-bars)
+# Show inline percentage progress bars on memory, swap, disk, battery, cpu-usage, gpu-usage, and npu-usage, plus rolling sparklines in --watch (defaults to on in --watch, off otherwise; CLI: --bars / --no-bars)
 # show_bars = false
 
 # Default output mode: "short", "standard" (default), "long", or "full"
@@ -809,26 +900,38 @@ mod tests {
 
     #[test]
     fn watch_view_state_cycles_telemetry_custom_and_explicit_modes() {
-        // Bare --watch cycles telemetry -> short -> standard -> long -> full -> telemetry.
+        // Bare --watch cycles telemetry -> detailed -> compact -> telemetry.
         let cli_bare = Cli::try_parse_from(["retch", "--watch"]).unwrap();
         let cfg = Config::default();
         let mode = fields::resolve_mode(&cli_bare, &cfg);
         let sel = fields::resolve_field_selection(&cli_bare, &cfg);
         let mut view = WatchViewState::from_startup(&cli_bare, &cfg, mode, sel);
         assert_eq!(view.label(), "telemetry");
+        assert_eq!(view.active_mode(), Mode::Standard);
         assert_eq!(
             view.current_selection(&cli_bare, &cfg).fields,
             fields::watch_default_fields()
         );
         view.cycle();
-        assert_eq!(view.label(), "short");
+        assert_eq!(view.label(), "detailed");
+        assert_eq!(view.active_mode(), Mode::Full);
+        assert_eq!(
+            view.current_selection(&cli_bare, &cfg).fields,
+            fields::WATCH_DETAILED_FIELDS
+                .iter()
+                .map(|s| (*s).to_string())
+                .collect::<Vec<_>>()
+        );
+        view.cycle();
+        assert_eq!(view.label(), "compact");
         assert_eq!(view.active_mode(), Mode::Short);
-        view.cycle();
-        assert_eq!(view.label(), "standard");
-        view.cycle();
-        assert_eq!(view.label(), "long");
-        view.cycle();
-        assert_eq!(view.label(), "full");
+        assert_eq!(
+            view.current_selection(&cli_bare, &cfg).fields,
+            fields::WATCH_COMPACT_FIELDS
+                .iter()
+                .map(|s| (*s).to_string())
+                .collect::<Vec<_>>()
+        );
         view.cycle();
         assert_eq!(view.label(), "telemetry");
         assert_eq!(
@@ -836,7 +939,7 @@ mod tests {
             fields::watch_default_fields()
         );
 
-        // Custom --fields respects --exclude-fields during mode cycling.
+        // Custom --fields respects --exclude-fields during preset cycling.
         let cli_custom = Cli::try_parse_from([
             "retch",
             "--watch",
@@ -851,33 +954,35 @@ mod tests {
         let mut custom_view = WatchViewState::from_startup(&cli_custom, &cfg, mode_c, sel_c);
         assert_eq!(custom_view.label(), "custom");
         custom_view.cycle();
-        assert_eq!(custom_view.label(), "short");
+        assert_eq!(custom_view.label(), "telemetry");
         assert!(!custom_view
             .current_selection(&cli_custom, &cfg)
             .fields
             .iter()
             .any(|f| f == "gpu"));
-        for _ in 0..4 {
-            custom_view.cycle();
-        }
+        custom_view.cycle();
+        assert_eq!(custom_view.label(), "detailed");
+        custom_view.cycle();
+        assert_eq!(custom_view.label(), "compact");
+        custom_view.cycle();
         assert_eq!(custom_view.label(), "custom");
         assert_eq!(
             custom_view.current_selection(&cli_custom, &cfg).fields,
             vec!["os".to_string(), "cpu".to_string()]
         );
 
-        // Explicit --long cycles long -> full -> short -> standard -> long.
+        // Explicit --long cycles long -> telemetry -> detailed -> compact -> long.
         let cli_long = Cli::try_parse_from(["retch", "--watch", "--long"]).unwrap();
         let mode_l = fields::resolve_mode(&cli_long, &cfg);
         let sel_l = fields::resolve_field_selection(&cli_long, &cfg);
         let mut mode_view = WatchViewState::from_startup(&cli_long, &cfg, mode_l, sel_l);
         assert_eq!(mode_view.label(), "long");
         mode_view.cycle();
-        assert_eq!(mode_view.label(), "full");
+        assert_eq!(mode_view.label(), "telemetry");
         mode_view.cycle();
-        assert_eq!(mode_view.label(), "short");
+        assert_eq!(mode_view.label(), "detailed");
         mode_view.cycle();
-        assert_eq!(mode_view.label(), "standard");
+        assert_eq!(mode_view.label(), "compact");
         mode_view.cycle();
         assert_eq!(mode_view.label(), "long");
     }

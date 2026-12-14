@@ -59,11 +59,11 @@ pub struct Cli {
     #[arg(long, conflicts_with = "chafa_logo")]
     pub no_chafa_logo: bool,
 
-    /// Show inline percentage progress bars on resource/battery lines (and history sparklines in --watch)
+    /// Show inline percentage progress bars on resource/battery lines (enabled by default in --watch, with history sparklines)
     #[arg(long, conflicts_with = "no_bars")]
     pub bars: bool,
 
-    /// Disable inline progress bars and watch sparklines (overrides show_bars = true in config)
+    /// Disable inline progress bars and watch sparklines (overrides --watch default and show_bars = true in config)
     #[arg(long, conflicts_with = "bars")]
     pub no_bars: bool,
 
@@ -175,7 +175,7 @@ pub struct Cli {
     #[arg(long, conflicts_with = "private", alias = "no-redact")]
     pub no_private: bool,
 
-    /// Continuously refresh output every SECS seconds (default: 2, minimum: 0.5; keys: p pause, r refresh, m mode, q/Ctrl+C quit)
+    /// Continuously refresh output every SECS seconds (default: 2, minimum: 0.5; keys: arrows/j/k/PgUp/PgDn/Home/End scroll, p pause, r refresh, m preset, q/Ctrl+C quit)
     #[arg(short = 'w', long, value_name = "SECS", num_args = 0..=1, default_missing_value = "2", allow_negative_numbers = true)]
     pub watch: Option<f64>,
 

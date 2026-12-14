@@ -36,6 +36,7 @@ pub(crate) mod memory;
 pub(crate) mod motherboard;
 pub mod network;
 pub(crate) mod npu;
+pub(crate) mod npu_usage;
 pub(crate) mod packages;
 pub(crate) mod power;
 pub(crate) mod proc_tree;
@@ -73,9 +74,9 @@ pub use gpu_api::{detect_gpu_apis, GpuApis};
 pub use live::{
     send_process_signal, BatteryLiveSnapshot, CoreKind, CoreSnapshot, CpuSnapshot, CpuTopology,
     CpuUsage, DiskIoSnapshot, FanReading, FilesystemSnapshot, GpuLiveSnapshot, LiveCollector,
-    LiveMask, LiveOptions, LiveSnapshot, MemorySnapshot, NetIoSnapshot, PowerReading,
-    ProcessSignal, ProcessSnapshot, ProcessState, SensorCategory, SensorsSnapshot, SignalError,
-    StaticHardware, TempReading, ZramSnapshot,
+    LiveMask, LiveOptions, LiveSnapshot, MemorySnapshot, NetIoSnapshot, NpuLiveSnapshot,
+    PowerReading, ProcessSignal, ProcessSnapshot, ProcessState, SensorCategory, SensorsSnapshot,
+    SignalError, StaticHardware, TempReading, ZramSnapshot,
 };
 pub use media::{detect_media, detect_media_info, MediaInfo};
 pub use network::NetworkInterface;
