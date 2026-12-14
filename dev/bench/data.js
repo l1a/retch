@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797219341501,
+  "lastUpdate": 1797219341940,
   "repoUrl": "https://github.com/l1a/retch",
   "entries": {
     "Local - Linux x64 (real hardware)": [
@@ -42921,6 +42921,118 @@ window.BENCHMARK_DATA = {
           {
             "name": "systeminfo__collect",
             "value": 314419092.5,
+            "unit": "ns"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "634380+l1a@users.noreply.github.com",
+            "name": "Ken Tobias",
+            "username": "l1a"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "93a1a8f8cc207662eda8e9223543ff930ed4bf9c",
+          "message": "Prepare v1.0 CLI ergonomics, JSON schema, and API (#388)\n\nBump retch-cli to 0.35.0 and retch-sysinfo to 0.2.0 ahead of v1.0.0:\n\n- Audit retch-sysinfo 0.2.0 public API: mark public structs/enums #[non_exhaustive], prune pub modules to 7 public + 4 doc-hidden compatibility modules, move internal OS helpers to pub(crate) with target_os+test cfg guards, add root re-exports, CollectOptions::new() builders, SystemInfo/NetworkInterface Default, NetworkInterface::new(), and serde aliases/as_str() on WeatherUnit/TempUnit.\n- Improve CLI and config ergonomics: typed case-insensitive --weather-unit / weather_unit (default fahrenheit, c/f aliases), --completions powershell (alias power-shell), and symmetric negating flags (--show-logo, --no-ascii-logo, --no-chafa-logo, --no-bars, --no-sections, --online/--no-offline, --no-private/--no-redact) with conflict guards.\n- Freeze the --json / --format jsonl contract in docs/json-schema.json (Draft 2020-12 covering all 78 canonical fields) with unit and CLI schema-validation tests.\n- Update docs/retch.1.md, regenerated docs/retch.1, README.md, crates/sysinfo/README.md, and NOTES.md.\n\nAssisted-By: Gemini 4 Neon",
+          "timestamp": "2026-12-13T19:26:50-08:00",
+          "tree_id": "7b5b5f44861f140ea6c58246d8187f2d938bc665",
+          "url": "https://github.com/l1a/retch/commit/93a1a8f8cc207662eda8e9223543ff930ed4bf9c"
+        },
+        "date": 1797219341859,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "CLI execution - fastfetch (default)",
+            "value": 31779740,
+            "unit": "ns",
+            "extra": "v0.35.0"
+          },
+          {
+            "name": "CLI execution - fastfetch (full)",
+            "value": 2378036080.0000005,
+            "unit": "ns",
+            "extra": "v0.35.0"
+          },
+          {
+            "name": "CLI execution - fastfetch (long)",
+            "value": 1333064960,
+            "unit": "ns",
+            "extra": "v0.35.0"
+          },
+          {
+            "name": "CLI execution - fastfetch (short)",
+            "value": 13519310.000000002,
+            "unit": "ns",
+            "extra": "v0.35.0"
+          },
+          {
+            "name": "CLI execution - retch",
+            "value": 16891049.999999996,
+            "unit": "ns",
+            "extra": "v0.35.0"
+          },
+          {
+            "name": "CLI execution - retch --full",
+            "value": 279298189.99999994,
+            "unit": "ns",
+            "extra": "v0.35.0"
+          },
+          {
+            "name": "CLI execution - retch --long",
+            "value": 264164710.00000003,
+            "unit": "ns",
+            "extra": "v0.35.0"
+          },
+          {
+            "name": "CLI execution - retch --short",
+            "value": 14460410.000000002,
+            "unit": "ns",
+            "extra": "v0.35.0"
+          },
+          {
+            "name": "display__parse_monitor_name_from_edid",
+            "value": 235.60967664610462,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_refresh_rate_from_edid",
+            "value": 4.320737680740761,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_serial_number_from_edid",
+            "value": 190.18927880829304,
+            "unit": "ns"
+          },
+          {
+            "name": "fetch__format_cpu_cores",
+            "value": 1024.4650578039864,
+            "unit": "ns"
+          },
+          {
+            "name": "gpu__detect_gpus",
+            "value": 31934.893503264826,
+            "unit": "ns"
+          },
+          {
+            "name": "network__parse_iw_link_output",
+            "value": 614.8587643037317,
+            "unit": "ns"
+          },
+          {
+            "name": "network__parse_netsh_output",
+            "value": 644.0078810019395,
+            "unit": "ns"
+          },
+          {
+            "name": "systeminfo__collect",
+            "value": 254817730,
             "unit": "ns"
           }
         ]
