@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797237414481,
+  "lastUpdate": 1797237414836,
   "repoUrl": "https://github.com/l1a/retch",
   "entries": {
     "Local - Linux x64 (real hardware)": [
@@ -52687,6 +52687,118 @@ window.BENCHMARK_DATA = {
           {
             "name": "systeminfo__collect",
             "value": 613181980,
+            "unit": "ns"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "634380+l1a@users.noreply.github.com",
+            "name": "Ken Tobias",
+            "username": "l1a"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "abb574f96329ef96888c214c4c4a9e876ab85814",
+          "message": "Add retch-sysinfo live process engine (#390)\n\n* Add retch-sysinfo live process engine\n\nAdd cross-platform live process enumeration, LiveMask::PROCESSES, ProcessState/ProcessSnapshot (serde Serialize + Deserialize), and PID-reuse-safe send_process_signal using Linux pidfd, macOS libproc start timestamps, and Windows GetProcessTimes/TerminateProcess. Bump retch-sysinfo to 0.3.1 and retch-cli to 0.35.2.\n\nAssisted-By: Gemini 4 Neon\n\n* Document unsafe blocks in live process\n\nAdd missing SAFETY comments above libc::passwd zeroed() and both remaining Win32 GetLastError() calls in crates/sysinfo/src/live/process.rs.\n\nAssisted-By: Gemini 4 Neon\n\n* Add SAFETY comment for _SC_PAGESIZE\n\nGive libc::sysconf(_SC_PAGESIZE) its own SAFETY comment matching repository style.\n\nAssisted-By: Gemini 4 Neon",
+          "timestamp": "2026-12-14T00:26:21-08:00",
+          "tree_id": "87b9bde8d498475763abdfbb5df6846678d84955",
+          "url": "https://github.com/l1a/retch/commit/abb574f96329ef96888c214c4c4a9e876ab85814"
+        },
+        "date": 1797237414769,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "CLI execution - fastfetch (default)",
+            "value": 47614420.00000001,
+            "unit": "ns",
+            "extra": "v0.35.2"
+          },
+          {
+            "name": "CLI execution - fastfetch (full)",
+            "value": 2559186250,
+            "unit": "ns",
+            "extra": "v0.35.2"
+          },
+          {
+            "name": "CLI execution - fastfetch (long)",
+            "value": 1352063850,
+            "unit": "ns",
+            "extra": "v0.35.2"
+          },
+          {
+            "name": "CLI execution - fastfetch (short)",
+            "value": 25086140,
+            "unit": "ns",
+            "extra": "v0.35.2"
+          },
+          {
+            "name": "CLI execution - retch",
+            "value": 30110770,
+            "unit": "ns",
+            "extra": "v0.35.2"
+          },
+          {
+            "name": "CLI execution - retch --full",
+            "value": 802582820.0000001,
+            "unit": "ns",
+            "extra": "v0.35.2"
+          },
+          {
+            "name": "CLI execution - retch --long",
+            "value": 338837620,
+            "unit": "ns",
+            "extra": "v0.35.2"
+          },
+          {
+            "name": "CLI execution - retch --short",
+            "value": 26687110.000000004,
+            "unit": "ns",
+            "extra": "v0.35.2"
+          },
+          {
+            "name": "display__parse_monitor_name_from_edid",
+            "value": 252.72756007990242,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_refresh_rate_from_edid",
+            "value": 2.95097557919454,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_serial_number_from_edid",
+            "value": 169.12374412192838,
+            "unit": "ns"
+          },
+          {
+            "name": "fetch__format_cpu_cores",
+            "value": 1331.9060898700136,
+            "unit": "ns"
+          },
+          {
+            "name": "gpu__detect_gpus",
+            "value": 49733.53614670182,
+            "unit": "ns"
+          },
+          {
+            "name": "network__parse_iw_link_output",
+            "value": 640.4658243353001,
+            "unit": "ns"
+          },
+          {
+            "name": "network__parse_netsh_output",
+            "value": 676.2393884723613,
+            "unit": "ns"
+          },
+          {
+            "name": "systeminfo__collect",
+            "value": 700375905,
             "unit": "ns"
           }
         ]
