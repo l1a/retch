@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797236818072,
+  "lastUpdate": 1797237413406,
   "repoUrl": "https://github.com/l1a/retch",
   "entries": {
     "Local - Linux x64 (real hardware)": [
@@ -16565,6 +16565,138 @@ window.BENCHMARK_DATA = {
           {
             "name": "network__parse_proc_net_route",
             "value": 243.6253833644251,
+            "unit": "ns"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "634380+l1a@users.noreply.github.com",
+            "name": "Ken Tobias",
+            "username": "l1a"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "abb574f96329ef96888c214c4c4a9e876ab85814",
+          "message": "Add retch-sysinfo live process engine (#390)\n\n* Add retch-sysinfo live process engine\n\nAdd cross-platform live process enumeration, LiveMask::PROCESSES, ProcessState/ProcessSnapshot (serde Serialize + Deserialize), and PID-reuse-safe send_process_signal using Linux pidfd, macOS libproc start timestamps, and Windows GetProcessTimes/TerminateProcess. Bump retch-sysinfo to 0.3.1 and retch-cli to 0.35.2.\n\nAssisted-By: Gemini 4 Neon\n\n* Document unsafe blocks in live process\n\nAdd missing SAFETY comments above libc::passwd zeroed() and both remaining Win32 GetLastError() calls in crates/sysinfo/src/live/process.rs.\n\nAssisted-By: Gemini 4 Neon\n\n* Add SAFETY comment for _SC_PAGESIZE\n\nGive libc::sysconf(_SC_PAGESIZE) its own SAFETY comment matching repository style.\n\nAssisted-By: Gemini 4 Neon",
+          "timestamp": "2026-12-14T00:26:21-08:00",
+          "tree_id": "87b9bde8d498475763abdfbb5df6846678d84955",
+          "url": "https://github.com/l1a/retch/commit/abb574f96329ef96888c214c4c4a9e876ab85814"
+        },
+        "date": 1797237413307,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "CLI execution - fastfetch (default)",
+            "value": 1550791.5000000002,
+            "unit": "ns",
+            "extra": "v0.35.2"
+          },
+          {
+            "name": "CLI execution - fastfetch (full)",
+            "value": 500003761.2,
+            "unit": "ns",
+            "extra": "v0.35.2"
+          },
+          {
+            "name": "CLI execution - fastfetch (long)",
+            "value": 499986444.09999996,
+            "unit": "ns",
+            "extra": "v0.35.2"
+          },
+          {
+            "name": "CLI execution - fastfetch (short)",
+            "value": 988752.4,
+            "unit": "ns",
+            "extra": "v0.35.2"
+          },
+          {
+            "name": "CLI execution - retch",
+            "value": 1756080.0000000002,
+            "unit": "ns",
+            "extra": "v0.35.2"
+          },
+          {
+            "name": "CLI execution - retch --full",
+            "value": 499981301.99999994,
+            "unit": "ns",
+            "extra": "v0.35.2"
+          },
+          {
+            "name": "CLI execution - retch --long",
+            "value": 499979801.40000004,
+            "unit": "ns",
+            "extra": "v0.35.2"
+          },
+          {
+            "name": "CLI execution - retch --short",
+            "value": 1098920.8,
+            "unit": "ns",
+            "extra": "v0.35.2"
+          },
+          {
+            "name": "SystemInfo__collect",
+            "value": 500002236.425,
+            "unit": "ns"
+          },
+          {
+            "name": "audio__parse_asound_cards",
+            "value": 634.4355050442489,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_monitor_name_from_edid",
+            "value": 91.17420552241322,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_refresh_rate_from_edid",
+            "value": 5.439168958085349,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_serial_number_from_edid",
+            "value": 59.41106480964113,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_xrandr_displays",
+            "value": 5860.542575444168,
+            "unit": "ns"
+          },
+          {
+            "name": "fetch__detect_cpu_cache",
+            "value": 130194.28771694843,
+            "unit": "ns"
+          },
+          {
+            "name": "fetch__detect_cpu_freq_range",
+            "value": 3451.8434421220823,
+            "unit": "ns"
+          },
+          {
+            "name": "fetch__format_cpu_cores",
+            "value": 2457.7422419724776,
+            "unit": "ns"
+          },
+          {
+            "name": "gpu__detect_gpus",
+            "value": 16139.341307313618,
+            "unit": "ns"
+          },
+          {
+            "name": "network__parse_iw_link_output",
+            "value": 315.7512545119122,
+            "unit": "ns"
+          },
+          {
+            "name": "network__parse_proc_net_route",
+            "value": 182.29796265932544,
             "unit": "ns"
           }
         ]
