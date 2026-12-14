@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797219340660,
+  "lastUpdate": 1797219341090,
   "repoUrl": "https://github.com/l1a/retch",
   "entries": {
     "Local - Linux x64 (real hardware)": [
@@ -26059,6 +26059,138 @@ window.BENCHMARK_DATA = {
           {
             "name": "network__parse_proc_net_route",
             "value": 238.10702544804252,
+            "unit": "ns"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "634380+l1a@users.noreply.github.com",
+            "name": "Ken Tobias",
+            "username": "l1a"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "93a1a8f8cc207662eda8e9223543ff930ed4bf9c",
+          "message": "Prepare v1.0 CLI ergonomics, JSON schema, and API (#388)\n\nBump retch-cli to 0.35.0 and retch-sysinfo to 0.2.0 ahead of v1.0.0:\n\n- Audit retch-sysinfo 0.2.0 public API: mark public structs/enums #[non_exhaustive], prune pub modules to 7 public + 4 doc-hidden compatibility modules, move internal OS helpers to pub(crate) with target_os+test cfg guards, add root re-exports, CollectOptions::new() builders, SystemInfo/NetworkInterface Default, NetworkInterface::new(), and serde aliases/as_str() on WeatherUnit/TempUnit.\n- Improve CLI and config ergonomics: typed case-insensitive --weather-unit / weather_unit (default fahrenheit, c/f aliases), --completions powershell (alias power-shell), and symmetric negating flags (--show-logo, --no-ascii-logo, --no-chafa-logo, --no-bars, --no-sections, --online/--no-offline, --no-private/--no-redact) with conflict guards.\n- Freeze the --json / --format jsonl contract in docs/json-schema.json (Draft 2020-12 covering all 78 canonical fields) with unit and CLI schema-validation tests.\n- Update docs/retch.1.md, regenerated docs/retch.1, README.md, crates/sysinfo/README.md, and NOTES.md.\n\nAssisted-By: Gemini 4 Neon",
+          "timestamp": "2026-12-13T19:26:50-08:00",
+          "tree_id": "7b5b5f44861f140ea6c58246d8187f2d938bc665",
+          "url": "https://github.com/l1a/retch/commit/93a1a8f8cc207662eda8e9223543ff930ed4bf9c"
+        },
+        "date": 1797219341017,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "CLI execution - fastfetch (default)",
+            "value": 2389276.8000000003,
+            "unit": "ns",
+            "extra": "v0.35.0"
+          },
+          {
+            "name": "CLI execution - fastfetch (full)",
+            "value": 254191134.79999998,
+            "unit": "ns",
+            "extra": "v0.35.0"
+          },
+          {
+            "name": "CLI execution - fastfetch (long)",
+            "value": 253481630.30000004,
+            "unit": "ns",
+            "extra": "v0.35.0"
+          },
+          {
+            "name": "CLI execution - fastfetch (short)",
+            "value": 1463500.1,
+            "unit": "ns",
+            "extra": "v0.35.0"
+          },
+          {
+            "name": "CLI execution - retch",
+            "value": 3441764.1000000006,
+            "unit": "ns",
+            "extra": "v0.35.0"
+          },
+          {
+            "name": "CLI execution - retch --full",
+            "value": 231494064.50000003,
+            "unit": "ns",
+            "extra": "v0.35.0"
+          },
+          {
+            "name": "CLI execution - retch --long",
+            "value": 206453835.00000003,
+            "unit": "ns",
+            "extra": "v0.35.0"
+          },
+          {
+            "name": "CLI execution - retch --short",
+            "value": 2458560.2,
+            "unit": "ns",
+            "extra": "v0.35.0"
+          },
+          {
+            "name": "SystemInfo__collect",
+            "value": 228628113.9833333,
+            "unit": "ns"
+          },
+          {
+            "name": "audio__parse_asound_cards",
+            "value": 1004.200475105946,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_monitor_name_from_edid",
+            "value": 124.41175169028807,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_refresh_rate_from_edid",
+            "value": 2.9477671819139104,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_serial_number_from_edid",
+            "value": 69.31588051531193,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_xrandr_displays",
+            "value": 8910.327174644077,
+            "unit": "ns"
+          },
+          {
+            "name": "fetch__detect_cpu_cache",
+            "value": 369102.9373568287,
+            "unit": "ns"
+          },
+          {
+            "name": "fetch__detect_cpu_freq_range",
+            "value": 5716.573469138489,
+            "unit": "ns"
+          },
+          {
+            "name": "fetch__format_cpu_cores",
+            "value": 4045.58407043584,
+            "unit": "ns"
+          },
+          {
+            "name": "gpu__detect_gpus",
+            "value": 56415.157101532925,
+            "unit": "ns"
+          },
+          {
+            "name": "network__parse_iw_link_output",
+            "value": 391.05307859940945,
+            "unit": "ns"
+          },
+          {
+            "name": "network__parse_proc_net_route",
+            "value": 238.0550311535148,
             "unit": "ns"
           }
         ]
