@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797235151718,
+  "lastUpdate": 1797236818072,
   "repoUrl": "https://github.com/l1a/retch",
   "entries": {
     "Local - Linux x64 (real hardware)": [
@@ -4608,6 +4608,78 @@ window.BENCHMARK_DATA = {
             "unit": "ns",
             "value": 738985390.3,
             "extra": "v0.35.1; AC"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "634380+l1a@users.noreply.github.com",
+            "name": "Ken Tobias",
+            "username": "l1a"
+          },
+          "committer": {
+            "email": "634380+l1a@users.noreply.github.com",
+            "name": "Ken Tobias",
+            "username": "l1a"
+          },
+          "distinct": true,
+          "id": "abb574f96329ef96888c214c4c4a9e876ab85814",
+          "message": "Add retch-sysinfo live process engine (#390)\n\n* Add retch-sysinfo live process engine\n\nAdd cross-platform live process enumeration, LiveMask::PROCESSES, ProcessState/ProcessSnapshot (serde Serialize + Deserialize), and PID-reuse-safe send_process_signal using Linux pidfd, macOS libproc start timestamps, and Windows GetProcessTimes/TerminateProcess. Bump retch-sysinfo to 0.3.1 and retch-cli to 0.35.2.\n\nAssisted-By: Gemini 4 Neon\n\n* Document unsafe blocks in live process\n\nAdd missing SAFETY comments above libc::passwd zeroed() and both remaining Win32 GetLastError() calls in crates/sysinfo/src/live/process.rs.\n\nAssisted-By: Gemini 4 Neon\n\n* Add SAFETY comment for _SC_PAGESIZE\n\nGive libc::sysconf(_SC_PAGESIZE) its own SAFETY comment matching repository style.\n\nAssisted-By: Gemini 4 Neon",
+          "timestamp": "2026-12-14T00:26:21-08:00",
+          "tree_id": "87b9bde8d498475763abdfbb5df6846678d84955",
+          "url": "https://github.com/l1a/retch/commit/abb574f96329ef96888c214c4c4a9e876ab85814"
+        },
+        "date": 1797236818072,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "CLI execution - retch",
+            "unit": "ns",
+            "value": 2346155.3,
+            "extra": "v0.35.2; AC"
+          },
+          {
+            "name": "CLI execution - fastfetch (default)",
+            "unit": "ns",
+            "value": 7203976.100000001,
+            "extra": "v0.35.2; AC"
+          },
+          {
+            "name": "CLI execution - retch --short",
+            "unit": "ns",
+            "value": 1235921.3000000003,
+            "extra": "v0.35.2; AC"
+          },
+          {
+            "name": "CLI execution - fastfetch (short)",
+            "unit": "ns",
+            "value": 1274727.0000000002,
+            "extra": "v0.35.2; AC"
+          },
+          {
+            "name": "CLI execution - retch --long",
+            "unit": "ns",
+            "value": 213121522.5,
+            "extra": "v0.35.2; AC"
+          },
+          {
+            "name": "CLI execution - fastfetch (long)",
+            "unit": "ns",
+            "value": 624452743.7,
+            "extra": "v0.35.2; AC"
+          },
+          {
+            "name": "CLI execution - retch --full",
+            "unit": "ns",
+            "value": 357512818.70000005,
+            "extra": "v0.35.2; AC"
+          },
+          {
+            "name": "CLI execution - fastfetch (full)",
+            "unit": "ns",
+            "value": 739790834.2000002,
+            "extra": "v0.35.2; AC"
           }
         ]
       }
