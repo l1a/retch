@@ -157,6 +157,10 @@ const FIELDS: &[FieldDef] = &[
         key: "npu",
         min_mode: Mode::Standard,
     },
+    FieldDef {
+        key: "npu-usage",
+        min_mode: Mode::Long,
+    },
     // Graphics/compute API versions. Full-mode: each opens a driver stack and, for
     // OpenGL, creates a context — measured at ~100 ms combined on this hardware, which
     // is too much to put in --long while NOTES.md §3 treats slower-than-fastfetch as
@@ -425,19 +429,85 @@ pub fn fields_for(mode: Mode) -> Vec<String> {
         .collect()
 }
 
+/// Live-only presets cycled by pressing `m` during `--watch`.
+///
+/// Each preset limits output strictly to factual machine context (`host`, `os`, `cpu`, `gpu`,
+/// `npu`) plus dynamically changing telemetry — static one-shot fields (such as display
+/// resolution, firmware, peripherals, themes, and package counts) belong in one-shot modes.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum WatchPreset {
+    /// Compact 14-field live snapshot sized to fit small terminals without scrolling.
+    Compact,
+    /// Default 23-field live telemetry view with consolidated temps, active net, and primary disk.
+    Telemetry,
+    /// Detailed 32-field live view with all mounts, all interfaces, all sensors, and wireless/media.
+    Detailed,
+}
+
+impl WatchPreset {
+    /// Short label rendered in the interactive `--watch` footer.
+    pub const fn label(self) -> &'static str {
+        match self {
+            Self::Compact => "compact",
+            Self::Telemetry => "telemetry",
+            Self::Detailed => "detailed",
+        }
+    }
+
+    /// Detail granularity passed to collection and formatting (`temp`, `disk`, `net`).
+    pub const fn detail_mode(self) -> Mode {
+        match self {
+            Self::Compact => Mode::Short,
+            Self::Telemetry => Mode::Standard,
+            Self::Detailed => Mode::Full,
+        }
+    }
+
+    /// Canonical field keys belonging to this preset.
+    pub const fn field_keys(self) -> &'static [&'static str] {
+        match self {
+            Self::Compact => WATCH_COMPACT_FIELDS,
+            Self::Telemetry => WATCH_DEFAULT_FIELDS,
+            Self::Detailed => WATCH_DETAILED_FIELDS,
+        }
+    }
+}
+
+/// Compact live-telemetry field set for small terminals (`m` cycle in `--watch`).
+pub const WATCH_COMPACT_FIELDS: &[&str] = &[
+    "host",
+    "cpu",
+    "gpu",
+    "npu",
+    "uptime",
+    "cpu-usage",
+    "gpu-usage",
+    "npu-usage",
+    "memory",
+    "load",
+    "disk-io",
+    "net-io",
+    "temp",
+    "battery",
+];
+
 /// Curated live-telemetry field set used when `--watch` is invoked without an explicit mode or
 /// field list.
 ///
-/// Keeps minimal static context (`host`, `os`) cached after tick 1 alongside live-refreshing
-/// telemetry that shares the collection window (~200 ms) with zero extra network calls.
+/// Keeps minimal factual context (`host`, `os`, `cpu`, `gpu`, `npu`) cached after tick 1
+/// alongside live-refreshing telemetry with zero extra network calls.
 pub const WATCH_DEFAULT_FIELDS: &[&str] = &[
     "host",
     "os",
+    "cpu",
+    "gpu",
+    "npu",
     "uptime",
     "datetime",
     "cpu-usage",
     "cpu-freq",
     "gpu-usage",
+    "npu-usage",
     "battery",
     "power-profile",
     "memory",
@@ -445,9 +515,47 @@ pub const WATCH_DEFAULT_FIELDS: &[&str] = &[
     "procs",
     "load",
     "top",
+    "disk",
     "disk-io",
     "temp",
+    "net",
     "net-io",
+];
+
+/// Expanded live-telemetry field set with all mounts, interfaces, sensors, and wireless/media.
+pub const WATCH_DETAILED_FIELDS: &[&str] = &[
+    "host",
+    "os",
+    "cpu",
+    "gpu",
+    "npu",
+    "uptime",
+    "datetime",
+    "users",
+    "cpu-usage",
+    "cpu-freq",
+    "gpu-usage",
+    "npu-usage",
+    "brightness",
+    "battery",
+    "power-adapter",
+    "power-profile",
+    "memory",
+    "swap",
+    "procs",
+    "load",
+    "top",
+    "disk",
+    "disk-io",
+    "btrfs",
+    "zpool",
+    "temp",
+    "net",
+    "net-io",
+    "wifi",
+    "bluetooth",
+    "player",
+    "media",
 ];
 
 /// Returns the ordered list of field keys for bare `--watch` mode.
@@ -456,6 +564,27 @@ pub fn watch_default_fields() -> Vec<String> {
         .iter()
         .map(|k| (*k).to_string())
         .collect()
+}
+
+/// Returns the [`FieldSelection`] for a [`WatchPreset`], applying `--exclude-fields` and
+/// `config.exclude_fields` consistently with [`resolve_field_selection`].
+pub fn watch_preset_selection(
+    preset: WatchPreset,
+    cli: &crate::cli::Cli,
+    config: &crate::config::Config,
+) -> FieldSelection {
+    let cli_excludes = exclude_set(cli.parsed_exclude_fields().as_deref());
+    let cfg_excludes = exclude_set(config.exclude_fields.as_deref());
+    let fields = preset
+        .field_keys()
+        .iter()
+        .filter(|&&k| !cli_excludes.contains(k) && !cfg_excludes.contains(k))
+        .map(|&k| k.to_string())
+        .collect();
+    FieldSelection {
+        fields,
+        custom_order: false,
+    }
 }
 
 /// Result of resolving which fields to collect/display and whether the caller
@@ -665,8 +794,8 @@ pub fn field_section(key: &str) -> &'static str {
             "System"
         }
         "cpu" | "cpu-freq" | "cpu-cache" | "cpu-usage" | "motherboard" | "bios" | "bootmgr"
-        | "tpm" | "security" | "gpu" | "gpu-usage" | "npu" | "display" | "vulkan" | "opengl"
-        | "opencl" | "codec" => "Hardware",
+        | "tpm" | "security" | "gpu" | "gpu-usage" | "npu" | "npu-usage" | "display" | "vulkan"
+        | "opengl" | "opencl" | "codec" => "Hardware",
         "brightness" | "audio" | "camera" | "gamepad" | "keyboard" | "mouse" => "Peripherals",
         "battery" | "power-adapter" | "power-profile" => "Power",
         "memory" | "phys-mem" | "swap" => "Memory",
@@ -694,6 +823,7 @@ pub fn is_dynamic_field(key: &str) -> bool {
             | "cpu-freq"
             | "cpu-usage"
             | "gpu-usage"
+            | "npu-usage"
             | "brightness"
             | "battery"
             | "power-adapter"
@@ -747,6 +877,7 @@ pub fn merge_dynamic_fields(
             "cpu-freq" => base.cpu_freq = fresh.cpu_freq.clone(),
             "cpu-usage" => base.cpu_usage = fresh.cpu_usage.clone(),
             "gpu-usage" => base.gpu_usage = fresh.gpu_usage.clone(),
+            "npu-usage" => base.npu_usage = fresh.npu_usage.clone(),
             "brightness" => base.brightness = fresh.brightness.clone(),
             "battery" => base.battery = fresh.battery.clone(),
             "power-adapter" => base.power_adapter = fresh.power_adapter.clone(),
@@ -973,8 +1104,8 @@ mod tests {
         // A change here should be deliberate and accompany a docs/NOTES update.
         assert_eq!(fields_for(Mode::Short).len(), 8, "short field count");
         assert_eq!(fields_for(Mode::Standard).len(), 19, "standard field count");
-        assert_eq!(fields_for(Mode::Long).len(), 64, "long field count");
-        assert_eq!(fields_for(Mode::Full).len(), 78, "full field count");
+        assert_eq!(fields_for(Mode::Long).len(), 65, "long field count");
+        assert_eq!(fields_for(Mode::Full).len(), 79, "full field count");
     }
 
     #[test]
@@ -1014,6 +1145,7 @@ mod tests {
         assert!(long.contains("power-adapter"));
         assert!(long.contains("power-profile"));
         assert!(long.contains("gpu-usage"));
+        assert!(long.contains("npu-usage"));
         assert!(long.contains("keyboard"));
         assert!(long.contains("mouse"));
         assert!(long.contains("tpm"));
@@ -1050,6 +1182,10 @@ mod tests {
         assert!(
             !standard.contains("gpu-usage"),
             "gpu-usage is long+, not standard"
+        );
+        assert!(
+            !standard.contains("npu-usage"),
+            "npu-usage is long+, not standard"
         );
         assert!(!long.contains("weather"), "weather is full-only");
         assert!(!long.contains("gamepad"), "gamepad is full-only");
@@ -1175,6 +1311,7 @@ mod tests {
         assert_eq!(canonical_key("Power Profile"), Some("power-profile"));
         assert_eq!(canonical_key("vram"), Some("gpu-usage"));
         assert_eq!(canonical_key("GPU Usage"), Some("gpu-usage"));
+        assert_eq!(canonical_key("NPU Usage"), Some("npu-usage"));
         assert_eq!(canonical_key("user"), Some("user"));
         assert_eq!(canonical_key("users"), Some("users"));
         assert_eq!(canonical_key("   "), None);
@@ -1355,18 +1492,73 @@ mod tests {
     }
 
     #[test]
-    fn test_watch_default_fields_are_valid_unique_and_mostly_dynamic() {
+    fn test_watch_presets_are_valid_unique_and_live_focused() {
         let valid: HashSet<&str> = all_keys().into_iter().collect();
-        let mut seen = HashSet::new();
-        assert_eq!(WATCH_DEFAULT_FIELDS.len(), 17);
-        for &key in WATCH_DEFAULT_FIELDS {
-            assert!(valid.contains(key), "unknown watch default field: {key}");
-            assert!(seen.insert(key), "duplicate watch default field: {key}");
-            if matches!(key, "host" | "os") {
-                assert!(!is_dynamic_field(key), "{key} should stay cached");
-            } else {
-                assert!(is_dynamic_field(key), "{key} should refresh on watch ticks");
+        let factual: HashSet<&str> = ["host", "os", "cpu", "gpu", "npu"].into_iter().collect();
+        let forbidden_static = [
+            "display",
+            "motherboard",
+            "bios",
+            "bootmgr",
+            "tpm",
+            "security",
+            "cpu-cache",
+            "phys-mem",
+            "phys-disk",
+            "audio",
+            "camera",
+            "gamepad",
+            "keyboard",
+            "mouse",
+            "theme",
+            "icons",
+            "cursor",
+            "wallpaper",
+            "font",
+            "packages",
+            "vulkan",
+            "opengl",
+            "opencl",
+            "codec",
+            "colors",
+            "weather",
+        ];
+
+        assert_eq!(WATCH_COMPACT_FIELDS.len(), 14);
+        assert_eq!(WATCH_DEFAULT_FIELDS.len(), 23);
+        assert_eq!(WATCH_DETAILED_FIELDS.len(), 32);
+
+        for preset in [
+            WatchPreset::Compact,
+            WatchPreset::Telemetry,
+            WatchPreset::Detailed,
+        ] {
+            let mut seen = HashSet::new();
+            for &key in preset.field_keys() {
+                assert!(
+                    valid.contains(key),
+                    "unknown field {key} in watch preset {}",
+                    preset.label()
+                );
+                assert!(
+                    seen.insert(key),
+                    "duplicate field {key} in watch preset {}",
+                    preset.label()
+                );
+                assert!(
+                    factual.contains(key) || is_dynamic_field(key),
+                    "non-live static field {key} leaked into watch preset {}",
+                    preset.label()
+                );
+                assert!(
+                    !forbidden_static.contains(&key),
+                    "one-shot static field {key} must not appear in watch preset {}",
+                    preset.label()
+                );
             }
+            assert!(seen.contains("cpu-usage"));
+            assert!(seen.contains("gpu-usage"));
+            assert!(seen.contains("npu-usage"));
         }
     }
 

@@ -90,6 +90,24 @@ fn should_use_color(
     }
 }
 
+/// Resolve whether inline percentage progress bars (and `--watch` sparklines) are enabled.
+///
+/// Precedence:
+/// 1. Explicit CLI flags (`--no-bars` -> `false`, `--bars` -> `true`) always win.
+/// 2. Explicit `show_bars` in `config.toml` applies when set (including `show_bars = false`
+///    in `--watch`).
+/// 3. When unset in both CLI and config, defaults to `true` in `--watch` mode and `false`
+///    for one-shot invocations.
+pub fn effective_show_bars(config: &Config, cli: &Cli) -> bool {
+    if cli.no_bars {
+        return false;
+    }
+    if cli.bars {
+        return true;
+    }
+    config.show_bars.unwrap_or(cli.watch.is_some())
+}
+
 mod colorize;
 mod layout;
 #[cfg(test)]
@@ -192,6 +210,7 @@ pub(crate) const CANONICAL_DISPLAY_ORDER: &[&str] = &[
     "gpu",
     "gpu-usage",
     "npu",
+    "npu-usage",
     "display",
     "vulkan",
     "opengl",
@@ -431,6 +450,11 @@ pub(crate) fn emit_field_lines(
         "npu" => {
             for npu in &info.npu {
                 emit("NPU", npu);
+            }
+        }
+        "npu-usage" => {
+            for usage in &info.npu_usage {
+                emit("NPU Usage", usage);
             }
         }
         "display" => {
@@ -710,6 +734,23 @@ pub struct RenderedFrame {
     pub is_graphical: bool,
     /// Whether the frame embeds a Kitty graphics protocol logo specifically.
     pub is_kitty: bool,
+    /// Total logical body rows before viewport slicing (used by `--watch` scrolling).
+    pub total_lines: usize,
+    /// Number of body rows actually emitted in this frame.
+    pub visible_lines: usize,
+    /// Clamped scroll offset applied to this frame.
+    pub scroll_offset: usize,
+}
+
+/// Parameters for formatting a `--watch` status footer once the final visible window is known.
+#[derive(Debug, Clone, Copy)]
+pub struct WatchFooterSpec<'a> {
+    /// Watch refresh interval.
+    pub interval: std::time::Duration,
+    /// Active view/preset label (e.g. `"telemetry"`, `"compact"`, `"detailed"`).
+    pub mode_label: &'a str,
+    /// Whether automatic watch refreshes are currently paused.
+    pub paused: bool,
 }
 
 fn format_section_header(section: &str, theme: &Theme) -> String {
@@ -734,6 +775,12 @@ pub struct RenderOptions<'a> {
     pub footer: Option<&'a str>,
     /// Highlights the `PAUSED` token in `footer` when `true`.
     pub footer_paused: bool,
+    /// Optional terminal row height enabling bounded viewport rendering and scrolling.
+    pub viewport_height: Option<usize>,
+    /// Requested top body-line scroll offset when `viewport_height` is `Some`.
+    pub scroll_offset: usize,
+    /// Optional structured watch footer formatted with the final `(first, last, total)` window.
+    pub scroll_footer: Option<WatchFooterSpec<'a>>,
 }
 
 /// Renders the collected system information into a complete byte buffer without writing to stdout.
@@ -806,7 +853,7 @@ pub fn render_frame_with_options(
             &resolved_selection
         }
     };
-    let show_bars = _config.show_bars.unwrap_or(false);
+    let show_bars = effective_show_bars(_config, cli);
     let show_sections = _config.sections.unwrap_or(false);
 
     // Helper for right-aligned labels
@@ -1056,7 +1103,6 @@ pub fn render_frame_with_options(
     let is_kitty = matches!(active_logo, ActiveLogo::Kitty(..));
 
     let mut out = Vec::with_capacity(4096);
-    writeln!(out)?; // leading newline
 
     let formatted_info_lines: Vec<String> = if side_by_side && text_column_width > 15 {
         let mut result = Vec::new();
@@ -1077,11 +1123,213 @@ pub fn render_frame_with_options(
             result.extend(wrap_info_line(line, max_w));
         }
         result
+    } else if opts.viewport_height.is_some() {
+        let max_w = term_width.saturating_sub(2);
+        let mut result = Vec::new();
+        for line in &info_lines {
+            result.extend(wrap_info_line(line, max_w));
+        }
+        result
     } else {
         info_lines.clone()
     };
 
-    if side_by_side {
+    let format_footer = |footer_text: &str, paused: bool, truncate_to: Option<usize>| -> String {
+        let plain = match truncate_to {
+            Some(max_w) => truncate_visible(footer_text, max_w),
+            None => footer_text.to_string(),
+        };
+        let styled = if paused {
+            if let Some((before, after)) = plain.split_once("PAUSED") {
+                format!(
+                    "{}{}{}",
+                    theme.color_separator(before),
+                    theme.color_accent("PAUSED"),
+                    theme.color_separator(after),
+                )
+            } else {
+                theme.color_separator(&plain)
+            }
+        } else {
+            theme.color_separator(&plain)
+        };
+        if !use_color {
+            strip_sgr(&styled)
+        } else {
+            styled
+        }
+    };
+
+    if let Some(viewport_rows) = opts.viewport_height {
+        let has_footer = opts.scroll_footer.is_some() || opts.footer.is_some();
+        let (footer_rows, include_footer_separator) = if !has_footer {
+            (0, false)
+        } else if viewport_rows >= 4 {
+            (2, true)
+        } else if viewport_rows >= 2 {
+            (1, false)
+        } else {
+            (0, false)
+        };
+        let body_viewport = viewport_rows.saturating_sub(footer_rows).max(1);
+        let keep_graphical_side_by_side = should_keep_graphical_side_by_side(
+            is_graphical,
+            side_by_side,
+            opts.scroll_offset,
+            formatted_info_lines.len(),
+            logo_height,
+            body_viewport,
+        );
+
+        let (frame_is_graphical, frame_is_kitty, total_lines, visible_lines, clamped_offset) =
+            if keep_graphical_side_by_side {
+                let total_lines = formatted_info_lines.len().max(logo_height);
+                let info_slice_len = formatted_info_lines.len().min(body_viewport);
+                let info_slice = &formatted_info_lines[..info_slice_len];
+                let visible_lines = info_slice_len.max(logo_height);
+                match active_logo {
+                    ActiveLogo::Kitty(bytes, _, logo_rows) => {
+                        render_graphical_side_by_side(
+                            &mut out,
+                            logo_position,
+                            logo_column,
+                            info_column,
+                            info_slice,
+                            logo_rows,
+                            |buf| logo::write_graphical_logo_at_cursor(buf, &bytes),
+                        );
+                    }
+                    ActiveLogo::Iterm2(bytes, _, logo_rows) => {
+                        render_graphical_side_by_side(
+                            &mut out,
+                            logo_position,
+                            logo_column,
+                            info_column,
+                            info_slice,
+                            logo_rows,
+                            |buf| logo::write_iterm2_logo(buf, &bytes),
+                        );
+                    }
+                    ActiveLogo::Sixel(bytes, _, logo_rows) => {
+                        render_graphical_side_by_side(
+                            &mut out,
+                            logo_position,
+                            logo_column,
+                            info_column,
+                            info_slice,
+                            logo_rows,
+                            |buf| logo::write_sixel_logo(buf, &bytes),
+                        );
+                    }
+                    ActiveLogo::Lines(_) | ActiveLogo::None => {}
+                }
+                (true, is_kitty, total_lines, visible_lines, 0)
+            } else {
+                let mut body_rows: Vec<String> = Vec::new();
+                if side_by_side {
+                    match active_logo {
+                        ActiveLogo::Lines(logo_lines) => {
+                            let max_lines =
+                                std::cmp::max(formatted_info_lines.len(), logo_lines.len());
+                            for i in 0..max_lines {
+                                let info_line =
+                                    formatted_info_lines.get(i).cloned().unwrap_or_default();
+                                let logo_line = logo_lines.get(i).cloned().unwrap_or_default();
+                                let row = if logo_position == LogoPosition::Left {
+                                    compose_left_side_by_side_row(
+                                        &logo_line,
+                                        &info_line,
+                                        info_column,
+                                    )
+                                } else {
+                                    compose_side_by_side_row(&info_line, &logo_line, logo_column)
+                                };
+                                body_rows.push(row);
+                            }
+                        }
+                        ActiveLogo::Kitty(..)
+                        | ActiveLogo::Iterm2(..)
+                        | ActiveLogo::Sixel(..)
+                        | ActiveLogo::None => {
+                            body_rows.extend(formatted_info_lines);
+                        }
+                    }
+                } else {
+                    if let ActiveLogo::Lines(logo_lines) = active_logo {
+                        body_rows.extend(logo_lines);
+                        body_rows.push(String::new());
+                    }
+                    body_rows.extend(formatted_info_lines);
+                }
+
+                let total_lines = body_rows.len();
+                let max_offset = total_lines.saturating_sub(body_viewport);
+                let clamped_offset = opts.scroll_offset.min(max_offset);
+                let end = (clamped_offset + body_viewport).min(total_lines);
+                let visible = &body_rows[clamped_offset..end];
+                for (i, line) in visible.iter().enumerate() {
+                    if i > 0 {
+                        out.push(b'\n');
+                    }
+                    out.extend_from_slice(line.as_bytes());
+                }
+                (false, false, total_lines, visible.len(), clamped_offset)
+            };
+
+        if footer_rows > 0 {
+            let scroll_window = if total_lines > visible_lines && visible_lines > 0 {
+                Some((
+                    clamped_offset + 1,
+                    clamped_offset + visible_lines,
+                    total_lines,
+                ))
+            } else {
+                None
+            };
+            let raw_footer = if let Some(spec) = opts.scroll_footer {
+                Some((
+                    crate::watch::format_watch_footer_with_scroll(
+                        spec.interval,
+                        spec.mode_label,
+                        spec.paused,
+                        scroll_window,
+                    ),
+                    spec.paused,
+                ))
+            } else {
+                opts.footer.map(|t| (t.to_string(), opts.footer_paused))
+            };
+            if let Some((footer_text, paused)) = raw_footer {
+                let formatted_footer = format_footer(&footer_text, paused, Some(term_width));
+                if keep_graphical_side_by_side {
+                    // `render_graphical_side_by_side` ends with a trailing newline.
+                    if include_footer_separator {
+                        out.push(b'\n');
+                    }
+                } else if visible_lines > 0 {
+                    if include_footer_separator {
+                        out.extend_from_slice(b"\n\n");
+                    } else {
+                        out.push(b'\n');
+                    }
+                }
+                out.extend_from_slice(formatted_footer.as_bytes());
+            }
+        }
+
+        return Ok(RenderedFrame {
+            bytes: out,
+            is_graphical: frame_is_graphical,
+            is_kitty: frame_is_kitty,
+            total_lines,
+            visible_lines,
+            scroll_offset: clamped_offset,
+        });
+    }
+
+    writeln!(out)?; // leading newline
+
+    let total_lines = if side_by_side {
         match active_logo {
             ActiveLogo::Lines(logo_lines) => {
                 let max_lines = std::cmp::max(formatted_info_lines.len(), logo_lines.len());
@@ -1095,6 +1343,7 @@ pub fn render_frame_with_options(
                     };
                     writeln!(out, "{row}")?;
                 }
+                max_lines
             }
             ActiveLogo::Kitty(bytes, _, logo_rows) => {
                 render_graphical_side_by_side(
@@ -1106,6 +1355,7 @@ pub fn render_frame_with_options(
                     logo_rows,
                     |buf| logo::write_graphical_logo_at_cursor(buf, &bytes),
                 );
+                formatted_info_lines.len().max(logo_rows)
             }
             ActiveLogo::Iterm2(bytes, _, logo_rows) => {
                 render_graphical_side_by_side(
@@ -1117,6 +1367,7 @@ pub fn render_frame_with_options(
                     logo_rows,
                     |buf| logo::write_iterm2_logo(buf, &bytes),
                 );
+                formatted_info_lines.len().max(logo_rows)
             }
             ActiveLogo::Sixel(bytes, _, logo_rows) => {
                 render_graphical_side_by_side(
@@ -1128,17 +1379,21 @@ pub fn render_frame_with_options(
                     logo_rows,
                     |buf| logo::write_sixel_logo(buf, &bytes),
                 );
+                formatted_info_lines.len().max(logo_rows)
             }
             ActiveLogo::None => {
                 for line in &formatted_info_lines {
                     writeln!(out, "{line}")?;
                 }
+                formatted_info_lines.len()
             }
         }
     } else {
         // Narrow or no-logo fallback: render logo, then data
+        let mut count = 0usize;
         match active_logo {
             ActiveLogo::Lines(logo_lines) => {
+                count += logo_lines.len() + 1;
                 for line in logo_lines {
                     writeln!(out, "{line}")?;
                 }
@@ -1158,29 +1413,28 @@ pub fn render_frame_with_options(
             }
             ActiveLogo::None => {}
         }
+        count += info_lines.len();
         for line in &info_lines {
             writeln!(out, "{line}")?;
         }
-    }
+        count
+    };
 
-    if let Some(footer_text) = opts.footer {
-        let mut formatted_footer = if opts.footer_paused {
-            if let Some((before, after)) = footer_text.split_once("PAUSED") {
-                format!(
-                    "{}{}{}",
-                    theme.color_separator(before),
-                    theme.color_accent("PAUSED"),
-                    theme.color_separator(after),
-                )
-            } else {
-                theme.color_separator(footer_text)
-            }
-        } else {
-            theme.color_separator(footer_text)
-        };
-        if !use_color {
-            formatted_footer = strip_sgr(&formatted_footer);
-        }
+    let raw_footer = if let Some(spec) = opts.scroll_footer {
+        Some((
+            crate::watch::format_watch_footer_with_scroll(
+                spec.interval,
+                spec.mode_label,
+                spec.paused,
+                None,
+            ),
+            spec.paused,
+        ))
+    } else {
+        opts.footer.map(|t| (t.to_string(), opts.footer_paused))
+    };
+    if let Some((footer_text, paused)) = raw_footer {
+        let formatted_footer = format_footer(&footer_text, paused, None);
         writeln!(out)?;
         writeln!(out, "{formatted_footer}")?;
     }
@@ -1189,6 +1443,9 @@ pub fn render_frame_with_options(
         bytes: out,
         is_graphical,
         is_kitty,
+        total_lines,
+        visible_lines: total_lines,
+        scroll_offset: 0,
     })
 }
 
@@ -1305,6 +1562,18 @@ pub(crate) fn format_uptime(uptime: &str) -> String {
     }
 
     parts.join(" ")
+}
+
+fn should_keep_graphical_side_by_side(
+    is_graphical: bool,
+    side_by_side: bool,
+    scroll_offset: usize,
+    info_lines: usize,
+    logo_height: usize,
+    body_viewport: usize,
+) -> bool {
+    let effective_scroll_offset = scroll_offset.min(info_lines.saturating_sub(body_viewport));
+    is_graphical && side_by_side && effective_scroll_offset == 0 && logo_height <= body_viewport
 }
 
 /// Returns the `(columns, rows)` a graphical logo image will occupy on this terminal.

@@ -43,7 +43,7 @@
 //!
 //! ```toml
 //! [dependencies]
-//! retch-sysinfo = "0.2"
+//! retch-sysinfo = "0.3"
 //! ```
 //!
 //! The [`fetch`], [`gpu`], and [`weather`] modules below re-export core types from

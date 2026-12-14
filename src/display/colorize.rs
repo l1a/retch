@@ -263,7 +263,7 @@ pub(crate) fn extract_bar_percentage(label: &str, raw_value: &str) -> Option<(Pc
         "Memory Usage" | "Swap" | "Disk" => find_percentage_tokens(raw_value, false)
             .last()
             .map(|&(_, _, val)| (PctKind::Usage, val)),
-        "CPU Usage" | "GPU Usage" => find_percentage_tokens(raw_value, true)
+        "CPU Usage" | "GPU Usage" | "NPU Usage" => find_percentage_tokens(raw_value, true)
             .first()
             .map(|&(_, _, val)| (PctKind::Usage, val)),
         "Battery" => find_percentage_tokens(raw_value, true)
@@ -322,11 +322,11 @@ pub(super) fn append_sparkline(
             };
             format!("{rendered} {}", kind.colorize(&spark, pct))
         }
-        "gpu-usage" => {
+        "gpu-usage" | "npu-usage" => {
             let Some((kind, pct)) = extract_bar_percentage(label, raw_value) else {
                 return rendered;
             };
-            let series_key = format!("gpu-usage:{line_idx}");
+            let series_key = format!("{key}:{line_idx}");
             let Some(spark) = history.render_fixed(&series_key) else {
                 return rendered;
             };
@@ -603,7 +603,9 @@ pub(super) fn colorize_security_value(s: &str) -> String {
 /// highlight), and [`strip_sgr`] strips all SGR codes cleanly when color is disabled.
 pub(super) fn colorize_field_value(label: &str, value: &str) -> String {
     match label {
-        "CPU Usage" | "GPU Usage" => colorize_percentages(value, PctKind::Usage, true),
+        "CPU Usage" | "GPU Usage" | "NPU Usage" => {
+            colorize_percentages(value, PctKind::Usage, true)
+        }
         "Memory Usage" | "Swap" | "Disk" => colorize_percentages(value, PctKind::Usage, false),
         "Battery" => colorize_battery_value(value),
         "Wi-Fi" | "Wi-Fi Link" | "Gamepad" => {

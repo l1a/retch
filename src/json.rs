@@ -127,6 +127,7 @@ fn insert_json_field(entries: &mut Vec<(String, Value)>, key: &str, info: &Syste
         "gpu" => push_vec(entries, key, &info.gpu),
         "gpu-usage" => push_vec(entries, key, &info.gpu_usage),
         "npu" => push_vec(entries, key, &info.npu),
+        "npu-usage" => push_vec(entries, key, &info.npu_usage),
         "display" => push_vec(entries, key, &info.displays),
         "vulkan" => push_opt_str(entries, key, info.vulkan.as_deref()),
         "opengl" => push_opt_str(entries, key, info.opengl.as_deref()),
@@ -355,6 +356,7 @@ pub(crate) mod tests {
         info.power_profile = Some("Balanced".to_string());
         info.gpu_usage = vec!["23% (VRAM: 2.2 / 8.0 GiB, 28%)".to_string()];
         info.npu = vec!["AMD NPU Strix Halo".to_string()];
+        info.npu_usage = vec!["12%".to_string()];
         info
     }
 

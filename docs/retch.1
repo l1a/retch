@@ -1,4 +1,4 @@
-.TH "RETCH" "1" "" "retch 0.35.2" "System Information Fetcher"
+.TH "RETCH" "1" "" "retch 0.36.0" "System Information Fetcher"
 
 .SH "NAME"
 .PP
@@ -47,11 +47,11 @@ Disable forced Chafa logo output (overrides `\f[CR]chafa = true\fP` in \fIconfig
 .RE
 \fB\-\-bars\fP
 .RS
-Show inline percentage progress bars on `\f[CR]memory\fP`, `\f[CR]swap\fP`, `\f[CR]disk\fP`, `\f[CR]battery\fP`, `\f[CR]cpu\-usage\fP`, and `\f[CR]gpu\-usage\fP` (and rolling 8\-sample Unicode history sparklines on percentage fields, `\f[CR]disk\-io\fP`, and `\f[CR]net\-io\fP` when combined with `\f[CR]\-\-watch\fP`)\. Conflicts with `\f[CR]\-\-no\-bars\fP`\.
+Show inline percentage progress bars on `\f[CR]memory\fP`, `\f[CR]swap\fP`, `\f[CR]disk\fP`, `\f[CR]battery\fP`, `\f[CR]cpu\-usage\fP`, `\f[CR]gpu\-usage\fP`, and `\f[CR]npu\-usage\fP` (enabled by default alongside rolling 8\-sample Unicode history sparklines on percentage fields, `\f[CR]disk\-io\fP`, and `\f[CR]net\-io\fP` when combined with `\f[CR]\-\-watch\fP`)\. Conflicts with `\f[CR]\-\-no\-bars\fP`\.
 .RE
 \fB\-\-no\-bars\fP
 .RS
-Disable inline progress bars and watch sparklines (overrides `\f[CR]show_bars = true\fP` in \fIconfig\.toml\fP)\. Conflicts with `\f[CR]\-\-bars\fP`\.
+Disable inline progress bars and watch sparklines (overrides the `\f[CR]\-\-watch\fP` default and `\f[CR]show_bars = true\fP` in \fIconfig\.toml\fP)\. Conflicts with `\f[CR]\-\-bars\fP`\.
 .RE
 \fB\-\-show\-logo\fP
 .RS
@@ -179,7 +179,7 @@ Disable redaction (overrides `\f[CR]private = true\fP` in \fIconfig\.toml\fP)\. 
 .RE
 \fB\-w, \-\-watch\fP [\fISECS\fP]\fP
 .RS
-Continuously refresh output every \fISECS\fP seconds (default: `\f[CR]2\fP`, minimum: `\f[CR]0\.5\fP`)\. When invoked without an explicit mode or field list (`\f[CR]\-\-fields\fP`, `\f[CR]\-\-short\fP`/`\f[CR]\-\-long\fP`/`\f[CR]\-\-full\fP`/`\f[CR]\-\-mode\fP`, `\f[CR]config\.fields\fP`, or `\f[CR]config\.mode\fP`), defaults to a curated 17\-field live telemetry set (`\f[CR]host\fP`, `\f[CR]os\fP`, `\f[CR]uptime\fP`, `\f[CR]datetime\fP`, `\f[CR]cpu\-usage\fP`, `\f[CR]cpu\-freq\fP`, `\f[CR]gpu\-usage\fP`, `\f[CR]battery\fP`, `\f[CR]power\-profile\fP`, `\f[CR]memory\fP`, `\f[CR]swap\fP`, `\f[CR]procs\fP`, `\f[CR]load\fP`, `\f[CR]top\fP`, `\f[CR]disk\-io\fP`, `\f[CR]temp\fP`, `\f[CR]net\-io\fP`), while still honoring `\f[CR]\-\-exclude\-fields\fP` and `\f[CR]config\.exclude_fields\fP`\. Caches static hardware and network fields (`\f[CR]weather\fP`, `\f[CR]public\-ip\fP`) across ticks and carries CPU, process (`\f[CR]top\fP`), disk\-I/O, and network\-I/O counter baselines from tick to tick for full\-interval averages without repeated baseline waits\. When stdout is a TTY in text mode, enters the alternate terminal screen, wraps updates in DEC Mode 2026 synchronized output, displays a status footer, and handles interactive keys on stdin: `\f[CR]p\fP` (pause/resume), `\f[CR]r\fP` (force full refresh), `\f[CR]m\fP` (cycle display mode), and `\f[CR]q\fP`/`\f[CR]Q\fP`/`\f[CR]Ctrl+C\fP` (quit), restoring cursor, screen, and input state on exit\. In Markdown TTY mode, uses synchronized alternate\-screen updates with `\f[CR]q\fP`/`\f[CR]Q\fP`/`\f[CR]Ctrl+C\fP` exit\. With `\f[CR]\-\-json\fP` or `\f[CR]\-\-format jsonl\fP`, streams one compact NDJSON line per tick without alternate\-screen switching\.
+Continuously refresh output every \fISECS\fP seconds (default: `\f[CR]2\fP`, minimum: `\f[CR]0\.5\fP`)\. When invoked without an explicit mode or field list (`\f[CR]\-\-fields\fP`, `\f[CR]\-\-short\fP`/`\f[CR]\-\-long\fP`/`\f[CR]\-\-full\fP`/`\f[CR]\-\-mode\fP`, `\f[CR]config\.fields\fP`, or `\f[CR]config\.mode\fP`), defaults to the 23\-field `\f[CR]telemetry\fP` live preset (`\f[CR]host\fP`, `\f[CR]os\fP`, `\f[CR]cpu\fP`, `\f[CR]gpu\fP`, `\f[CR]npu\fP` factual context cached after tick 1 plus live\-updating telemetry), while still honoring `\f[CR]\-\-exclude\-fields\fP` and `\f[CR]config\.exclude_fields\fP`\. Caches static hardware and network fields (`\f[CR]weather\fP`, `\f[CR]public\-ip\fP`) across ticks and carries CPU, process (`\f[CR]top\fP`), disk\-I/O, network\-I/O, and NPU\-usage counter baselines from tick to tick for full\-interval averages without repeated baseline waits\. Enables inline percentage progress bars and rolling 8\-sample Unicode sparklines by default (disable with `\f[CR]\-\-no\-bars\fP` or `\f[CR]show_bars = false\fP`)\. When stdout is a TTY in text mode, enters the alternate terminal screen, clips output to the terminal height with viewport scrolling (`\f[CR]|\fP`/`\f[CR]|\fP`, `\f[CR]j\fP`/`\f[CR]k\fP`, `\f[CR]PgUp\fP`/`\f[CR]PgDn\fP`, `\f[CR]Space\fP`/`\f[CR]b\fP`/`\f[CR]u\fP`/`\f[CR]d\fP`, `\f[CR]Home\fP`/`\f[CR]End\fP`, `\f[CR]g\fP`/`\f[CR]G\fP`) and `\f[CR]SIGWINCH\fP` reflow, wraps updates in DEC Mode 2026 synchronized output, displays a status footer (including `\f[CR]lines X\-Y/Z\fP` when taller than the viewport), and handles interactive keys on stdin: `\f[CR]p\fP` (pause/resume), `\f[CR]r\fP` (force full refresh), `\f[CR]m\fP` (cycle live\-only presets: `\f[CR]telemetry\fP` \- `\f[CR]detailed\fP` \- `\f[CR]compact\fP`, keeping any explicit initial mode or `\f[CR]\-\-fields\fP` in the loop), and `\f[CR]q\fP`/`\f[CR]Q\fP`/`\f[CR]Ctrl+C\fP` (quit), restoring cursor, screen, and input state on exit\. In Markdown TTY mode, uses synchronized alternate\-screen updates with `\f[CR]q\fP`/`\f[CR]Q\fP`/`\f[CR]Ctrl+C\fP` exit\. With `\f[CR]\-\-json\fP` or `\f[CR]\-\-format jsonl\fP`, streams one compact NDJSON line per tick without alternate\-screen switching\.
 .RE
 \fB\-\-temp\-unit\fP \fIUNIT\fP
 .RS
@@ -270,7 +270,7 @@ retch \-\-write\-config
 .IP \(bu 4
 \fBlogo_position\fP: Logo placement relative to system information: `\f[CR]"right"\fP` (default), `\f[CR]"left"\fP`, or `\f[CR]"top"\fP`\. Overridden by `\f[CR]\-\-logo\-position\fP`\.
 .IP \(bu 4
-\fBshow_bars\fP: Boolean: show inline percentage progress bars on `\f[CR]memory\fP`, `\f[CR]swap\fP`, `\f[CR]disk\fP`, `\f[CR]battery\fP`, `\f[CR]cpu\-usage\fP`, and `\f[CR]gpu\-usage\fP`, plus rolling sparklines in `\f[CR]\-\-watch\fP` (`\f[CR]false\fP` by default)\. Overridden by `\f[CR]\-\-bars\fP` / `\f[CR]\-\-no\-bars\fP`\.
+\fBshow_bars\fP: Boolean: show inline percentage progress bars on `\f[CR]memory\fP`, `\f[CR]swap\fP`, `\f[CR]disk\fP`, `\f[CR]battery\fP`, `\f[CR]cpu\-usage\fP`, `\f[CR]gpu\-usage\fP`, and `\f[CR]npu\-usage\fP`, plus rolling sparklines in `\f[CR]\-\-watch\fP`\. Defaults to `\f[CR]true\fP` in `\f[CR]\-\-watch\fP` and `\f[CR]false\fP` for one\-shot runs; an explicit `\f[CR]show_bars = false\fP` disables bars in `\f[CR]\-\-watch\fP` too\. Overridden by `\f[CR]\-\-bars\fP` / `\f[CR]\-\-no\-bars\fP`\.
 .IP \(bu 4
 \fBweather_location\fP: Location for weather lookup\. Accepts a city name (`\f[CR]"London"\fP`, `\f[CR]"Thousand Oaks, CA"\fP`), US ZIP code (`\f[CR]"10001"\fP`), airport code (`\f[CR]"SFO"\fP`), lat/lon coordinates (`\f[CR]"48\.8566,2\.3522"\fP`) or a landmark (`\f[CR]"~Eiffel Tower"\fP`), and is shown as written\. If unset, wttr\.in locates you from your outbound IP and the location is shown as city and state (US) or city and country\.
 .IP \(bu 4
@@ -322,6 +322,8 @@ retch \-\-write\-config
 `\f[CR]gpu\-usage\fP`: Live GPU core utilization and/or VRAM usage per active GPU (aliases `\f[CR]gpuusage\fP`, `\f[CR]vram\fP`)\. Linux reads unprivileged sysfs DRM counters (`\f[CR]gpu_busy_percent\fP`, `\f[CR]mem_info_vram_*\fP`) or dynamically loads `\f[CR]libnvidia\-ml\.so\.1\fP` targeting only non\-suspended (`\f[CR]power/runtime_status != "suspended"\fP`) GPUs; macOS reads IOKit `\f[CR]IOAccelerator\fP` `\f[CR]PerformanceStatistics\fP`; Windows dynamically loads `\f[CR]nvml\.dll\fP` when an NVIDIA driver is present (and omits non\-NVIDIA adapters rather than reporting per\-process DXGI budgets)\. Linux, macOS and Windows\. Long mode and above\.
 .IP \(bu 4
 `\f[CR]npu\fP`: Detected Neural Processing Units (Linux `\f[CR]/sys/class/accel\fP` with `\f[CR]vbnv\fP`/PCI/udev/Device Tree resolution, macOS IOKit `\f[CR]H11ANEIn\fP` Apple Neural Engine, and Windows `\f[CR]ComputeAccelerator\fP` SetupAPI class; silently omitted when absent)\. Standard mode and above\.
+.IP \(bu 4
+`\f[CR]npu\-usage\fP`: Live NPU utilization (macOS unprivileged `\f[CR]IOReport\fP` `\f[CR]RTBuddy(ANE)\fP` residency sampled across the collection window; Linux `\f[CR]intel_vpu\fP` sysfs `\f[CR]npu_busy_time_us\fP` or `\f[CR]amdxdna\fP` DRM `\f[CR]fdinfo\fP` `\f[CR]drm\-engine\-npu\fP`; silently omitted on Windows or when absent/unsupported)\. Long mode and above\.
 .IP \(bu 4
 `\f[CR]vulkan\fP`: Vulkan API version, driver name and driver version, e\.g\. `\f[CR]1\.4\.354 \- radv [Mesa 26\.1\.8]\fP`\. Linux, Windows and macOS\. \fBOn macOS this is normally absent\fP, and correctly so: macOS ships no Vulkan, which exists there only through MoltenVK once a user installs it, so the field reports only when the Khronos loader (`\f[CR]libvulkan\.1\.dylib\fP`) is present\. Full mode only by default\.
 .IP \(bu 4

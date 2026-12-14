@@ -1392,6 +1392,7 @@ fn test_render_frame_with_options_sparklines_footer_and_overrides() {
     let mut info = crate::json::tests::sample_system_info();
     info.memory = "8.0 GiB / 32.0 GiB (25.0%)".into();
     info.cpu_usage = Some("4%".into());
+    info.npu_usage = vec!["10%".into()];
     info.disks = vec!["/home (btrfs): 180.0 GB free / 200.0 GB (10%)".into()];
     info.disk_io = vec!["nvme0n1 R: 1.0 MB/s W: 0 B/s".into()];
     info.net_io = vec!["wlan0 RX: 10.0 KB/s TX: 2.0 KB/s".into()];
@@ -1404,7 +1405,7 @@ fn test_render_frame_with_options_sparklines_footer_and_overrides() {
         "--no-logo",
         "--bars",
         "--fields",
-        "cpu-usage,gpu-usage,memory,disk,disk-io,net-io",
+        "cpu-usage,gpu-usage,npu-usage,memory,disk,disk-io,net-io",
         "--color=always",
     ])
     .unwrap();
@@ -1433,6 +1434,7 @@ fn test_render_frame_with_options_sparklines_footer_and_overrides() {
     let mut info2 = info.clone();
     info2.cpu_usage = Some("84%".into());
     info2.gpu_usage = vec!["72% (VRAM: 4.0 / 8.0 GiB, 50%)".into()];
+    info2.npu_usage = vec!["60%".into()];
     info2.memory = "16.0 GiB / 32.0 GiB (50.0%)".into();
     info2.disks = vec![
         "/ (btrfs): 40.0 GB free / 100.0 GB (60%)".into(),
@@ -1446,6 +1448,7 @@ fn test_render_frame_with_options_sparklines_footer_and_overrides() {
         fields: vec![
             "cpu-usage".into(),
             "gpu-usage".into(),
+            "npu-usage".into(),
             "memory".into(),
             "disk".into(),
             "disk-io".into(),
@@ -1464,6 +1467,7 @@ fn test_render_frame_with_options_sparklines_footer_and_overrides() {
             sparklines: Some(&history),
             footer: Some(footer),
             footer_paused: true,
+            ..Default::default()
         },
     )
     .unwrap();
@@ -1475,6 +1479,7 @@ fn test_render_frame_with_options_sparklines_footer_and_overrides() {
         stripped.contains("72% (VRAM: 4.0 / 8.0 GiB, 50%) [███████░░░] ▃▆"),
         "got:\n{stripped}"
     );
+    assert!(stripped.contains("60% [██████░░░░] ▂▅"), "got:\n{stripped}");
     assert!(
         stripped.contains("16.0 GiB / 32.0 GiB (50.0%) [█████░░░░░] ▃▅"),
         "got:\n{stripped}"
@@ -1543,4 +1548,326 @@ fn test_render_frame_with_options_sparklines_footer_and_overrides() {
     let no_bars_str = String::from_utf8(frame_no_bars.bytes).unwrap();
     assert!(!no_bars_str.contains("▁▇"));
     assert!(!no_bars_str.contains("▃█"));
+}
+
+#[test]
+fn test_render_frame_viewport_scrolling_wrapping_and_footer() {
+    use clap::Parser;
+    use std::time::Duration;
+
+    let mut info = crate::json::tests::sample_system_info();
+    info.disks = (0..40)
+        .map(|i| format!("/mnt/disk-{i:02} (ext4): 100.0 GB free / 200.0 GB (50%)"))
+        .collect();
+
+    let cli =
+        Cli::try_parse_from(["retch", "--no-logo", "--fields", "disk", "--color=never"]).unwrap();
+    let cfg = Config::default().merge_with_cli(&cli);
+    let footer_spec = WatchFooterSpec {
+        interval: Duration::from_secs(2),
+        mode_label: "telemetry",
+        paused: false,
+    };
+
+    let top = render_frame_with_options(
+        &info,
+        &cli,
+        &cfg,
+        &RenderOptions {
+            viewport_height: Some(12),
+            scroll_offset: 0,
+            scroll_footer: Some(footer_spec),
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    let top_text = String::from_utf8(top.bytes).unwrap();
+    assert!(!top_text.ends_with('\n'));
+    assert_eq!(top_text.lines().count(), 12);
+    assert_eq!(top.total_lines, 40);
+    assert_eq!(top.visible_lines, 10);
+    assert_eq!(top.scroll_offset, 0);
+    assert!(top_text.contains("lines 1-10/40"), "got:\n{top_text}");
+    assert!(top_text.contains("disk-00"));
+    assert!(!top_text.contains("disk-10"));
+
+    let mid = render_frame_with_options(
+        &info,
+        &cli,
+        &cfg,
+        &RenderOptions {
+            viewport_height: Some(12),
+            scroll_offset: 5,
+            scroll_footer: Some(footer_spec),
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    let mid_text = String::from_utf8(mid.bytes).unwrap();
+    assert_eq!(mid.scroll_offset, 5);
+    assert!(mid_text.contains("lines 6-15/40"), "got:\n{mid_text}");
+    assert!(mid_text.contains("disk-05"));
+    assert!(!mid_text.contains("disk-04"));
+    assert!(mid_text.contains("disk-14"));
+
+    let end = render_frame_with_options(
+        &info,
+        &cli,
+        &cfg,
+        &RenderOptions {
+            viewport_height: Some(12),
+            scroll_offset: 999,
+            scroll_footer: Some(footer_spec),
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    let end_text = String::from_utf8(end.bytes).unwrap();
+    assert_eq!(end.scroll_offset, 30);
+    assert!(end_text.contains("lines 31-40/40"), "got:\n{end_text}");
+    assert!(end_text.contains("disk-30"));
+    assert!(end_text.contains("disk-39"));
+
+    // A short 6-line frame inside a 24-row viewport omits scroll indicators.
+    let mut short_info = crate::json::tests::sample_system_info();
+    short_info.disks = (0..6)
+        .map(|i| format!("/mnt/s{i} (ext4): 10.0 GB free / 20.0 GB (50%)"))
+        .collect();
+    let short_frame = render_frame_with_options(
+        &short_info,
+        &cli,
+        &cfg,
+        &RenderOptions {
+            viewport_height: Some(24),
+            scroll_offset: 0,
+            scroll_footer: Some(footer_spec),
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    let short_text = String::from_utf8(short_frame.bytes).unwrap();
+    assert_eq!(short_frame.total_lines, 6);
+    assert_eq!(short_frame.visible_lines, 6);
+    assert_eq!(short_frame.scroll_offset, 0);
+    assert!(!short_text.contains("lines "), "got:\n{short_text}");
+
+    // Long lines wrap cleanly in --no-logo viewport mode.
+    let mut wrap_info = crate::json::tests::sample_system_info();
+    wrap_info.disks = vec![
+        "/mnt/very-long-mount-point (ext4): alpha-segment, beta-segment, gamma-segment, delta-segment, epsilon-segment, zeta-segment".into(),
+    ];
+    let wrap_frame = render_frame_with_options(
+        &wrap_info,
+        &cli,
+        &cfg,
+        &RenderOptions {
+            viewport_height: Some(12),
+            scroll_offset: 0,
+            scroll_footer: Some(footer_spec),
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    assert!(
+        wrap_frame.total_lines > 1,
+        "expected wrapped line in viewport mode, got total_lines={}",
+        wrap_frame.total_lines
+    );
+}
+
+#[test]
+fn test_effective_show_bars_precedence() {
+    use clap::Parser;
+
+    let cases: &[(&[&str], Option<bool>, bool)] = &[
+        (&["retch"], None, false),
+        (&["retch"], Some(true), true),
+        (&["retch", "--bars"], Some(false), true),
+        (&["retch", "--no-bars"], Some(true), false),
+        (&["retch", "--watch"], None, true),
+        (&["retch", "--watch"], Some(false), false),
+        (&["retch", "--watch", "--bars"], Some(false), true),
+        (&["retch", "--watch", "--no-bars"], None, false),
+        (&["retch", "--watch", "--no-bars"], Some(true), false),
+    ];
+
+    for &(args, cfg_bars, expected) in cases {
+        let cli = Cli::try_parse_from(args).unwrap();
+        let raw_cfg = Config {
+            show_bars: cfg_bars,
+            ..Default::default()
+        };
+        let merged_cfg = raw_cfg.merge_with_cli(&cli);
+        assert_eq!(
+            effective_show_bars(&raw_cfg, &cli),
+            expected,
+            "raw config mismatch for args={args:?} show_bars={cfg_bars:?}"
+        );
+        assert_eq!(
+            effective_show_bars(&merged_cfg, &cli),
+            expected,
+            "merged config mismatch for args={args:?} show_bars={cfg_bars:?}"
+        );
+    }
+}
+
+#[test]
+fn test_watch_defaults_bars_and_sparklines_on_and_respects_overrides() {
+    use clap::Parser;
+
+    let mut info1 = crate::json::tests::sample_system_info();
+    info1.cpu_usage = Some("4%".into());
+    info1.disk_io = vec!["nvme0n1 R: 1.0 MB/s W: 0 B/s".into()];
+
+    let mut info2 = info1.clone();
+    info2.cpu_usage = Some("84%".into());
+    info2.disk_io = vec!["nvme0n1 R: 4.0 MB/s W: 0 B/s".into()];
+
+    let mut history = crate::watch::WatchHistory::default();
+    history.record_snapshot(&info1);
+    history.record_snapshot(&info2);
+
+    let opts = RenderOptions {
+        sparklines: Some(&history),
+        ..Default::default()
+    };
+
+    // Bare --watch defaults bars and sparklines on when show_bars is unset.
+    let cli_watch = Cli::try_parse_from([
+        "retch",
+        "--watch",
+        "--no-logo",
+        "--fields",
+        "cpu-usage,disk-io",
+        "--color=never",
+    ])
+    .unwrap();
+    let cfg_default = Config::default().merge_with_cli(&cli_watch);
+    let watch_text = String::from_utf8(
+        render_frame_with_options(&info2, &cli_watch, &cfg_default, &opts)
+            .unwrap()
+            .bytes,
+    )
+    .unwrap();
+    assert!(
+        watch_text.contains("[████████░░]"),
+        "expected progress bar in default --watch:\n{watch_text}"
+    );
+    assert!(
+        watch_text.contains("▁▇") && watch_text.contains("▃█"),
+        "expected sparklines in default --watch:\n{watch_text}"
+    );
+
+    // --no-bars suppresses both bars and sparklines in --watch.
+    let cli_no_bars = Cli::try_parse_from([
+        "retch",
+        "--watch",
+        "--no-bars",
+        "--no-logo",
+        "--fields",
+        "cpu-usage,disk-io",
+        "--color=never",
+    ])
+    .unwrap();
+    let cfg_no_bars = Config::default().merge_with_cli(&cli_no_bars);
+    let no_bars_text = String::from_utf8(
+        render_frame_with_options(&info2, &cli_no_bars, &cfg_no_bars, &opts)
+            .unwrap()
+            .bytes,
+    )
+    .unwrap();
+    assert!(
+        !no_bars_text.contains("[████████░░]")
+            && !no_bars_text.contains("▁▇")
+            && !no_bars_text.contains("▃█"),
+        "expected no bars or sparklines with --watch --no-bars:\n{no_bars_text}"
+    );
+
+    // Explicit show_bars = false suppresses both bars and sparklines in --watch.
+    let cfg_false = Config {
+        show_bars: Some(false),
+        ..Default::default()
+    }
+    .merge_with_cli(&cli_watch);
+    let cfg_false_text = String::from_utf8(
+        render_frame_with_options(&info2, &cli_watch, &cfg_false, &opts)
+            .unwrap()
+            .bytes,
+    )
+    .unwrap();
+    assert!(
+        !cfg_false_text.contains("[████████░░]")
+            && !cfg_false_text.contains("▁▇")
+            && !cfg_false_text.contains("▃█"),
+        "expected no bars or sparklines with show_bars = false in --watch:\n{cfg_false_text}"
+    );
+
+    // --bars restores both bars and sparklines over show_bars = false in --watch.
+    let cli_bars = Cli::try_parse_from([
+        "retch",
+        "--watch",
+        "--bars",
+        "--no-logo",
+        "--fields",
+        "cpu-usage,disk-io",
+        "--color=never",
+    ])
+    .unwrap();
+    let cfg_override = Config {
+        show_bars: Some(false),
+        ..Default::default()
+    }
+    .merge_with_cli(&cli_bars);
+    let override_text = String::from_utf8(
+        render_frame_with_options(&info2, &cli_bars, &cfg_override, &opts)
+            .unwrap()
+            .bytes,
+    )
+    .unwrap();
+    assert!(
+        override_text.contains("[████████░░]")
+            && override_text.contains("▁▇")
+            && override_text.contains("▃█"),
+        "expected bars and sparklines with --watch --bars over show_bars = false:\n{override_text}"
+    );
+}
+
+#[test]
+fn test_should_keep_graphical_side_by_side_clamps_fitting_scroll_offset() {
+    // offset 0 stays graphical whenever the logo fits, whether or not info overflows.
+    assert!(should_keep_graphical_side_by_side(
+        true, true, 0, 10, 10, 20
+    ));
+    assert!(should_keep_graphical_side_by_side(
+        true, true, 0, 30, 10, 20
+    ));
+
+    // Non-zero requested offset stays graphical when info already fits (clamps to 0).
+    assert!(should_keep_graphical_side_by_side(
+        true, true, 1, 10, 10, 20
+    ));
+    assert!(should_keep_graphical_side_by_side(
+        true,
+        true,
+        usize::MAX,
+        20,
+        20,
+        20
+    ));
+
+    // Actually scrolling overflowing info drops to text mode.
+    assert!(!should_keep_graphical_side_by_side(
+        true, true, 1, 21, 10, 20
+    ));
+
+    // Tall logo, non-graphical logo, or stacked layout never keeps graphical side-by-side.
+    assert!(!should_keep_graphical_side_by_side(
+        true, true, 0, 10, 21, 20
+    ));
+    assert!(!should_keep_graphical_side_by_side(
+        false, true, 0, 10, 10, 20
+    ));
+    assert!(!should_keep_graphical_side_by_side(
+        true, false, 0, 10, 10, 20
+    ));
 }

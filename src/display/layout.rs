@@ -164,6 +164,26 @@ pub fn visible_len(s: &str) -> usize {
     visible.width()
 }
 
+/// Truncate a plain (escape-free) string to at most `max_width` terminal columns.
+pub(super) fn truncate_visible(s: &str, max_width: usize) -> String {
+    use unicode_width::UnicodeWidthChar;
+
+    if max_width == 0 {
+        return String::new();
+    }
+    let mut out = String::with_capacity(s.len().min(max_width.saturating_mul(4)));
+    let mut used = 0usize;
+    for ch in s.chars() {
+        let w = ch.width().unwrap_or(0);
+        if used + w > max_width {
+            break;
+        }
+        out.push(ch);
+        used += w;
+    }
+    out
+}
+
 /// Wrap a formatted info line (key: value) at logical boundaries to fit within `max_width`.
 ///
 /// Continuation lines are indented to align with the start of the value portion.
@@ -513,4 +533,23 @@ pub(super) fn render_graphical_side_by_side<W: std::io::Write>(
         (graphical_side_by_side_prelude(logo_column, logo_rows), None)
     };
     render_graphical_side_by_side_with(out, prelude, info_lines, logo_rows, left_col, draw);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::truncate_visible;
+
+    #[test]
+    fn test_truncate_visible_handles_zero_ascii_wide_and_fit() {
+        assert_eq!(truncate_visible("hello", 0), "");
+        assert_eq!(truncate_visible("hello", 10), "hello");
+        assert_eq!(truncate_visible("hello", 5), "hello");
+        assert_eq!(truncate_visible("hello world", 5), "hello");
+        // Wide CJK chars (2 columns each): dropping the boundary char keeps width <= 3.
+        assert_eq!(truncate_visible("a中b", 3), "a中");
+        assert_eq!(truncate_visible("a中b", 2), "a");
+        // 2-column emoji at the boundary is dropped instead of overflowing.
+        assert_eq!(truncate_visible("ab🚀cd", 3), "ab");
+        assert_eq!(truncate_visible("ab🚀cd", 4), "ab🚀");
+    }
 }
