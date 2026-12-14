@@ -167,8 +167,16 @@ pub struct LinuxNpuSample {
     pub mem_used_bytes: Option<u64>,
     /// Optional current operating frequency in MHz.
     pub freq_mhz: Option<u64>,
+    /// Optional hardware-filtered utilization percentage (`0..=100`, e.g. AMD `gpu_metrics` IPU).
+    pub hw_util_pct: Option<u32>,
     /// Raw counter snapshot used for delta computation.
     pub counter: Option<LinuxNpuCounter>,
+}
+
+/// Summarizes AMD `gpu_metrics_v3_0` per-column IPU/NPU busy percentages (`0..=100`).
+#[cfg(any(target_os = "linux", test))]
+pub fn summarize_amd_ipu_activity(cols: &[u32]) -> Option<u32> {
+    cols.iter().copied().filter(|&v| v <= 100).max()
 }
 
 /// Computes utilization entries between two Linux NPU snapshots taken `elapsed_secs` apart.
@@ -215,7 +223,7 @@ pub fn compute_linux_npu_usage(
                         Some(LinuxNpuCounter::FdinfoClients(prev_clients)),
                         Some(LinuxNpuCounter::FdinfoClients(curr_clients)),
                     ) => {
-                        if curr_clients.is_empty() {
+                        let fd_pct = if curr_clients.is_empty() {
                             Some(0)
                         } else {
                             let mut delta_ns = 0u64;
@@ -231,14 +239,21 @@ pub fn compute_linux_npu_usage(
                                     .clamp(0.0, 100.0)
                                     .round() as u32,
                             )
+                        };
+                        if matches!(fd_pct, None | Some(0))
+                            && now.hw_util_pct.is_some_and(|h| h > 0)
+                        {
+                            now.hw_util_pct
+                        } else {
+                            fd_pct.or(now.hw_util_pct)
                         }
                     }
                     (_, Some(LinuxNpuCounter::FdinfoClients(curr_clients)))
                         if curr_clients.is_empty() =>
                     {
-                        Some(0)
+                        now.hw_util_pct.filter(|&h| h > 0).or(Some(0))
                     }
-                    _ => None,
+                    _ => now.hw_util_pct,
                 }
             };
             NpuUsageEntry {
@@ -380,6 +395,45 @@ fn scan_linux_accel_fdinfo(
 }
 
 #[cfg(target_os = "linux")]
+fn read_amdgpu_ipu_util_pct() -> Option<u32> {
+    use std::fs;
+    let Ok(drm_dir) = fs::read_dir("/sys/class/drm") else {
+        return None;
+    };
+    let mut cards: Vec<(String, std::path::PathBuf)> = drm_dir
+        .flatten()
+        .filter_map(|e| {
+            let name = e.file_name().into_string().ok()?;
+            crate::gpu_usage::is_drm_card_dir(&name).then(|| (name, e.path()))
+        })
+        .collect();
+    cards.sort_by(|a, b| a.0.cmp(&b.0));
+
+    let mut best: Option<u32> = None;
+    for (_, card_path) in cards {
+        let dev_path = card_path.join("device");
+        let vendor = fs::read_to_string(dev_path.join("vendor")).unwrap_or_default();
+        if !vendor.to_ascii_lowercase().contains("1002") {
+            continue;
+        }
+        // Check runtime_status before touching gpu_metrics so suspended cards stay asleep.
+        let runtime_status = fs::read_to_string(dev_path.join("power/runtime_status")).ok();
+        if crate::gpu_usage::is_runtime_suspended(runtime_status.as_deref()) {
+            continue;
+        }
+        let Ok(bytes) = fs::read(dev_path.join("gpu_metrics")) else {
+            continue;
+        };
+        if let Some(metrics) = crate::gpu_usage::parse_amdgpu_metrics_v3(&bytes) {
+            if let Some(pct) = summarize_amd_ipu_activity(&metrics.average_ipu_activity) {
+                best = Some(best.map_or(pct, |cur| cur.max(pct)));
+            }
+        }
+    }
+    best
+}
+
+#[cfg(target_os = "linux")]
 fn sample_linux_devices() -> Vec<LinuxNpuSample> {
     use std::fs;
     use std::path::Path;
@@ -456,6 +510,7 @@ fn sample_linux_devices() -> Vec<LinuxNpuSample> {
                 suspended: true,
                 mem_used_bytes: None,
                 freq_mhz: None,
+                hw_util_pct: None,
                 counter: None,
             });
             continue;
@@ -463,11 +518,12 @@ fn sample_linux_devices() -> Vec<LinuxNpuSample> {
 
         let mem_used_bytes = read_u64(dev_dir.join("npu_memory_utilization"));
         let freq_mhz = read_u64(dev_dir.join("npu_current_frequency_mhz"));
+        let is_amd_npu =
+            info.driver.as_deref() == Some("amdxdna") || info.pci_vendor.as_deref() == Some("1022");
+        let hw_util_pct = is_amd_npu.then(read_amdgpu_ipu_util_pct).flatten();
         let counter = if let Some(busy_us) = read_u64(dev_dir.join("npu_busy_time_us")) {
             Some(LinuxNpuCounter::BusyTimeUs(busy_us))
-        } else if info.driver.as_deref() == Some("amdxdna")
-            || info.pci_vendor.as_deref() == Some("1022")
-        {
+        } else if is_amd_npu {
             Some(LinuxNpuCounter::FdinfoClients(scan_linux_accel_fdinfo(
                 info.pci_slot.as_deref(),
                 info.driver.as_deref(),
@@ -482,6 +538,7 @@ fn sample_linux_devices() -> Vec<LinuxNpuSample> {
             suspended: false,
             mem_used_bytes,
             freq_mhz,
+            hw_util_pct,
             counter,
         });
     }
@@ -521,7 +578,7 @@ pub(crate) fn baseline_entries(sample: &NpuUsageSample) -> Vec<NpuUsageEntry> {
             .map(|d| NpuUsageEntry {
                 name: Some(d.name.clone()),
                 device_id: Some(d.device_id.clone()),
-                util_pct: d.suspended.then_some(0),
+                util_pct: d.suspended.then_some(0).or(d.hw_util_pct),
                 mem_used_bytes: d.mem_used_bytes,
                 freq_mhz: d.freq_mhz,
                 suspended: d.suspended,
@@ -651,6 +708,7 @@ drm-engine-npu:\t14003870 ns
                 suspended: false,
                 mem_used_bytes: Some(512 * 1024 * 1024),
                 freq_mhz: Some(1200),
+                hw_util_pct: None,
                 counter: Some(LinuxNpuCounter::BusyTimeUs(1_000_000)),
             },
             LinuxNpuSample {
@@ -659,6 +717,7 @@ drm-engine-npu:\t14003870 ns
                 suspended: false,
                 mem_used_bytes: None,
                 freq_mhz: None,
+                hw_util_pct: None,
                 counter: Some(LinuxNpuCounter::FdinfoClients(prev_clients)),
             },
         ];
@@ -669,6 +728,7 @@ drm-engine-npu:\t14003870 ns
                 suspended: false,
                 mem_used_bytes: Some(512 * 1024 * 1024),
                 freq_mhz: Some(1400),
+                hw_util_pct: None,
                 counter: Some(LinuxNpuCounter::BusyTimeUs(1_400_000)), // +400 ms over 1s => 40%
             },
             LinuxNpuSample {
@@ -677,6 +737,7 @@ drm-engine-npu:\t14003870 ns
                 suspended: false,
                 mem_used_bytes: None,
                 freq_mhz: None,
+                hw_util_pct: None,
                 counter: Some(LinuxNpuCounter::FdinfoClients(curr_clients)),
             },
             LinuxNpuSample {
@@ -685,6 +746,7 @@ drm-engine-npu:\t14003870 ns
                 suspended: true,
                 mem_used_bytes: None,
                 freq_mhz: None,
+                hw_util_pct: None,
                 counter: None,
             },
         ];
@@ -704,10 +766,87 @@ drm-engine-npu:\t14003870 ns
             suspended: false,
             mem_used_bytes: None,
             freq_mhz: None,
+            hw_util_pct: None,
             counter: Some(LinuxNpuCounter::FdinfoClients(HashMap::new())),
         }];
         assert_eq!(
             compute_linux_npu_usage(&prev, &idle, 1.0)[0].util_pct,
+            Some(0)
+        );
+    }
+
+    #[test]
+    fn summarize_amd_ipu_activity_picks_peak_valid_column() {
+        assert_eq!(summarize_amd_ipu_activity(&[]), None);
+        assert_eq!(
+            summarize_amd_ipu_activity(&[0, 0, 0, 0, 0, 0, 0, 0]),
+            Some(0)
+        );
+        assert_eq!(
+            summarize_amd_ipu_activity(&[80, 60, 40, 20, 0, 0, 0, 0]),
+            Some(80)
+        );
+        assert_eq!(summarize_amd_ipu_activity(&[101, 255, 35, 12]), Some(35));
+    }
+
+    #[test]
+    fn compute_linux_npu_usage_falls_back_to_hw_ipu_when_fdinfo_is_empty() {
+        let mut prev_clients = HashMap::new();
+        prev_clients.insert("100:1".to_string(), 100_000_000);
+        let mut curr_active = HashMap::new();
+        curr_active.insert("100:1".to_string(), 450_000_000); // 35%
+
+        let prev = vec![LinuxNpuSample {
+            device_id: "accel0".to_string(),
+            name: "AMD NPU".to_string(),
+            suspended: false,
+            mem_used_bytes: None,
+            freq_mhz: None,
+            hw_util_pct: None,
+            counter: Some(LinuxNpuCounter::FdinfoClients(prev_clients)),
+        }];
+        // Active fdinfo (>0%) wins over hw_util_pct.
+        let active = vec![LinuxNpuSample {
+            device_id: "accel0".to_string(),
+            name: "AMD NPU".to_string(),
+            suspended: false,
+            mem_used_bytes: None,
+            freq_mhz: None,
+            hw_util_pct: Some(20),
+            counter: Some(LinuxNpuCounter::FdinfoClients(curr_active)),
+        }];
+        assert_eq!(
+            compute_linux_npu_usage(&prev, &active, 1.0)[0].util_pct,
+            Some(35)
+        );
+
+        // Empty fdinfo falls back to hw_util_pct.
+        let hw_only = vec![LinuxNpuSample {
+            device_id: "accel0".to_string(),
+            name: "AMD NPU".to_string(),
+            suspended: false,
+            mem_used_bytes: None,
+            freq_mhz: None,
+            hw_util_pct: Some(62),
+            counter: Some(LinuxNpuCounter::FdinfoClients(HashMap::new())),
+        }];
+        assert_eq!(
+            compute_linux_npu_usage(&prev, &hw_only, 1.0)[0].util_pct,
+            Some(62)
+        );
+
+        // Suspended stays 0% even if hw_util_pct is somehow populated.
+        let susp = vec![LinuxNpuSample {
+            device_id: "accel0".to_string(),
+            name: "AMD NPU".to_string(),
+            suspended: true,
+            mem_used_bytes: None,
+            freq_mhz: None,
+            hw_util_pct: Some(99),
+            counter: None,
+        }];
+        assert_eq!(
+            compute_linux_npu_usage(&prev, &susp, 1.0)[0].util_pct,
             Some(0)
         );
     }

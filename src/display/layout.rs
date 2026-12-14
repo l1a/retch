@@ -534,3 +534,22 @@ pub(super) fn render_graphical_side_by_side<W: std::io::Write>(
     };
     render_graphical_side_by_side_with(out, prelude, info_lines, logo_rows, left_col, draw);
 }
+
+#[cfg(test)]
+mod tests {
+    use super::truncate_visible;
+
+    #[test]
+    fn test_truncate_visible_handles_zero_ascii_wide_and_fit() {
+        assert_eq!(truncate_visible("hello", 0), "");
+        assert_eq!(truncate_visible("hello", 10), "hello");
+        assert_eq!(truncate_visible("hello", 5), "hello");
+        assert_eq!(truncate_visible("hello world", 5), "hello");
+        // Wide CJK chars (2 columns each): dropping the boundary char keeps width <= 3.
+        assert_eq!(truncate_visible("a中b", 3), "a中");
+        assert_eq!(truncate_visible("a中b", 2), "a");
+        // 2-column emoji at the boundary is dropped instead of overflowing.
+        assert_eq!(truncate_visible("ab🚀cd", 3), "ab");
+        assert_eq!(truncate_visible("ab🚀cd", 4), "ab🚀");
+    }
+}

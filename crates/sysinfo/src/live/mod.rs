@@ -28,7 +28,7 @@ use std::time::{Instant, SystemTime, UNIX_EPOCH};
 use serde::Serialize;
 
 pub use cpu::{CoreKind, CoreSnapshot, CpuSnapshot, CpuTopology, CpuUsage};
-pub use gpu::GpuLiveSnapshot;
+pub use gpu::{GpuEngineKind, GpuEngineSnapshot, GpuLiveSnapshot};
 pub use io::{DiskIoSnapshot, FilesystemSnapshot, NetIoSnapshot};
 pub use memory::{MemorySnapshot, ZramSnapshot};
 pub use npu::NpuLiveSnapshot;
@@ -364,6 +364,8 @@ mod tests {
         assert_serialize::<CpuSnapshot>();
         assert_serialize::<MemorySnapshot>();
         assert_serialize::<ZramSnapshot>();
+        assert_serialize::<GpuEngineKind>();
+        assert_serialize::<GpuEngineSnapshot>();
         assert_serialize::<GpuLiveSnapshot>();
         assert_serialize::<NpuLiveSnapshot>();
         assert_serialize::<DiskIoSnapshot>();
@@ -427,6 +429,17 @@ mod tests {
         let cpu = second.cpu.expect("cpu snapshot");
         assert!(cpu.total.total_pct.is_finite());
         assert!(second.memory.expect("memory snapshot").total_bytes > 0);
+        if let Some(gpus) = second.gpus {
+            for gpu in gpus {
+                for engine in gpu.engines {
+                    assert!(!engine.name.is_empty());
+                    assert!(
+                        (0.0..=100.0).contains(&engine.util_pct),
+                        "out-of-range engine util: {engine:?}"
+                    );
+                }
+            }
+        }
         if let Some(npus) = second.npus {
             for npu in npus {
                 assert!(!npu.name.is_empty());

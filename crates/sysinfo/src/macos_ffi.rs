@@ -2973,11 +2973,17 @@ pub fn detect_gpu_usage() -> Vec<crate::gpu_usage::GpuUsageEntry> {
             }
             let perf_dict = perf_raw as CFDictionaryRef;
 
-            let util_pct = cf_dict_i64(perf_dict, "Device Utilization %")
-                .or_else(|| cf_dict_i64(perf_dict, "GPU Core Utilization"))
-                .or_else(|| cf_dict_i64(perf_dict, "Renderer Utilization %"))
+            let renderer_util_pct = cf_dict_i64(perf_dict, "Renderer Utilization %")
                 .and_then(|v| u32::try_from(v).ok())
                 .filter(|&v| v <= 100);
+            let tiler_util_pct = cf_dict_i64(perf_dict, "Tiler Utilization %")
+                .and_then(|v| u32::try_from(v).ok())
+                .filter(|&v| v <= 100);
+            let util_pct = cf_dict_i64(perf_dict, "Device Utilization %")
+                .or_else(|| cf_dict_i64(perf_dict, "GPU Core Utilization"))
+                .and_then(|v| u32::try_from(v).ok())
+                .filter(|&v| v <= 100)
+                .or(renderer_util_pct);
 
             let vram_used_bytes = cf_dict_i64(perf_dict, "In use system memory")
                 .or_else(|| cf_dict_i64(perf_dict, "vramUsedBytes"))
@@ -3003,10 +3009,16 @@ pub fn detect_gpu_usage() -> Vec<crate::gpu_usage::GpuUsageEntry> {
                     .flatten()
             });
 
-            if util_pct.is_some() || vram_used_bytes.is_some() {
+            if util_pct.is_some()
+                || vram_used_bytes.is_some()
+                || renderer_util_pct.is_some()
+                || tiler_util_pct.is_some()
+            {
                 out.push(crate::gpu_usage::GpuUsageEntry {
                     name,
                     util_pct,
+                    renderer_util_pct,
+                    tiler_util_pct,
                     vram_used_bytes,
                     vram_total_bytes,
                 });
