@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797237414836,
+  "lastUpdate": 1797283261903,
   "repoUrl": "https://github.com/l1a/retch",
   "entries": {
     "Local - Linux x64 (real hardware)": [
@@ -4680,6 +4680,78 @@ window.BENCHMARK_DATA = {
             "unit": "ns",
             "value": 739790834.2000002,
             "extra": "v0.35.2; AC"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "634380+l1a@users.noreply.github.com",
+            "name": "Ken Tobias",
+            "username": "l1a"
+          },
+          "committer": {
+            "email": "634380+l1a@users.noreply.github.com",
+            "name": "Ken Tobias",
+            "username": "l1a"
+          },
+          "distinct": true,
+          "id": "d09470f5d422543e3fed7f09d0c25c9b23b47704",
+          "message": "Add npu-usage, GPU engines, and scrollable watch presets (#391)\n\n* Add npu-usage, watch presets, and default bars\n\nAdd cross-platform live NPU utilization (npu-usage and LiveMask::NPU / NpuLiveSnapshot) using macOS unprivileged IOReport RTBuddy(ANE) residency and Linux intel_vpu sysfs / amdxdna DRM fdinfo, omitted on Windows and non-NPU hosts. Add NAND sensor classification, macOS GPU vendor inference, and macOS live CPU/memory unit tests. Replace --watch mode cycling with live-only presets (compact, telemetry, detailed), bounded viewport scrolling with SIGWINCH reflow, and Kitty placement cleanup on scroll-off. Default progress bars and rolling 8-sample sparklines on in --watch via display::effective_show_bars (respecting --no-bars and show_bars = false; one-shot runs stay unchanged). Update src/lib.rs docs to retch-sysinfo 0.3, bump retch-cli to 0.36.0 and retch-sysinfo to 0.3.2, and regenerate docs/retch.1 and fastfetch benchmark configs.\n\nAssisted-By: Gemini 4 Neon\n\n* Add per-engine GPU and metrics v3 telemetry\n\nAdd cross-platform per-engine GPU telemetry (GpuEngineKind, GpuEngineSnapshot, GpuLiveSnapshot::engines) using Linux single-pass DRM fdinfo deltas merged with amdgpu sysfs and gpu_metrics v3.0, NVML encoder/decoder utilization, and macOS IOAccelerator Renderer/Tiler stats. Add AMD gpu_metrics v3.0 IPU/NPU fallback in npu_usage (D3cold-safe). Also add unit test coverage for display::layout::truncate_visible per review feedback.\n\nAssisted-By: Gemini 4 Neon\n\n* Fix PR #391 NPU and watch review findings\n\nRestore the prior NPU baseline in CollectState when resampling fails, scope AMD gpu_metrics v3.0 IPU fallback by unambiguous PCI topology instead of taking a global max across GPUs, gate SIGWINCH WaitAction::Resize to TTY alt-screen sessions so piped/JSONL watch never emits duplicate frames on resize, and preserve next_tick_at across Scroll and Resize events so live ticks are not starved. Add unit tests for all four fixes.\n\nAssisted-By: Gemini 4 Neon\n\n* Keep graphical logo when scroll fits viewport\n\nClamp requested scroll_offset against info_lines.saturating_sub(body_viewport) before deciding whether to drop a graphical side-by-side logo, so pressing scroll keys when output already fits never clears Kitty/iTerm2/Sixel placements. Add unit test coverage.\n\nAssisted-By: Gemini 4 Neon",
+          "timestamp": "2026-12-14T13:20:20-08:00",
+          "tree_id": "5cd66f2180eb90f7cd20b15bb8478ed64d41aec4",
+          "url": "https://github.com/l1a/retch/commit/d09470f5d422543e3fed7f09d0c25c9b23b47704"
+        },
+        "date": 1797283261903,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "CLI execution - retch",
+            "unit": "ns",
+            "value": 2574045.1000000006,
+            "extra": "v0.36.0; AC"
+          },
+          {
+            "name": "CLI execution - fastfetch (default)",
+            "unit": "ns",
+            "value": 8811675.4,
+            "extra": "v0.36.0; AC"
+          },
+          {
+            "name": "CLI execution - retch --short",
+            "unit": "ns",
+            "value": 1628996.7999999998,
+            "extra": "v0.36.0; AC"
+          },
+          {
+            "name": "CLI execution - fastfetch (short)",
+            "unit": "ns",
+            "value": 1462589.6,
+            "extra": "v0.36.0; AC"
+          },
+          {
+            "name": "CLI execution - retch --long",
+            "unit": "ns",
+            "value": 213736572.10000002,
+            "extra": "v0.36.0; AC"
+          },
+          {
+            "name": "CLI execution - fastfetch (long)",
+            "unit": "ns",
+            "value": 625681464.2000002,
+            "extra": "v0.36.0; AC"
+          },
+          {
+            "name": "CLI execution - retch --full",
+            "unit": "ns",
+            "value": 370886542.0,
+            "extra": "v0.36.0; AC"
+          },
+          {
+            "name": "CLI execution - fastfetch (full)",
+            "unit": "ns",
+            "value": 735331108.8999999,
+            "extra": "v0.36.0; AC"
           }
         ]
       }
