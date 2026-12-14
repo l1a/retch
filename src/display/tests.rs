@@ -1831,3 +1831,43 @@ fn test_watch_defaults_bars_and_sparklines_on_and_respects_overrides() {
         "expected bars and sparklines with --watch --bars over show_bars = false:\n{override_text}"
     );
 }
+
+#[test]
+fn test_should_keep_graphical_side_by_side_clamps_fitting_scroll_offset() {
+    // offset 0 stays graphical whenever the logo fits, whether or not info overflows.
+    assert!(should_keep_graphical_side_by_side(
+        true, true, 0, 10, 10, 20
+    ));
+    assert!(should_keep_graphical_side_by_side(
+        true, true, 0, 30, 10, 20
+    ));
+
+    // Non-zero requested offset stays graphical when info already fits (clamps to 0).
+    assert!(should_keep_graphical_side_by_side(
+        true, true, 1, 10, 10, 20
+    ));
+    assert!(should_keep_graphical_side_by_side(
+        true,
+        true,
+        usize::MAX,
+        20,
+        20,
+        20
+    ));
+
+    // Actually scrolling overflowing info drops to text mode.
+    assert!(!should_keep_graphical_side_by_side(
+        true, true, 1, 21, 10, 20
+    ));
+
+    // Tall logo, non-graphical logo, or stacked layout never keeps graphical side-by-side.
+    assert!(!should_keep_graphical_side_by_side(
+        true, true, 0, 10, 21, 20
+    ));
+    assert!(!should_keep_graphical_side_by_side(
+        false, true, 0, 10, 10, 20
+    ));
+    assert!(!should_keep_graphical_side_by_side(
+        true, false, 0, 10, 10, 20
+    ));
+}

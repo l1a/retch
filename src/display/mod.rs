@@ -1172,8 +1172,14 @@ pub fn render_frame_with_options(
             (0, false)
         };
         let body_viewport = viewport_rows.saturating_sub(footer_rows).max(1);
-        let keep_graphical_side_by_side =
-            is_graphical && side_by_side && opts.scroll_offset == 0 && logo_height <= body_viewport;
+        let keep_graphical_side_by_side = should_keep_graphical_side_by_side(
+            is_graphical,
+            side_by_side,
+            opts.scroll_offset,
+            formatted_info_lines.len(),
+            logo_height,
+            body_viewport,
+        );
 
         let (frame_is_graphical, frame_is_kitty, total_lines, visible_lines, clamped_offset) =
             if keep_graphical_side_by_side {
@@ -1556,6 +1562,18 @@ pub(crate) fn format_uptime(uptime: &str) -> String {
     }
 
     parts.join(" ")
+}
+
+fn should_keep_graphical_side_by_side(
+    is_graphical: bool,
+    side_by_side: bool,
+    scroll_offset: usize,
+    info_lines: usize,
+    logo_height: usize,
+    body_viewport: usize,
+) -> bool {
+    let effective_scroll_offset = scroll_offset.min(info_lines.saturating_sub(body_viewport));
+    is_graphical && side_by_side && effective_scroll_offset == 0 && logo_height <= body_viewport
 }
 
 /// Returns the `(columns, rows)` a graphical logo image will occupy on this terminal.
