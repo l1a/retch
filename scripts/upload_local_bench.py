@@ -110,7 +110,7 @@ def run_hyperfine(warmup, runs, extra):
 
     The pairs used to be written out here as a private copy, and it had drifted in meaning:
     plain `fastfetch` loaded the developer's OWN fastfetch config, so this suite's fastfetch
-    series measured that config (on arrakis ~75 modules, 529 ms) rather than the fields retch
+    series measured that config (on Linux x64 ~75 modules, 529 ms) rather than the fields retch
     shows. cli_bench.py runs fastfetch with the generated per-mode configs instead.
     """
     has_fastfetch = shutil.which("fastfetch") is not None
