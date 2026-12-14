@@ -396,6 +396,7 @@ mod win_proc {
         let ok =
             unsafe { GetProcessTimes(handle.0, &mut creation, &mut exit, &mut kernel, &mut user) };
         if ok == 0 {
+            // SAFETY: thread-local Win32 error code lookup.
             return Err(map_win_err(unsafe { GetLastError() }));
         }
         let actual_start = (u64::from(creation.high) << 32) | u64::from(creation.low);
@@ -406,6 +407,7 @@ mod win_proc {
         if unsafe { TerminateProcess(handle.0, 1) } != 0 {
             Ok(())
         } else {
+            // SAFETY: thread-local Win32 error code lookup.
             Err(map_win_err(unsafe { GetLastError() }))
         }
     }
@@ -558,6 +560,7 @@ fn read_linux_proc_starttime(pid: u32) -> Option<u64> {
 
 #[cfg(unix)]
 fn lookup_pwuid_name(uid: u32) -> Option<String> {
+    // SAFETY: `libc::passwd` is a plain C struct; the all-zero bit pattern is valid.
     let mut pwd: libc::passwd = unsafe { std::mem::zeroed() };
     let mut buf = vec![0u8; 1024];
     let mut result: *mut libc::passwd = std::ptr::null_mut();
