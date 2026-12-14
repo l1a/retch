@@ -463,18 +463,18 @@ fn sample_net_raw(include_loopback: bool) -> Vec<NetRaw> {
     }
     #[cfg(not(target_os = "linux"))]
     {
-        let mut out: Vec<NetRaw> = crate::io::sample_net_io_with_loopback(include_loopback)
+        let mut out: Vec<NetRaw> = crate::io::sample_net_stats_with_loopback(include_loopback)
             .into_iter()
             .map(|c| NetRaw {
-                interface: c.device,
-                is_up: true,
-                rx_bytes: c.read,
-                tx_bytes: c.write,
-                rx_packets: None,
-                tx_packets: None,
-                rx_errors: None,
-                tx_errors: None,
-                link_speed_mbps: None,
+                interface: c.interface,
+                is_up: c.is_up,
+                rx_bytes: c.rx_bytes,
+                tx_bytes: c.tx_bytes,
+                rx_packets: c.rx_packets,
+                tx_packets: c.tx_packets,
+                rx_errors: c.rx_errors,
+                tx_errors: c.tx_errors,
+                link_speed_mbps: c.link_speed_mbps,
             })
             .collect();
         out.sort_by(|a, b| a.interface.cmp(&b.interface));

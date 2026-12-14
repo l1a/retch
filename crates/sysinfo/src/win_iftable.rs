@@ -35,10 +35,22 @@ pub(crate) struct IfRow {
     /// The adapter's friendly name (`MIB_IF_ROW2.Alias`), e.g. `Wi-Fi`. This is the same
     /// vocabulary sysinfo reports interfaces in, which is what lets the two be matched.
     pub name: String,
+    /// Whether `MIB_IF_ROW2.OperStatus == IfOperStatusUp` (`1`).
+    pub is_up: bool,
     /// Cumulative bytes received (`InOctets`).
     pub in_octets: u64,
     /// Cumulative bytes transmitted (`OutOctets`).
     pub out_octets: u64,
+    /// Cumulative packets received (`InUcastPkts + InNUcastPkts`).
+    pub in_packets: u64,
+    /// Cumulative packets transmitted (`OutUcastPkts + OutNUcastPkts`).
+    pub out_packets: u64,
+    /// Cumulative receive errors (`InErrors`).
+    pub in_errors: u64,
+    /// Cumulative transmit errors (`OutErrors`).
+    pub out_errors: u64,
+    /// Negotiated link speed in Mbit/s, when known and positive.
+    pub link_speed_mbps: Option<u64>,
 }
 
 /// One reportable interface from `GetIfTable2` joined with its unicast IP addresses from
@@ -318,10 +330,20 @@ mod ffi {
             if name.is_empty() {
                 return None;
             }
+            let bps = row.transmit_link_speed.max(row.receive_link_speed);
+            let link_speed_mbps = (bps > 0 && bps != u64::MAX)
+                .then_some(bps / 1_000_000)
+                .filter(|&m| m > 0);
             Some(IfRow {
                 name,
+                is_up: row.oper_status == IF_OPER_STATUS_UP,
                 in_octets: row.in_octets,
                 out_octets: row.out_octets,
+                in_packets: row.in_ucast_pkts.saturating_add(row.in_nucast_pkts),
+                out_packets: row.out_ucast_pkts.saturating_add(row.out_nucast_pkts),
+                in_errors: row.in_errors,
+                out_errors: row.out_errors,
+                link_speed_mbps,
             })
         });
         out.sort_by(|a, b| a.name.cmp(&b.name));

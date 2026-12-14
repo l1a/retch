@@ -113,19 +113,32 @@ pub(crate) fn classify_sensor(chip: &str, label: &str) -> SensorCategory {
     let chip_l = chip.to_ascii_lowercase();
     let label_l = label.to_ascii_lowercase();
 
-    if ["k10temp", "coretemp", "zenpower", "cpu_thermal"]
+    // Check memory before CPU so `peci_dimmtemp` is not captured by `peci`.
+    if ["spd5118", "jc42", "peci_dimmtemp"]
+        .iter()
+        .any(|k| chip_l.contains(k))
+        || label_l.contains("dimm")
+    {
+        return SensorCategory::Memory;
+    }
+    if ["k10temp", "coretemp", "zenpower", "cpu_thermal", "peci"]
         .iter()
         .any(|k| chip_l.contains(k))
         || label_l.contains("tctl")
         || label_l.contains("tdie")
         || label_l.contains("cpu")
         || label_l.contains("core ")
+        || label_l.contains("xeon")
+        || label_l.contains("package id")
     {
         return SensorCategory::Cpu;
     }
-    if ["amdgpu", "nouveau", "i915", "xe", "nvidia"]
+    if ["amdgpu", "nouveau", "i915", "nvidia"]
         .iter()
         .any(|k| chip_l.contains(k))
+        || chip_l == "xe"
+        || chip_l.starts_with("xe-")
+        || chip_l.starts_with("xe_")
         || label_l.contains("gpu")
     {
         return SensorCategory::Gpu;
@@ -133,25 +146,35 @@ pub(crate) fn classify_sensor(chip: &str, label: &str) -> SensorCategory {
     if ["nvme", "drivetemp", "sata"]
         .iter()
         .any(|k| chip_l.contains(k))
+        || label_l.contains("nvme")
     {
         return SensorCategory::Storage;
     }
-    if ["spd5118", "jc42"].iter().any(|k| chip_l.contains(k)) || label_l.contains("dimm") {
-        return SensorCategory::Memory;
-    }
-    if ["bat", "ucsi"].iter().any(|k| chip_l.contains(k)) || label_l.contains("battery") {
+    if chip_l == "bat"
+        || chip_l.starts_with("bat")
+        || chip_l.contains("ucsi")
+        || label_l.contains("battery")
+    {
         return SensorCategory::Battery;
     }
-    if ["iwlwifi", "mt7921", "ath"]
+    if ["iwlwifi", "mt7921", "rtw88", "rtw89"]
         .iter()
         .any(|k| chip_l.contains(k))
+        || chip_l.starts_with("ath")
         || label_l.contains("wifi")
     {
         return SensorCategory::Wifi;
     }
-    if ["acpitz", "nct", "it87", "ec", "thinkpad", "asus"]
-        .iter()
-        .any(|k| chip_l.contains(k))
+    if [
+        "acpitz", "nct6", "it87", "thinkpad", "asus", "dell_smm", "hp_wmi", "gigabyte", "cros_ec",
+    ]
+    .iter()
+    .any(|k| chip_l.contains(k))
+        || chip_l == "ec"
+        || chip_l.ends_with("_ec")
+        || chip_l.ends_with("-ec")
+        || chip_l.starts_with("ec_")
+        || chip_l.starts_with("ec-")
     {
         return SensorCategory::Motherboard;
     }
@@ -377,7 +400,7 @@ impl SensorsCollector {
                         continue;
                     }
                     let label = comp.label().to_string();
-                    let category = classify_sensor(&label, &label);
+                    let category = classify_sensor("", &label);
                     temperatures.push(TempReading {
                         chip: label.clone(),
                         label,
@@ -590,6 +613,44 @@ mod tests {
             SensorCategory::Motherboard
         );
         assert_eq!(classify_sensor("mystery", "aux"), SensorCategory::Other);
+    }
+
+    #[test]
+    fn classify_sensor_avoids_short_substring_collisions() {
+        assert_eq!(
+            classify_sensor("peci_cputemp", "Package id 0"),
+            SensorCategory::Cpu
+        );
+        assert_eq!(
+            classify_sensor("peci_dimmtemp", "DIMM A1"),
+            SensorCategory::Memory
+        );
+        assert_eq!(classify_sensor("xe", "temp1"), SensorCategory::Gpu);
+        assert_eq!(classify_sensor("xe-pci-0300", "temp1"), SensorCategory::Gpu);
+        assert_eq!(
+            classify_sensor("", "Intel Xeon Package 0"),
+            SensorCategory::Cpu
+        );
+        assert_eq!(
+            classify_sensor("Intel Xeon", "Intel Xeon"),
+            SensorCategory::Cpu
+        );
+        assert_eq!(
+            classify_sensor("asus-ec-sensors", "Motherboard"),
+            SensorCategory::Motherboard
+        );
+        assert_eq!(
+            classify_sensor("cros_ec", "local"),
+            SensorCategory::Motherboard
+        );
+        assert_eq!(
+            classify_sensor("", "PCIe Controller"),
+            SensorCategory::Other
+        );
+        assert_eq!(
+            classify_sensor("", "NVMe Composite"),
+            SensorCategory::Storage
+        );
     }
 
     #[test]
