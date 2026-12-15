@@ -13,7 +13,6 @@ use retch_cli::display;
 use retch_cli::fetch::{CollectOptions, CollectState, SystemInfo};
 use retch_cli::fields::{self, Mode};
 use retch_cli::watch::{run_watch_interactive, WatchEvent, WatchHistory};
-use std::io::Write;
 
 fn main() -> anyhow::Result<()> {
     let cli = Cli::parse();
@@ -507,8 +506,7 @@ fn main() -> anyhow::Result<()> {
         &display::RenderOptions::default(),
     )?;
     let mut stdout = std::io::stdout().lock();
-    stdout.write_all(&frame.bytes)?;
-    stdout.flush()?;
+    let _ = retch_cli::watch::write_frame_checked(&mut stdout, &frame.bytes)?;
     Ok(())
 }
 
