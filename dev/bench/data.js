@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797292710786,
+  "lastUpdate": 1797311436995,
   "repoUrl": "https://github.com/l1a/retch",
   "entries": {
     "Local - Linux x64 (real hardware)": [
@@ -4824,6 +4824,78 @@ window.BENCHMARK_DATA = {
             "unit": "ns",
             "value": 733636200.3000001,
             "extra": "v0.36.1; AC"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "634380+l1a@users.noreply.github.com",
+            "name": "Ken Tobias",
+            "username": "l1a"
+          },
+          "committer": {
+            "email": "634380+l1a@users.noreply.github.com",
+            "name": "Ken Tobias",
+            "username": "l1a"
+          },
+          "distinct": true,
+          "id": "ef11a08df2ed7dc0c182f599cef6e26a2ea357d8",
+          "message": "Fix Intel Linux and macOS live telemetry (#393)\n\nAdd BatteryState::NotCharging, Default derives, Intel i915/xe static and live GPU telemetry, tunnel is_up, BAT hwmon power fallback, and macOS Arm64 live/static telemetry. Bump retch-cli to 0.36.2 and retch-sysinfo to 0.3.3.\n\nAssisted-By: Gemini 4 Neon",
+          "timestamp": "2026-12-14T21:09:55-08:00",
+          "tree_id": "a42b09dd5f0afdce3d8f598e3e68ed82096148f2",
+          "url": "https://github.com/l1a/retch/commit/ef11a08df2ed7dc0c182f599cef6e26a2ea357d8"
+        },
+        "date": 1797311436995,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "CLI execution - retch",
+            "unit": "ns",
+            "value": 3667013.6000000006,
+            "extra": "v0.36.2; battery"
+          },
+          {
+            "name": "CLI execution - fastfetch (default)",
+            "unit": "ns",
+            "value": 13271514.3,
+            "extra": "v0.36.2; battery"
+          },
+          {
+            "name": "CLI execution - retch --short",
+            "unit": "ns",
+            "value": 2682522.2,
+            "extra": "v0.36.2; battery"
+          },
+          {
+            "name": "CLI execution - fastfetch (short)",
+            "unit": "ns",
+            "value": 2288836.8000000003,
+            "extra": "v0.36.2; battery"
+          },
+          {
+            "name": "CLI execution - retch --long",
+            "unit": "ns",
+            "value": 224027157.40000004,
+            "extra": "v0.36.2; battery"
+          },
+          {
+            "name": "CLI execution - fastfetch (long)",
+            "unit": "ns",
+            "value": 632736991.6,
+            "extra": "v0.36.2; battery"
+          },
+          {
+            "name": "CLI execution - retch --full",
+            "unit": "ns",
+            "value": 369281727.1000001,
+            "extra": "v0.36.2; battery"
+          },
+          {
+            "name": "CLI execution - fastfetch (full)",
+            "unit": "ns",
+            "value": 757407551.0000001,
+            "extra": "v0.36.2; battery"
           }
         ]
       }
