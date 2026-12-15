@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797358538561,
+  "lastUpdate": 1797362524951,
   "repoUrl": "https://github.com/l1a/retch",
   "entries": {
     "Local - Linux x64 (real hardware)": [
@@ -6194,6 +6194,78 @@ window.BENCHMARK_DATA = {
             "unit": "ns",
             "value": 1909189662.6,
             "extra": "v0.36.3; AC"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "634380+l1a@users.noreply.github.com",
+            "name": "Ken Tobias",
+            "username": "l1a"
+          },
+          "committer": {
+            "email": "634380+l1a@users.noreply.github.com",
+            "name": "Ken Tobias",
+            "username": "l1a"
+          },
+          "distinct": true,
+          "id": "5b4b251787365e7db2fb587b534effec6d50eb52",
+          "message": "Add macOS SMC, IOReport, and rusage telemetry (#395)\n\n* Add macOS SMC, IOReport, and rusage telemetry\n\nAdd unprivileged AppleSMC live fans and power rails, persistent per-driver IOReport (ApplePMGR/AGXAccelerator) + pmgr DVFS live per-core E/P CPU MHz, GPU MHz, and cpu-freq ranges, proc_pid_rusage (RUSAGE_INFO_V4) per-process disk I/O rates, PMU tcal filtering, and APFS /System/Volumes/Data deduplication. Bump retch-cli to 0.37.0 and retch-sysinfo to 0.3.5.\n\nAssisted-By: Gemini 4 Neon\n\n* Fix CI cfg gates and restore macOS Send",
+          "timestamp": "2026-12-15T11:20:53-08:00",
+          "tree_id": "e87563be039852de0b857a67be7c100856c42eab",
+          "url": "https://github.com/l1a/retch/commit/5b4b251787365e7db2fb587b534effec6d50eb52"
+        },
+        "date": 1797362524951,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "CLI execution - retch",
+            "unit": "ns",
+            "value": 55489008.6,
+            "extra": "v0.37.0; AC"
+          },
+          {
+            "name": "CLI execution - fastfetch (default)",
+            "unit": "ns",
+            "value": 133850587.6,
+            "extra": "v0.37.0; AC"
+          },
+          {
+            "name": "CLI execution - retch --short",
+            "unit": "ns",
+            "value": 6884937.4,
+            "extra": "v0.37.0; AC"
+          },
+          {
+            "name": "CLI execution - fastfetch (short)",
+            "unit": "ns",
+            "value": 13685791.899999999,
+            "extra": "v0.37.0; AC"
+          },
+          {
+            "name": "CLI execution - retch --long",
+            "unit": "ns",
+            "value": 223851829.39999998,
+            "extra": "v0.37.0; AC"
+          },
+          {
+            "name": "CLI execution - fastfetch (long)",
+            "unit": "ns",
+            "value": 1776319337.6999998,
+            "extra": "v0.37.0; AC"
+          },
+          {
+            "name": "CLI execution - retch --full",
+            "unit": "ns",
+            "value": 360385695.9000001,
+            "extra": "v0.37.0; AC"
+          },
+          {
+            "name": "CLI execution - fastfetch (full)",
+            "unit": "ns",
+            "value": 1819836375.1,
+            "extra": "v0.37.0; AC"
           }
         ]
       }
