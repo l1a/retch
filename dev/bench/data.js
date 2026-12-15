@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797311911951,
+  "lastUpdate": 1797311912271,
   "repoUrl": "https://github.com/l1a/retch",
   "entries": {
     "Local - Linux x64 (real hardware)": [
@@ -54123,6 +54123,118 @@ window.BENCHMARK_DATA = {
           {
             "name": "systeminfo__collect",
             "value": 657244565,
+            "unit": "ns"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "634380+l1a@users.noreply.github.com",
+            "name": "Ken Tobias",
+            "username": "l1a"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "ef11a08df2ed7dc0c182f599cef6e26a2ea357d8",
+          "message": "Fix Intel Linux and macOS live telemetry (#393)\n\nAdd BatteryState::NotCharging, Default derives, Intel i915/xe static and live GPU telemetry, tunnel is_up, BAT hwmon power fallback, and macOS Arm64 live/static telemetry. Bump retch-cli to 0.36.2 and retch-sysinfo to 0.3.3.\n\nAssisted-By: Gemini 4 Neon",
+          "timestamp": "2026-12-14T21:09:55-08:00",
+          "tree_id": "a42b09dd5f0afdce3d8f598e3e68ed82096148f2",
+          "url": "https://github.com/l1a/retch/commit/ef11a08df2ed7dc0c182f599cef6e26a2ea357d8"
+        },
+        "date": 1797311912209,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "CLI execution - fastfetch (default)",
+            "value": 47215420,
+            "unit": "ns",
+            "extra": "v0.36.2"
+          },
+          {
+            "name": "CLI execution - fastfetch (full)",
+            "value": 2564934690.0000005,
+            "unit": "ns",
+            "extra": "v0.36.2"
+          },
+          {
+            "name": "CLI execution - fastfetch (long)",
+            "value": 1344107680,
+            "unit": "ns",
+            "extra": "v0.36.2"
+          },
+          {
+            "name": "CLI execution - fastfetch (short)",
+            "value": 27231940,
+            "unit": "ns",
+            "extra": "v0.36.2"
+          },
+          {
+            "name": "CLI execution - retch",
+            "value": 33394210,
+            "unit": "ns",
+            "extra": "v0.36.2"
+          },
+          {
+            "name": "CLI execution - retch --full",
+            "value": 794960430.0000001,
+            "unit": "ns",
+            "extra": "v0.36.2"
+          },
+          {
+            "name": "CLI execution - retch --long",
+            "value": 346114610.0000001,
+            "unit": "ns",
+            "extra": "v0.36.2"
+          },
+          {
+            "name": "CLI execution - retch --short",
+            "value": 27352070,
+            "unit": "ns",
+            "extra": "v0.36.2"
+          },
+          {
+            "name": "display__parse_monitor_name_from_edid",
+            "value": 252.9482516869091,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_refresh_rate_from_edid",
+            "value": 2.9479950869939104,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_serial_number_from_edid",
+            "value": 171.28540546209612,
+            "unit": "ns"
+          },
+          {
+            "name": "fetch__format_cpu_cores",
+            "value": 1360.5443061383517,
+            "unit": "ns"
+          },
+          {
+            "name": "gpu__detect_gpus",
+            "value": 47487.44307372805,
+            "unit": "ns"
+          },
+          {
+            "name": "network__parse_iw_link_output",
+            "value": 559.3382786137458,
+            "unit": "ns"
+          },
+          {
+            "name": "network__parse_netsh_output",
+            "value": 685.7423517658215,
+            "unit": "ns"
+          },
+          {
+            "name": "systeminfo__collect",
+            "value": 678288985,
             "unit": "ns"
           }
         ]
