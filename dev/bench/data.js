@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797363372828,
+  "lastUpdate": 1797363373250,
   "repoUrl": "https://github.com/l1a/retch",
   "entries": {
     "Local - Linux x64 (real hardware)": [
@@ -55365,6 +55365,118 @@ window.BENCHMARK_DATA = {
           {
             "name": "systeminfo__collect",
             "value": 626220705,
+            "unit": "ns"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "634380+l1a@users.noreply.github.com",
+            "name": "Ken Tobias",
+            "username": "l1a"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "5b4b251787365e7db2fb587b534effec6d50eb52",
+          "message": "Add macOS SMC, IOReport, and rusage telemetry (#395)\n\n* Add macOS SMC, IOReport, and rusage telemetry\n\nAdd unprivileged AppleSMC live fans and power rails, persistent per-driver IOReport (ApplePMGR/AGXAccelerator) + pmgr DVFS live per-core E/P CPU MHz, GPU MHz, and cpu-freq ranges, proc_pid_rusage (RUSAGE_INFO_V4) per-process disk I/O rates, PMU tcal filtering, and APFS /System/Volumes/Data deduplication. Bump retch-cli to 0.37.0 and retch-sysinfo to 0.3.5.\n\nAssisted-By: Gemini 4 Neon\n\n* Fix CI cfg gates and restore macOS Send",
+          "timestamp": "2026-12-15T11:20:53-08:00",
+          "tree_id": "e87563be039852de0b857a67be7c100856c42eab",
+          "url": "https://github.com/l1a/retch/commit/5b4b251787365e7db2fb587b534effec6d50eb52"
+        },
+        "date": 1797363373168,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "CLI execution - fastfetch (default)",
+            "value": 47573770,
+            "unit": "ns",
+            "extra": "v0.37.0"
+          },
+          {
+            "name": "CLI execution - fastfetch (full)",
+            "value": 2548146919.9999995,
+            "unit": "ns",
+            "extra": "v0.37.0"
+          },
+          {
+            "name": "CLI execution - fastfetch (long)",
+            "value": 1343835040.0000002,
+            "unit": "ns",
+            "extra": "v0.37.0"
+          },
+          {
+            "name": "CLI execution - fastfetch (short)",
+            "value": 24128300,
+            "unit": "ns",
+            "extra": "v0.37.0"
+          },
+          {
+            "name": "CLI execution - retch",
+            "value": 27823770.000000004,
+            "unit": "ns",
+            "extra": "v0.37.0"
+          },
+          {
+            "name": "CLI execution - retch --full",
+            "value": 771302980,
+            "unit": "ns",
+            "extra": "v0.37.0"
+          },
+          {
+            "name": "CLI execution - retch --long",
+            "value": 315661370.00000006,
+            "unit": "ns",
+            "extra": "v0.37.0"
+          },
+          {
+            "name": "CLI execution - retch --short",
+            "value": 24783220.000000004,
+            "unit": "ns",
+            "extra": "v0.37.0"
+          },
+          {
+            "name": "display__parse_monitor_name_from_edid",
+            "value": 250.29449242764673,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_refresh_rate_from_edid",
+            "value": 2.9510333573200604,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_serial_number_from_edid",
+            "value": 170.55935916767942,
+            "unit": "ns"
+          },
+          {
+            "name": "fetch__format_cpu_cores",
+            "value": 1317.8514278863768,
+            "unit": "ns"
+          },
+          {
+            "name": "gpu__detect_gpus",
+            "value": 48430.70697653951,
+            "unit": "ns"
+          },
+          {
+            "name": "network__parse_iw_link_output",
+            "value": 567.6260193723353,
+            "unit": "ns"
+          },
+          {
+            "name": "network__parse_netsh_output",
+            "value": 686.0137361597973,
+            "unit": "ns"
+          },
+          {
+            "name": "systeminfo__collect",
+            "value": 645587320,
             "unit": "ns"
           }
         ]
