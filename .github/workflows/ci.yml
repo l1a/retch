@@ -13,7 +13,23 @@ env:
 permissions:
   contents: read
 
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
 jobs:
+  lints:
+    name: Format
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
+        with:
+          components: rustfmt
+      - name: Format check
+        run: cargo fmt -- --check
+
   checks:
     name: Offline Repository Guards
     runs-on: ubuntu-latest
@@ -102,18 +118,21 @@ jobs:
         if: ${{ !matrix.container }}
         uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
         with:
-          components: rustfmt, clippy
+          components: clippy
 
-      - name: Add rustfmt and clippy (Fedora)
+      - name: Add clippy (Fedora)
         if: startsWith(matrix.platform, 'fedora')
-        run: rustup component add rustfmt clippy
+        run: rustup component add clippy
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Format check
-        run: cargo fmt -- --check
+      - name: Trust checkout directory (Fedora)
+        if: startsWith(matrix.platform, 'fedora')
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
       - name: Clippy
         run: cargo clippy --locked --workspace --all-targets -- -D warnings
       - name: Rustdoc check
+        if: matrix.platform == 'ubuntu-x64' || matrix.platform == 'macos' || matrix.platform == 'windows-x64'
         env:
           RUSTDOCFLAGS: "-D warnings -W rustdoc::broken-intra-doc-links -W rustdoc::private-intra-doc-links -W rustdoc::invalid-html-tags -W rustdoc::bare-urls"
         run: cargo doc --locked --workspace --no-deps --all-features
@@ -142,6 +161,7 @@ jobs:
         with:
           components: clippy
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
       - name: Clippy (no default features)
         run: cargo clippy --locked -p retch-cli --no-default-features --all-targets -- -D warnings
       - name: Build (no default features)
