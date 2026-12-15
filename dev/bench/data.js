@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797363371934,
+  "lastUpdate": 1797363372358,
   "repoUrl": "https://github.com/l1a/retch",
   "entries": {
     "Local - Linux x64 (real hardware)": [
@@ -28147,6 +28147,138 @@ window.BENCHMARK_DATA = {
           {
             "name": "network__parse_proc_net_route",
             "value": 177.70608174188337,
+            "unit": "ns"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "634380+l1a@users.noreply.github.com",
+            "name": "Ken Tobias",
+            "username": "l1a"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "5b4b251787365e7db2fb587b534effec6d50eb52",
+          "message": "Add macOS SMC, IOReport, and rusage telemetry (#395)\n\n* Add macOS SMC, IOReport, and rusage telemetry\n\nAdd unprivileged AppleSMC live fans and power rails, persistent per-driver IOReport (ApplePMGR/AGXAccelerator) + pmgr DVFS live per-core E/P CPU MHz, GPU MHz, and cpu-freq ranges, proc_pid_rusage (RUSAGE_INFO_V4) per-process disk I/O rates, PMU tcal filtering, and APFS /System/Volumes/Data deduplication. Bump retch-cli to 0.37.0 and retch-sysinfo to 0.3.5.\n\nAssisted-By: Gemini 4 Neon\n\n* Fix CI cfg gates and restore macOS Send",
+          "timestamp": "2026-12-15T11:20:53-08:00",
+          "tree_id": "e87563be039852de0b857a67be7c100856c42eab",
+          "url": "https://github.com/l1a/retch/commit/5b4b251787365e7db2fb587b534effec6d50eb52"
+        },
+        "date": 1797363372280,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "CLI execution - fastfetch (default)",
+            "value": 2308828,
+            "unit": "ns",
+            "extra": "v0.37.0"
+          },
+          {
+            "name": "CLI execution - fastfetch (full)",
+            "value": 253259422.29999998,
+            "unit": "ns",
+            "extra": "v0.37.0"
+          },
+          {
+            "name": "CLI execution - fastfetch (long)",
+            "value": 253250242.8,
+            "unit": "ns",
+            "extra": "v0.37.0"
+          },
+          {
+            "name": "CLI execution - fastfetch (short)",
+            "value": 1472062.7000000002,
+            "unit": "ns",
+            "extra": "v0.37.0"
+          },
+          {
+            "name": "CLI execution - retch",
+            "value": 3343463.1,
+            "unit": "ns",
+            "extra": "v0.37.0"
+          },
+          {
+            "name": "CLI execution - retch --full",
+            "value": 206810468.20000005,
+            "unit": "ns",
+            "extra": "v0.37.0"
+          },
+          {
+            "name": "CLI execution - retch --long",
+            "value": 206648901.8,
+            "unit": "ns",
+            "extra": "v0.37.0"
+          },
+          {
+            "name": "CLI execution - retch --short",
+            "value": 2136786.6,
+            "unit": "ns",
+            "extra": "v0.37.0"
+          },
+          {
+            "name": "SystemInfo__collect",
+            "value": 203743926.5333333,
+            "unit": "ns"
+          },
+          {
+            "name": "audio__parse_asound_cards",
+            "value": 997.2832564265088,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_monitor_name_from_edid",
+            "value": 127.17147521662255,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_refresh_rate_from_edid",
+            "value": 2.947543402531212,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_serial_number_from_edid",
+            "value": 67.70033887624561,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_xrandr_displays",
+            "value": 9220.534528584183,
+            "unit": "ns"
+          },
+          {
+            "name": "fetch__detect_cpu_cache",
+            "value": 376805.1299130577,
+            "unit": "ns"
+          },
+          {
+            "name": "fetch__detect_cpu_freq_range",
+            "value": 5842.685780206432,
+            "unit": "ns"
+          },
+          {
+            "name": "fetch__format_cpu_cores",
+            "value": 4154.630701134205,
+            "unit": "ns"
+          },
+          {
+            "name": "gpu__detect_gpus",
+            "value": 69809.17774079954,
+            "unit": "ns"
+          },
+          {
+            "name": "network__parse_iw_link_output",
+            "value": 394.5457869809971,
+            "unit": "ns"
+          },
+          {
+            "name": "network__parse_proc_net_route",
+            "value": 238.7516512822871,
             "unit": "ns"
           }
         ]
