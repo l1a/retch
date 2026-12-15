@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797358537867,
+  "lastUpdate": 1797358538212,
   "repoUrl": "https://github.com/l1a/retch",
   "entries": {
     "Local - Linux x64 (real hardware)": [
@@ -45843,6 +45843,118 @@ window.BENCHMARK_DATA = {
           {
             "name": "systeminfo__collect",
             "value": 283735325,
+            "unit": "ns"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "634380+l1a@users.noreply.github.com",
+            "name": "Ken Tobias",
+            "username": "l1a"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "405bded033ec8c894ac7aedd1f07d4e920217699",
+          "message": "Fix macOS display fallback, high_c, and EPIPE (#394)\n\nAdd CoreGraphics online + IOMobileFramebuffer/clamshell display and brightness fallbacks on macOS, leave non-Linux TempReading::high_c unset instead of reporting sysinfo::Component::max() session peaks, and exit cleanly on BrokenPipe or closed Unix stdout FIFOs across --watch and one-shot output. Bump retch-cli to 0.36.3 and retch-sysinfo to 0.3.4.\n\nAssisted-By: Gemini 4 Neon",
+          "timestamp": "2026-12-15T10:03:47-08:00",
+          "tree_id": "29e7cd9c7f02525654b63651a926f1dbb476f7b2",
+          "url": "https://github.com/l1a/retch/commit/405bded033ec8c894ac7aedd1f07d4e920217699"
+        },
+        "date": 1797358538142,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "CLI execution - fastfetch (default)",
+            "value": 31505170.000000007,
+            "unit": "ns",
+            "extra": "v0.36.3"
+          },
+          {
+            "name": "CLI execution - fastfetch (full)",
+            "value": 2391053340,
+            "unit": "ns",
+            "extra": "v0.36.3"
+          },
+          {
+            "name": "CLI execution - fastfetch (long)",
+            "value": 1372293510,
+            "unit": "ns",
+            "extra": "v0.36.3"
+          },
+          {
+            "name": "CLI execution - fastfetch (short)",
+            "value": 11492100,
+            "unit": "ns",
+            "extra": "v0.36.3"
+          },
+          {
+            "name": "CLI execution - retch",
+            "value": 15088620,
+            "unit": "ns",
+            "extra": "v0.36.3"
+          },
+          {
+            "name": "CLI execution - retch --full",
+            "value": 310032040,
+            "unit": "ns",
+            "extra": "v0.36.3"
+          },
+          {
+            "name": "CLI execution - retch --long",
+            "value": 259654530.00000006,
+            "unit": "ns",
+            "extra": "v0.36.3"
+          },
+          {
+            "name": "CLI execution - retch --short",
+            "value": 12419400,
+            "unit": "ns",
+            "extra": "v0.36.3"
+          },
+          {
+            "name": "display__parse_monitor_name_from_edid",
+            "value": 187.93205428463483,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_refresh_rate_from_edid",
+            "value": 3.365194513471659,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_serial_number_from_edid",
+            "value": 120.22085794624577,
+            "unit": "ns"
+          },
+          {
+            "name": "fetch__format_cpu_cores",
+            "value": 750.0476012405485,
+            "unit": "ns"
+          },
+          {
+            "name": "gpu__detect_gpus",
+            "value": 27696.039835955577,
+            "unit": "ns"
+          },
+          {
+            "name": "network__parse_iw_link_output",
+            "value": 410.89606670407585,
+            "unit": "ns"
+          },
+          {
+            "name": "network__parse_netsh_output",
+            "value": 455.05436133807973,
+            "unit": "ns"
+          },
+          {
+            "name": "systeminfo__collect",
+            "value": 263538115,
             "unit": "ns"
           }
         ]
