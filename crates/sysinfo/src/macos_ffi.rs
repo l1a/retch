@@ -194,13 +194,16 @@ extern "C" {
     ) -> i32;
     /// `name` must point to an `io_name_t`, i.e. a 128-byte buffer.
     pub fn IORegistryEntryGetName(entry: IOService, name: *mut i8) -> i32;
+    #[cfg(feature = "live")]
     pub fn IOServiceOpen(
         service: IOService,
         owning_task: u32,
         connect_type: u32,
         connect: *mut u32,
     ) -> i32;
+    #[cfg(feature = "live")]
     pub fn IOServiceClose(connect: u32) -> i32;
+    #[cfg(feature = "live")]
     pub fn IOConnectCallStructMethod(
         connection: u32,
         selector: u32,
@@ -3593,8 +3596,11 @@ struct IoReportFns {
     create_samples:
         unsafe extern "C" fn(CFTypeRef, CFMutableDictionaryRef, *const c_void) -> CFDictionaryRef,
     channel_get_format: unsafe extern "C" fn(CFTypeRef) -> i32,
+    #[cfg(feature = "live")]
     channel_get_group: unsafe extern "C" fn(CFTypeRef) -> CFStringRef,
+    #[cfg(feature = "live")]
     channel_get_subgroup: unsafe extern "C" fn(CFTypeRef) -> CFStringRef,
+    #[cfg(feature = "live")]
     channel_get_name: unsafe extern "C" fn(CFTypeRef) -> CFStringRef,
     state_get_count: unsafe extern "C" fn(CFTypeRef) -> i32,
     state_get_name_for_index: unsafe extern "C" fn(CFTypeRef, i32) -> CFStringRef,
@@ -3611,8 +3617,11 @@ fn load_ioreport() -> Option<&'static IoReportFns> {
             let create_subscription = dl::sym(lib, c"IOReportCreateSubscription")?;
             let create_samples = dl::sym(lib, c"IOReportCreateSamples")?;
             let channel_get_format = dl::sym(lib, c"IOReportChannelGetFormat")?;
+            #[cfg(feature = "live")]
             let channel_get_group = dl::sym(lib, c"IOReportChannelGetGroup")?;
+            #[cfg(feature = "live")]
             let channel_get_subgroup = dl::sym(lib, c"IOReportChannelGetSubGroup")?;
+            #[cfg(feature = "live")]
             let channel_get_name = dl::sym(lib, c"IOReportChannelGetChannelName")?;
             let state_get_count = dl::sym(lib, c"IOReportStateGetCount")?;
             let state_get_name_for_index = dl::sym(lib, c"IOReportStateGetNameForIndex")?;
@@ -3648,14 +3657,17 @@ fn load_ioreport() -> Option<&'static IoReportFns> {
                         *mut c_void,
                         unsafe extern "C" fn(CFTypeRef) -> i32,
                     >(channel_get_format),
+                    #[cfg(feature = "live")]
                     channel_get_group: std::mem::transmute::<
                         *mut c_void,
                         unsafe extern "C" fn(CFTypeRef) -> CFStringRef,
                     >(channel_get_group),
+                    #[cfg(feature = "live")]
                     channel_get_subgroup: std::mem::transmute::<
                         *mut c_void,
                         unsafe extern "C" fn(CFTypeRef) -> CFStringRef,
                     >(channel_get_subgroup),
+                    #[cfg(feature = "live")]
                     channel_get_name: std::mem::transmute::<
                         *mut c_void,
                         unsafe extern "C" fn(CFTypeRef) -> CFStringRef,
@@ -3752,6 +3764,12 @@ struct IoReportDriverSub {
     sub_ch_raw: CFMutableDictionaryRef,
 }
 
+// SAFETY: `_sub` (`IOReportSubscriptionRef`) and `_sub_ch` (`CFMutableDictionaryRef`) are
+// exclusively owned CoreFoundation objects with no thread affinity, never shared across threads
+// (`!Sync`), accessed solely via `&mut self`, and released via `CFRelease` on drop.
+#[cfg(feature = "live")]
+unsafe impl Send for IoReportDriverSub {}
+
 #[cfg(feature = "live")]
 impl IoReportDriverSub {
     fn open_for_service_class(cls: &std::ffi::CStr) -> Option<Self> {
@@ -3805,7 +3823,7 @@ impl IoReportDriverSub {
     }
 
     fn sample_state_channels(
-        &self,
+        &mut self,
         group_filter: &str,
         subgroup_filter: &str,
     ) -> Vec<(String, Vec<(String, u64)>)> {
@@ -4232,22 +4250,22 @@ impl MacSmcConnection {
         let num_fans = self
             .read_numeric("FNum")
             .map(|n| n.round() as i64)
-            .filter(|&n| (0..=16).contains(&n))
+            .filter(|&n| (0..=15).contains(&n))
             .unwrap_or(0) as u32;
         let mut out = Vec::with_capacity(num_fans as usize);
         for i in 0..num_fans {
             let Some(rpm_f) = self
-                .read_numeric(&format!("F{i}Ac"))
+                .read_numeric(&format!("F{i:X}Ac"))
                 .filter(|v| (0.0..=30_000.0).contains(v))
             else {
                 continue;
             };
             let max_rpm = self
-                .read_numeric(&format!("F{i}Mx"))
+                .read_numeric(&format!("F{i:X}Mx"))
                 .filter(|v| (1.0..=30_000.0).contains(v))
                 .map(|v| v.round() as u32);
             let label = self
-                .read_raw(&format!("F{i}ID"))
+                .read_raw(&format!("F{i:X}ID"))
                 .and_then(|(dt, sz, raw)| parse_smc_fan_name(dt, sz, &raw))
                 .unwrap_or_else(|| format!("Fan {}", i + 1));
             out.push(crate::live::FanReading {

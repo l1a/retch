@@ -486,4 +486,11 @@ mod tests {
             }
         }
     }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn live_collector_is_send_on_macos() {
+        fn assert_send<T: Send>() {}
+        assert_send::<LiveCollector>();
+    }
 }
