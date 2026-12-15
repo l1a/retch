@@ -1007,6 +1007,41 @@ pub fn run_watch_loop(
     })
 }
 
+/// Write `bytes` to `writer` and flush, returning `Ok(false)` on [`std::io::ErrorKind::BrokenPipe`]
+/// so piped callers (e.g. `retch --watch --format jsonl | head -n 1`) exit cleanly without an
+/// `EPIPE` error message while all other I/O errors still propagate.
+pub fn write_frame_checked(writer: &mut impl Write, bytes: &[u8]) -> std::io::Result<bool> {
+    match writer.write_all(bytes).and_then(|()| writer.flush()) {
+        Ok(()) => Ok(true),
+        Err(err) if err.kind() == std::io::ErrorKind::BrokenPipe => Ok(false),
+        Err(err) => Err(err),
+    }
+}
+
+#[cfg(unix)]
+fn is_fifo_fd(fd: libc::c_int) -> bool {
+    // SAFETY: `st` is zeroed before `fstat` writes into it for open descriptor `fd`.
+    let mut st: libc::stat = unsafe { std::mem::zeroed() };
+    // SAFETY: `st` points to valid writable `libc::stat` storage.
+    if unsafe { libc::fstat(fd, &mut st) } != 0 {
+        return false;
+    }
+    (st.st_mode & libc::S_IFMT) == libc::S_IFIFO
+}
+
+#[cfg(unix)]
+fn is_pipe_write_end_closed(fd: libc::c_int) -> bool {
+    let mut pfd = libc::pollfd {
+        fd,
+        events: libc::POLLOUT,
+        revents: 0,
+    };
+    // SAFETY: `pfd` is a valid single-element stack struct referencing open `fd`.
+    let ready = unsafe { libc::poll(&mut pfd, 1, 0) };
+    // Check only POLLHUP | POLLERR (never POLLNVAL, which macOS reports for `/dev/null`).
+    ready > 0 && (pfd.revents & (libc::POLLHUP | libc::POLLERR)) != 0
+}
+
 /// Run `next_frame` on every [`WatchEvent`] until interrupted (`q`/`Q`, `Ctrl+C`, `SIGTERM`,
 /// or `SIGQUIT`; supports `Ctrl+Z` suspend/resume cleanly on Unix).
 ///
@@ -1021,6 +1056,8 @@ pub fn run_watch_interactive(
     mut next_frame: impl FnMut(WatchEvent) -> anyhow::Result<Option<(Vec<u8>, bool, bool)>>,
 ) -> anyhow::Result<()> {
     let stdout_is_tty = std::io::stdout().is_terminal();
+    #[cfg(unix)]
+    let stdout_is_pipe = !stdout_is_tty && is_fifo_fd(libc::STDOUT_FILENO);
     install_stop_handler();
     // Defer entering the alt screen and configuring input until tick 1 finishes so slow initial
     // probes and terminal queries (e.g. Zellij Kitty `/dev/tty`) run undisturbed first.
@@ -1047,7 +1084,7 @@ pub fn run_watch_interactive(
                 *input_guard.borrow_mut() = Some(WatchInputGuard::enter());
             }
             let mut out = std::io::stdout().lock();
-            if stdout_is_tty && use_alt_screen {
+            let written = if stdout_is_tty && use_alt_screen {
                 // Clear prior graphics (and delete Kitty placements) when scrolling off a
                 // graphical logo into text mode.
                 let clear_prior_graphics = prev_was_graphical && !is_graphical;
@@ -1057,16 +1094,25 @@ pub fn run_watch_interactive(
                     is_graphical || clear_prior_graphics,
                     delete_kitty,
                 );
-                out.write_all(&wrapped)?;
-                prev_was_graphical = is_graphical;
-                prev_had_kitty = is_kitty;
+                let ok = write_frame_checked(&mut out, &wrapped)?;
+                if ok {
+                    prev_was_graphical = is_graphical;
+                    prev_had_kitty = is_kitty;
+                }
+                ok
             } else {
-                out.write_all(&frame_bytes)?;
+                write_frame_checked(&mut out, &frame_bytes)?
+            };
+            if !written {
+                STOP_REQUESTED.store(true, Ordering::Relaxed);
             }
-            out.flush()?;
             Ok(())
         },
         &mut |wait| {
+            #[cfg(unix)]
+            if stdout_is_pipe && is_pipe_write_end_closed(libc::STDOUT_FILENO) {
+                return WaitAction::Key(WatchKey::Quit);
+            }
             #[cfg(unix)]
             if handle_pending_suspend(&screen_guard, &input_guard) {
                 return WaitAction::Redraw;
@@ -1083,6 +1129,10 @@ pub fn run_watch_interactive(
                 }
                 None
             };
+            #[cfg(unix)]
+            if stdout_is_pipe && is_pipe_write_end_closed(libc::STDOUT_FILENO) {
+                return WaitAction::Key(WatchKey::Quit);
+            }
             #[cfg(unix)]
             if handle_pending_suspend(&screen_guard, &input_guard) {
                 return WaitAction::Redraw;
@@ -1977,5 +2027,87 @@ mod tests {
         assert_eq!(ticks, 2, "expected 2 ticks without starvation: {events:?}");
         assert!(scrolls >= 1, "expected scroll event: {events:?}");
         assert!(resizes >= 1, "expected resize event: {events:?}");
+    }
+
+    #[test]
+    fn write_frame_checked_ignores_broken_pipe_and_propagates_other_errors() {
+        struct MockWriter {
+            buf: Vec<u8>,
+            write_err: Option<std::io::ErrorKind>,
+            flush_err: Option<std::io::ErrorKind>,
+        }
+
+        impl Write for MockWriter {
+            fn write(&mut self, data: &[u8]) -> std::io::Result<usize> {
+                if let Some(kind) = self.write_err {
+                    return Err(std::io::Error::new(kind, "mock write error"));
+                }
+                self.buf.extend_from_slice(data);
+                Ok(data.len())
+            }
+
+            fn flush(&mut self) -> std::io::Result<()> {
+                if let Some(kind) = self.flush_err {
+                    return Err(std::io::Error::new(kind, "mock flush error"));
+                }
+                Ok(())
+            }
+        }
+
+        let mut ok_writer = MockWriter {
+            buf: Vec::new(),
+            write_err: None,
+            flush_err: None,
+        };
+        assert!(write_frame_checked(&mut ok_writer, b"hello\n").unwrap());
+        assert_eq!(ok_writer.buf, b"hello\n");
+
+        let mut pipe_write = MockWriter {
+            buf: Vec::new(),
+            write_err: Some(std::io::ErrorKind::BrokenPipe),
+            flush_err: None,
+        };
+        assert!(!write_frame_checked(&mut pipe_write, b"hello\n").unwrap());
+
+        let mut pipe_flush = MockWriter {
+            buf: Vec::new(),
+            write_err: None,
+            flush_err: Some(std::io::ErrorKind::BrokenPipe),
+        };
+        assert!(!write_frame_checked(&mut pipe_flush, b"hello\n").unwrap());
+
+        let mut perm_err = MockWriter {
+            buf: Vec::new(),
+            write_err: Some(std::io::ErrorKind::PermissionDenied),
+            flush_err: None,
+        };
+        let err = write_frame_checked(&mut perm_err, b"hello\n").unwrap_err();
+        assert_eq!(err.kind(), std::io::ErrorKind::PermissionDenied);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn unix_pipe_closure_detection_tracks_reader_fd() {
+        let mut fds = [0 as libc::c_int; 2];
+        // SAFETY: `fds` is a valid two-element buffer for `pipe`.
+        assert_eq!(unsafe { libc::pipe(fds.as_mut_ptr()) }, 0);
+        let [read_fd, write_fd] = fds;
+
+        assert!(is_fifo_fd(write_fd));
+        assert!(!is_pipe_write_end_closed(write_fd));
+
+        // SAFETY: `read_fd` is an open pipe descriptor owned by this test.
+        unsafe { libc::close(read_fd) };
+        assert!(is_pipe_write_end_closed(write_fd));
+        // SAFETY: `write_fd` is an open pipe descriptor owned by this test.
+        unsafe { libc::close(write_fd) };
+
+        let tmp_path =
+            std::env::temp_dir().join(format!("retch-fifo-check-{}", std::process::id()));
+        let file = std::fs::File::create(&tmp_path).expect("create temp regular file");
+        use std::os::unix::io::AsRawFd;
+        assert!(!is_fifo_fd(file.as_raw_fd()));
+        drop(file);
+        let _ = std::fs::remove_file(&tmp_path);
     }
 }

@@ -2503,3 +2503,68 @@ fn test_cli_watch_bars_default_and_overrides() {
         );
     }
 }
+
+#[test]
+fn test_cli_watch_jsonl_exits_cleanly_on_broken_pipe() {
+    use std::io::{BufRead, BufReader, Read};
+    use std::process::Stdio;
+    use std::time::{Duration, Instant};
+
+    let bin_path = env!("CARGO_BIN_EXE_retch");
+    let mut child = Command::new(bin_path)
+        .args([
+            "--watch",
+            "0.5",
+            "--format",
+            "jsonl",
+            "--fields",
+            "os,datetime",
+            "--no-logo",
+        ])
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("Failed to spawn retch --watch");
+
+    let mut stdout = BufReader::new(child.stdout.take().expect("piped stdout"));
+    let mut first_line = String::new();
+    let bytes_read = stdout
+        .read_line(&mut first_line)
+        .expect("Failed to read first JSONL line");
+    assert!(bytes_read > 0, "expected at least one JSONL tick");
+    let parsed: serde_json::Value =
+        serde_json::from_str(&first_line).expect("first JSONL line should be valid JSON");
+    assert!(
+        parsed.get("os").is_some(),
+        "expected 'os' field in JSONL tick: {parsed}"
+    );
+    drop(stdout);
+
+    let deadline = Instant::now() + Duration::from_secs(5);
+    let status = loop {
+        if let Some(status) = child.try_wait().expect("Failed to poll child") {
+            break status;
+        }
+        if Instant::now() >= deadline {
+            let _ = child.kill();
+            let _ = child.wait();
+            panic!("retch --watch did not exit within 5s after stdout pipe closed");
+        }
+        std::thread::sleep(Duration::from_millis(25));
+    };
+
+    let mut stderr = String::new();
+    if let Some(mut err_pipe) = child.stderr.take() {
+        err_pipe
+            .read_to_string(&mut stderr)
+            .expect("Failed to read stderr");
+    }
+    assert!(
+        status.success(),
+        "expected clean exit status on BrokenPipe, got {status:?}, stderr: {stderr:?}"
+    );
+    assert!(
+        stderr.is_empty(),
+        "expected empty stderr on BrokenPipe, got: {stderr:?}"
+    );
+}
