@@ -463,9 +463,25 @@ mod tests {
         {
             if let Some(sensors) = second.sensors {
                 for temp in sensors.temperatures {
+                    assert!(
+                        !temp.label.eq_ignore_ascii_case("pmu tcal"),
+                        "PMU tcal calibration sensor must be filtered: {temp:?}"
+                    );
                     if temp.label.to_ascii_lowercase().contains("nand") {
                         assert_eq!(temp.category, SensorCategory::Storage);
                     }
+                }
+            }
+            if let Some(filesystems) = second.filesystems {
+                if let Some(root) = filesystems.iter().find(|f| f.mount_point == "/") {
+                    assert!(
+                        !filesystems.iter().any(|f| {
+                            f.mount_point == "/System/Volumes/Data"
+                                && f.fs_type.eq_ignore_ascii_case("apfs")
+                                && f.total_bytes == root.total_bytes
+                        }),
+                        "duplicate APFS /System/Volumes/Data should be deduplicated: {filesystems:?}"
+                    );
                 }
             }
         }

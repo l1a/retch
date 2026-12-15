@@ -464,6 +464,7 @@ use time::*;
 
 #[doc(hidden)]
 pub use cpu::{detect_cpu_cache, detect_cpu_freq_range, format_cpu_cores};
+pub(crate) use system::is_ignored_sensor_label;
 
 impl SystemInfo {
     /// Collects system information using sysinfo and environment probes.
