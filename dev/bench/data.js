@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797311912271,
+  "lastUpdate": 1797357905300,
   "repoUrl": "https://github.com/l1a/retch",
   "entries": {
     "Local - Linux x64 (real hardware)": [
@@ -6122,6 +6122,78 @@ window.BENCHMARK_DATA = {
             "unit": "ns",
             "value": 2581824391.4,
             "extra": "v0.31.3; AC"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "634380+l1a@users.noreply.github.com",
+            "name": "Ken Tobias",
+            "username": "l1a"
+          },
+          "committer": {
+            "email": "634380+l1a@users.noreply.github.com",
+            "name": "Ken Tobias",
+            "username": "l1a"
+          },
+          "distinct": true,
+          "id": "405bded033ec8c894ac7aedd1f07d4e920217699",
+          "message": "Fix macOS display fallback, high_c, and EPIPE (#394)\n\nAdd CoreGraphics online + IOMobileFramebuffer/clamshell display and brightness fallbacks on macOS, leave non-Linux TempReading::high_c unset instead of reporting sysinfo::Component::max() session peaks, and exit cleanly on BrokenPipe or closed Unix stdout FIFOs across --watch and one-shot output. Bump retch-cli to 0.36.3 and retch-sysinfo to 0.3.4.\n\nAssisted-By: Gemini 4 Neon",
+          "timestamp": "2026-12-15T10:03:47-08:00",
+          "tree_id": "29e7cd9c7f02525654b63651a926f1dbb476f7b2",
+          "url": "https://github.com/l1a/retch/commit/405bded033ec8c894ac7aedd1f07d4e920217699"
+        },
+        "date": 1797357905300,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "CLI execution - retch",
+            "unit": "ns",
+            "value": 57313083.400000006,
+            "extra": "v0.36.3; AC"
+          },
+          {
+            "name": "CLI execution - fastfetch (default)",
+            "unit": "ns",
+            "value": 133188495.90000004,
+            "extra": "v0.36.3; AC"
+          },
+          {
+            "name": "CLI execution - retch --short",
+            "unit": "ns",
+            "value": 6779362.700000001,
+            "extra": "v0.36.3; AC"
+          },
+          {
+            "name": "CLI execution - fastfetch (short)",
+            "unit": "ns",
+            "value": 13304799.799999999,
+            "extra": "v0.36.3; AC"
+          },
+          {
+            "name": "CLI execution - retch --long",
+            "unit": "ns",
+            "value": 224595466.8,
+            "extra": "v0.36.3; AC"
+          },
+          {
+            "name": "CLI execution - fastfetch (long)",
+            "unit": "ns",
+            "value": 1769018670.7000003,
+            "extra": "v0.36.3; AC"
+          },
+          {
+            "name": "CLI execution - retch --full",
+            "unit": "ns",
+            "value": 365039691.70000005,
+            "extra": "v0.36.3; AC"
+          },
+          {
+            "name": "CLI execution - fastfetch (full)",
+            "unit": "ns",
+            "value": 1909189662.6,
+            "extra": "v0.36.3; AC"
           }
         ]
       }
