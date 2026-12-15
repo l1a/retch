@@ -6,10 +6,6 @@ on:
   pull_request:
     branches: [ "main" ]
     paths:
-      - '**/*.rs'
-      - '**/Cargo.toml'
-      - '**/README.md'
-      - 'Cargo.lock'
       - 'packaging/**'
       # The recipes that publish packaging/aur (aur-publish / aur-srcinfo / aur-check) live
       # in the Justfile, so a change there can alter the AUR tooling without touching
@@ -42,10 +38,15 @@ on:
       # would otherwise reach main without copr_check.py's self-test ever running it.
       - '.github/workflows/copr.yml'
       - '.github/workflows/packaging.yml'
+      - '.github/workflows/release.yml'
   workflow_dispatch:
 
 permissions:
   contents: read
+
+concurrency:
+  group: packaging-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   # Every channel's description and licence against packaging/metadata.toml. Offline and
