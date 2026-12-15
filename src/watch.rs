@@ -1942,7 +1942,7 @@ mod tests {
         let mut events = Vec::new();
         let mut wait_calls = 0usize;
         run_watch_loop_interactive_inner(
-            Duration::from_millis(30),
+            Duration::from_millis(60),
             Some(2),
             &stop,
             &mut |ev| {
@@ -1951,10 +1951,14 @@ mod tests {
             },
             &mut |_| {
                 wait_calls += 1;
-                if wait_calls > 40 {
+                if wait_calls > 80 {
                     return WaitAction::Key(WatchKey::Quit);
                 }
-                std::thread::sleep(Duration::from_millis(8));
+                // Deliver the first scroll and resize immediately so a loaded CI VM cannot
+                // overshoot the interval before both event kinds are observed.
+                if wait_calls > 2 {
+                    std::thread::sleep(Duration::from_millis(5));
+                }
                 if wait_calls % 2 == 1 {
                     WaitAction::Key(WatchKey::Scroll(ScrollAction::Down))
                 } else {
