@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797311911290,
+  "lastUpdate": 1797311911620,
   "repoUrl": "https://github.com/l1a/retch",
   "entries": {
     "Local - Linux x64 (real hardware)": [
@@ -36637,6 +36637,128 @@ window.BENCHMARK_DATA = {
           {
             "name": "network__parse_iw_link_output",
             "value": 560.5955596386938,
+            "unit": "ns"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "634380+l1a@users.noreply.github.com",
+            "name": "Ken Tobias",
+            "username": "l1a"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "ef11a08df2ed7dc0c182f599cef6e26a2ea357d8",
+          "message": "Fix Intel Linux and macOS live telemetry (#393)\n\nAdd BatteryState::NotCharging, Default derives, Intel i915/xe static and live GPU telemetry, tunnel is_up, BAT hwmon power fallback, and macOS Arm64 live/static telemetry. Bump retch-cli to 0.36.2 and retch-sysinfo to 0.3.3.\n\nAssisted-By: Gemini 4 Neon",
+          "timestamp": "2026-12-14T21:09:55-08:00",
+          "tree_id": "a42b09dd5f0afdce3d8f598e3e68ed82096148f2",
+          "url": "https://github.com/l1a/retch/commit/ef11a08df2ed7dc0c182f599cef6e26a2ea357d8"
+        },
+        "date": 1797311911557,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "CLI execution - fastfetch (default)",
+            "value": 459226912.4,
+            "unit": "ns",
+            "extra": "v0.36.2"
+          },
+          {
+            "name": "CLI execution - fastfetch (full)",
+            "value": 1070636120.9,
+            "unit": "ns",
+            "extra": "v0.36.2"
+          },
+          {
+            "name": "CLI execution - fastfetch (long)",
+            "value": 1085803579,
+            "unit": "ns",
+            "extra": "v0.36.2"
+          },
+          {
+            "name": "CLI execution - fastfetch (short)",
+            "value": 27885629.099999998,
+            "unit": "ns",
+            "extra": "v0.36.2"
+          },
+          {
+            "name": "CLI execution - retch",
+            "value": 401253791.7,
+            "unit": "ns",
+            "extra": "v0.36.2"
+          },
+          {
+            "name": "CLI execution - retch --full",
+            "value": 493362100,
+            "unit": "ns",
+            "extra": "v0.36.2"
+          },
+          {
+            "name": "CLI execution - retch --long",
+            "value": 469950020.79999995,
+            "unit": "ns",
+            "extra": "v0.36.2"
+          },
+          {
+            "name": "CLI execution - retch --short",
+            "value": 16238970.700000001,
+            "unit": "ns",
+            "extra": "v0.36.2"
+          },
+          {
+            "name": "SystemInfo__collect",
+            "value": 329097479.15,
+            "unit": "ns"
+          },
+          {
+            "name": "camera__parse_macos_camera",
+            "value": 665.8138576735847,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_monitor_name_from_edid",
+            "value": 225.5838311724211,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_refresh_rate_from_edid",
+            "value": 3.5807891866627015,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_serial_number_from_edid",
+            "value": 152.54113760248364,
+            "unit": "ns"
+          },
+          {
+            "name": "fetch__detect_cpu_cache",
+            "value": 14927.572184047234,
+            "unit": "ns"
+          },
+          {
+            "name": "fetch__format_cpu_cores",
+            "value": 1428.356159339611,
+            "unit": "ns"
+          },
+          {
+            "name": "gamepad__parse_macos_gamepad",
+            "value": 356.3489972737837,
+            "unit": "ns"
+          },
+          {
+            "name": "gpu__detect_gpus",
+            "value": 128223.17495911517,
+            "unit": "ns"
+          },
+          {
+            "name": "network__parse_iw_link_output",
+            "value": 563.27626470631,
             "unit": "ns"
           }
         ]
