@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797380923233,
+  "lastUpdate": 1797380923599,
   "repoUrl": "https://github.com/l1a/retch",
   "entries": {
     "Local - Linux x64 (real hardware)": [
@@ -28483,6 +28483,138 @@ window.BENCHMARK_DATA = {
           {
             "name": "network__parse_proc_net_route",
             "value": 238.7516512822871,
+            "unit": "ns"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "634380+l1a@users.noreply.github.com",
+            "name": "Ken Tobias",
+            "username": "l1a"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "f52828c87ec3c42b21a6320888328fba628a27c3",
+          "message": "Add ProcessDetail and inspect_process API (#399)\n\n* Add ProcessDetail and inspect_process API\n\nAdd on-demand, PID-reuse-safe ProcessDetail and inspect_process() to retch-sysinfo 0.3.6 across Linux (/proc), macOS (libproc/sysctl/proc_pid_rusage), and Windows (kernel32 + single-PID sysinfo), exposing env_count only. Bump retch-cli to 0.37.2, update docs/NOTES.md, regenerate docs/retch.1, and add parser/live/ABI tests.\n\nAssisted-By: Gemini 4 Neon\n\n* Fold Dependabot rusqlite and action bumps\n\nRoll in Dependabot updates #397 (rusqlite 0.43.0 -> 0.44.0, libsqlite3-sys 0.40.0 -> 0.41.0) and #398 (anthropics/claude-code-action 1.0.296 -> 1.0.298).",
+          "timestamp": "2026-12-15T16:19:05-08:00",
+          "tree_id": "d47caf2ed41f237bcdf281ee901a08799bbe0acc",
+          "url": "https://github.com/l1a/retch/commit/f52828c87ec3c42b21a6320888328fba628a27c3"
+        },
+        "date": 1797380923536,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "CLI execution - fastfetch (default)",
+            "value": 2091581.7000000002,
+            "unit": "ns",
+            "extra": "v0.37.2"
+          },
+          {
+            "name": "CLI execution - fastfetch (full)",
+            "value": 564919793.7000002,
+            "unit": "ns",
+            "extra": "v0.37.2"
+          },
+          {
+            "name": "CLI execution - fastfetch (long)",
+            "value": 253242864.6,
+            "unit": "ns",
+            "extra": "v0.37.2"
+          },
+          {
+            "name": "CLI execution - fastfetch (short)",
+            "value": 1280069.2,
+            "unit": "ns",
+            "extra": "v0.37.2"
+          },
+          {
+            "name": "CLI execution - retch",
+            "value": 2762935.8000000003,
+            "unit": "ns",
+            "extra": "v0.37.2"
+          },
+          {
+            "name": "CLI execution - retch --full",
+            "value": 398982235.59999996,
+            "unit": "ns",
+            "extra": "v0.37.2"
+          },
+          {
+            "name": "CLI execution - retch --long",
+            "value": 205975080.99999997,
+            "unit": "ns",
+            "extra": "v0.37.2"
+          },
+          {
+            "name": "CLI execution - retch --short",
+            "value": 2020110.6,
+            "unit": "ns",
+            "extra": "v0.37.2"
+          },
+          {
+            "name": "SystemInfo__collect",
+            "value": 368311014.1,
+            "unit": "ns"
+          },
+          {
+            "name": "audio__parse_asound_cards",
+            "value": 1004.2811999198808,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_monitor_name_from_edid",
+            "value": 120.77558336154725,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_refresh_rate_from_edid",
+            "value": 2.947040674986625,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_serial_number_from_edid",
+            "value": 65.39840281051248,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_xrandr_displays",
+            "value": 8994.445926607406,
+            "unit": "ns"
+          },
+          {
+            "name": "fetch__detect_cpu_cache",
+            "value": 376302.72011320177,
+            "unit": "ns"
+          },
+          {
+            "name": "fetch__detect_cpu_freq_range",
+            "value": 5923.18910105567,
+            "unit": "ns"
+          },
+          {
+            "name": "fetch__format_cpu_cores",
+            "value": 4100.066796398773,
+            "unit": "ns"
+          },
+          {
+            "name": "gpu__detect_gpus",
+            "value": 69500.76015028647,
+            "unit": "ns"
+          },
+          {
+            "name": "network__parse_iw_link_output",
+            "value": 388.6735976362112,
+            "unit": "ns"
+          },
+          {
+            "name": "network__parse_proc_net_route",
+            "value": 233.46299133779576,
             "unit": "ns"
           }
         ]
