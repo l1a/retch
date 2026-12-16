@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797458583293,
+  "lastUpdate": 1797461691470,
   "repoUrl": "https://github.com/l1a/retch",
   "entries": {
     "Local - Linux x64 (real hardware)": [
@@ -5040,6 +5040,78 @@ window.BENCHMARK_DATA = {
             "unit": "ns",
             "value": 750357228.2,
             "extra": "v0.37.4; AC"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "634380+l1a@users.noreply.github.com",
+            "name": "Ken Tobias",
+            "username": "l1a"
+          },
+          "committer": {
+            "email": "634380+l1a@users.noreply.github.com",
+            "name": "Ken Tobias",
+            "username": "l1a"
+          },
+          "distinct": true,
+          "id": "82d9dfd00c563668391c42369848ff15ae796b82",
+          "message": "Decouple macOS into overnight CI and release (#402)\n\n* Decouple macOS into overnight CI and release\n\nAssisted-By: Gemini 4 Neon\n\n* Fix CodeQL checkout output names\n\n* Rename macOS preflight job id to detect",
+          "timestamp": "2026-12-16T14:54:16-08:00",
+          "tree_id": "9fc85a3aca72b14f436049c9a748816e853aeaf9",
+          "url": "https://github.com/l1a/retch/commit/82d9dfd00c563668391c42369848ff15ae796b82"
+        },
+        "date": 1797461691470,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "CLI execution - retch",
+            "unit": "ns",
+            "value": 2368741.3000000003,
+            "extra": "v0.37.5; AC"
+          },
+          {
+            "name": "CLI execution - fastfetch (default)",
+            "unit": "ns",
+            "value": 9241379.999999998,
+            "extra": "v0.37.5; AC"
+          },
+          {
+            "name": "CLI execution - retch --short",
+            "unit": "ns",
+            "value": 1756990.5999999999,
+            "extra": "v0.37.5; AC"
+          },
+          {
+            "name": "CLI execution - fastfetch (short)",
+            "unit": "ns",
+            "value": 1777383.7000000004,
+            "extra": "v0.37.5; AC"
+          },
+          {
+            "name": "CLI execution - retch --long",
+            "unit": "ns",
+            "value": 214297166.20000002,
+            "extra": "v0.37.5; AC"
+          },
+          {
+            "name": "CLI execution - fastfetch (long)",
+            "unit": "ns",
+            "value": 627635424.2,
+            "extra": "v0.37.5; AC"
+          },
+          {
+            "name": "CLI execution - retch --full",
+            "unit": "ns",
+            "value": 352613036.70000005,
+            "extra": "v0.37.5; AC"
+          },
+          {
+            "name": "CLI execution - fastfetch (full)",
+            "unit": "ns",
+            "value": 739403040.5999999,
+            "extra": "v0.37.5; AC"
           }
         ]
       }
