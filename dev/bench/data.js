@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797461691470,
+  "lastUpdate": 1797465038940,
   "repoUrl": "https://github.com/l1a/retch",
   "entries": {
     "Local - Linux x64 (real hardware)": [
@@ -7180,6 +7180,78 @@ window.BENCHMARK_DATA = {
             "unit": "ns",
             "value": 2928399400,
             "extra": "v0.37.3; AC"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "634380+l1a@users.noreply.github.com",
+            "name": "Ken Tobias",
+            "username": "l1a"
+          },
+          "committer": {
+            "email": "634380+l1a@users.noreply.github.com",
+            "name": "Ken Tobias",
+            "username": "l1a"
+          },
+          "distinct": true,
+          "id": "c9231be86c2e690b46457b2a6efbf01af91699af",
+          "message": "Add native Windows live sensors and battery stats (#403)\n\n* Add native Windows live sensors and battery stats\n\nAdd crates/sysinfo/src/win_sensors.rs using unprivileged PerfLib v2 Thermal Zone Information, zero-access StorageDeviceTemperatureProperty (51), and GUID_DEVICE_ENERGY_METER V1/V2 RAPL energy deltas (0.036 W per pWh/100ns tick), plus feature-agnostic win_d3dkmt::sample_gpu_sensors() for GPU temp/limits/fan RPMs.\n\nExtend Windows battery IOCTLs with IOCTL_BATTERY_QUERY_STATUS, CycleCount, voltage_v, power_watts, and BATTERY_POWER_ON_LINE -> NotCharging state classification. Wire into live::sensors and fetch temp_handle (with Components fallback on empty), bump retch-cli to 0.37.6 and retch-sysinfo to 0.3.8, and refresh docs/retch.1.\n\nAssisted-By: Gemini\n\n* Gate EMI_UNIT_PICOWATT_HOURS to Windows\n\nEMI_UNIT_PICOWATT_HOURS is only referenced inside #[cfg(target_os = windows)] mod os, so gate it to avoid dead_code on Linux and macOS clippy.\n\n* Fix StorageDeviceTemperatureProperty ID to 52",
+          "timestamp": "2026-12-16T15:48:56-08:00",
+          "tree_id": "92e92609ef958dbc23b46b620b8ab94a93c4ae32",
+          "url": "https://github.com/l1a/retch/commit/c9231be86c2e690b46457b2a6efbf01af91699af"
+        },
+        "date": 1797465038940,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "CLI execution - retch",
+            "unit": "ns",
+            "value": 26890880.0,
+            "extra": "v0.37.6; AC"
+          },
+          {
+            "name": "CLI execution - fastfetch (default)",
+            "unit": "ns",
+            "value": 238174619.99999997,
+            "extra": "v0.37.6; AC"
+          },
+          {
+            "name": "CLI execution - retch --short",
+            "unit": "ns",
+            "value": 25680140.000000007,
+            "extra": "v0.37.6; AC"
+          },
+          {
+            "name": "CLI execution - fastfetch (short)",
+            "unit": "ns",
+            "value": 49374510.0,
+            "extra": "v0.37.6; AC"
+          },
+          {
+            "name": "CLI execution - retch --long",
+            "unit": "ns",
+            "value": 350582260.00000006,
+            "extra": "v0.37.6; AC"
+          },
+          {
+            "name": "CLI execution - fastfetch (long)",
+            "unit": "ns",
+            "value": 1651067870.0,
+            "extra": "v0.37.6; AC"
+          },
+          {
+            "name": "CLI execution - retch --full",
+            "unit": "ns",
+            "value": 582041930.0,
+            "extra": "v0.37.6; AC"
+          },
+          {
+            "name": "CLI execution - fastfetch (full)",
+            "unit": "ns",
+            "value": 3040427950.0000005,
+            "extra": "v0.37.6; AC"
           }
         ]
       }
