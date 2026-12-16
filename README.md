@@ -55,7 +55,7 @@ Licensed **GPL-3.0-or-later**.
   - **Virtualization**: Detects hypervisors/VMs (`KVM/QEMU`, `VMware`, `VirtualBox`, `Hyper-V`, `Parallels`, `Apple Virtualization`), WSL1/WSL2, containers (`Podman`, `Docker`, `Toolbox`, `Distrobox`, `LXC`, `systemd-nspawn`), and Flatpak sandboxes cleanly without subprocesses.
   - **Security Posture**: Reports UEFI Secure Boot, SELinux/AppArmor mode, and root LUKS/dm-crypt encryption (Linux), SIP (`csrutil`) and FileVault (`fdesetup`) (macOS), and unprivileged Secure Boot / HVCI / BitLocker BootStatus from the registry (Windows).
   - **Audio Devices**: Detects active audio servers (PipeWire, PulseAudio, ALSA on Linux; CoreAudio on macOS; Windows Audio on Windows).
-  - **Disks & Temp**: Measures active disk mounts (hiding loopback/temporary volumes) and temperature sensors.
+  - **Disks & Temp**: Measures active disk mounts (hiding loopback/temporary volumes) and temperature sensors (Linux `hwmon`, macOS `IOKit`, and unprivileged Windows `PerfLib v2` ACPI thermal zones, `D3DKMT` GPU temps, and NVMe/storage IOCTLs).
   - **Disk & Network Throughput**: `disk-io` and `net-io` rates, measured over the run's own collection window rather than a dedicated sleep (Linux, Windows, macOS).
   - **Graphics APIs & Hardware Codecs**: Vulkan, OpenGL and OpenCL versions from the installed loaders plus hardware video decode/encode codec support (`codec`: VA-API on Linux, VideoToolbox on macOS, Media Foundation on Windows; full mode). Each is simply absent when unavailable.
   - **Physical Memory (`phys-mem`)**: Per-DIMM type, capacity, and speed unprivileged via `/run/udev/data/+dmi:id` with `dmidecode` as root fallback on Linux, the IOKit device tree on Apple Silicon (`system_profiler` on Intel Macs), or the SMBIOS table read natively (Windows, no PowerShell and no admin). On Linux, shows the module's actual running speed alongside its rated speed when they differ (e.g. `4800 MT/s (rated 6000 MT/s)`, as when XMP/EXPO isn't enabled).
@@ -63,7 +63,7 @@ Licensed **GPL-3.0-or-later**.
   - **Network Interfaces**: Outputs IPv4 & IPv6 addresses for active interfaces.
   - **Wi-Fi**: Details SSID, band frequency, channel, link rates (RX/TX on Linux, TX-only on macOS), adapter hardware, and Wi-Fi 7 Multi-Link Operation (MLO) bands.
   - **Bluetooth**: Reports adapter controller state, manufacturer/model, and connected device names/counts.
-- **Battery Info**: Uses a custom, native implementation (no heavy dependencies) to extract capacity, vendor/model, time remaining, and battery health.
+- **Battery Info**: Uses a custom, native implementation (no heavy dependencies) to extract capacity, vendor/model, time remaining, battery health, and live voltage/wattage/cycle counts (`Not charging` supported on Linux, macOS, and Windows).
 - **Software & Desktop Environment**:
   - **Shell Version**: Identifies the *running* shell (process tree, not `$SHELL`) and parses versions (`bash`, `zsh`, `fish`, `nu`, `pwsh`, `elvish`, `tcsh`).
   - **Desktop Environment & WM**: Detects GNOME, KDE, macOS Aqua, Windows, etc. WM is shown separately (e.g. Mutter under GNOME) and suppressed when identical to the DE.
