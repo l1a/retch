@@ -6,7 +6,7 @@
 //! Uses three zero-elevation Win32 sources verified against Windows SDK `10.0.26100.0`:
 //! - **PerfLib v2** (`advapi32.dll`) `Thermal Zone Information` counter set for ACPI temperatures
 //!   (unlike WMI `MSAcpi_ThermalZoneTemperature`, which fails without elevation).
-//! - **`IOCTL_STORAGE_QUERY_PROPERTY`** (`StorageDeviceTemperatureProperty = 51` on a zero-access
+//! - **`IOCTL_STORAGE_QUERY_PROPERTY`** (`StorageDeviceTemperatureProperty = 52` on a zero-access
 //!   `\\.\PhysicalDriveN` handle) for NVMe and SATA composite/secondary temperatures and limits.
 //! - **`GUID_DEVICE_ENERGY_METER`** (`emi.h` V1/V2 `IOCTL_EMI_GET_MEASUREMENT`) for CPU RAPL
 //!   energy deltas converted directly to watts.
@@ -606,7 +606,7 @@ mod os {
 
     const IOCTL_STORAGE_QUERY_PROPERTY: u32 = 0x002D_1400;
     const STORAGE_DEVICE_PROPERTY: u32 = 0;
-    const STORAGE_DEVICE_TEMPERATURE_PROPERTY: u32 = 51;
+    const STORAGE_DEVICE_TEMPERATURE_PROPERTY: u32 = 52;
     const PROPERTY_STANDARD_QUERY: u32 = 0;
     const BUS_TYPE_NVME: u32 = 17;
     const MAX_STORAGE_DRIVES: u32 = 16;
@@ -801,7 +801,7 @@ mod os {
         }
     }
 
-    /// Reads storage temperatures via `StorageDeviceTemperatureProperty` (51) on zero-access
+    /// Reads storage temperatures via `StorageDeviceTemperatureProperty` (52) on zero-access
     /// handles to `\\.\PhysicalDrive0..16`.
     pub(crate) fn read_windows_storage_temperatures() -> Vec<WinTempReading> {
         let mut out = Vec::new();
