@@ -1669,4 +1669,35 @@ mod tests {
         ];
         assert_eq!(sum_all_segment_resident(&segs), 16 * 1024 * 1024);
     }
+
+    #[cfg(feature = "live")]
+    #[test]
+    fn d3d_engine_class_maps_all_variants_to_live_kind() {
+        use crate::live::GpuEngineKind;
+
+        assert_eq!(
+            D3dEngineClass::Graphics.to_live_kind(),
+            GpuEngineKind::Graphics
+        );
+        assert_eq!(
+            D3dEngineClass::Compute.to_live_kind(),
+            GpuEngineKind::Compute
+        );
+        assert_eq!(D3dEngineClass::Copy.to_live_kind(), GpuEngineKind::Copy);
+        assert_eq!(
+            D3dEngineClass::VideoDecode.to_live_kind(),
+            GpuEngineKind::VideoDecode
+        );
+        assert_eq!(
+            D3dEngineClass::VideoEncode.to_live_kind(),
+            GpuEngineKind::VideoEncode
+        );
+        assert_eq!(D3dEngineClass::Video.to_live_kind(), GpuEngineKind::Video);
+        assert_eq!(
+            D3dEngineClass::VideoEnhance.to_live_kind(),
+            GpuEngineKind::VideoEnhance
+        );
+        assert_eq!(D3dEngineClass::Jpeg.to_live_kind(), GpuEngineKind::Jpeg);
+        assert_eq!(D3dEngineClass::Tiler.to_live_kind(), GpuEngineKind::Tiler);
+    }
 }
