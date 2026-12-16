@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797380923599,
+  "lastUpdate": 1797380923945,
   "repoUrl": "https://github.com/l1a/retch",
   "entries": {
     "Local - Linux x64 (real hardware)": [
@@ -37889,6 +37889,128 @@ window.BENCHMARK_DATA = {
           {
             "name": "network__parse_iw_link_output",
             "value": 617.3474432965588,
+            "unit": "ns"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "634380+l1a@users.noreply.github.com",
+            "name": "Ken Tobias",
+            "username": "l1a"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "f52828c87ec3c42b21a6320888328fba628a27c3",
+          "message": "Add ProcessDetail and inspect_process API (#399)\n\n* Add ProcessDetail and inspect_process API\n\nAdd on-demand, PID-reuse-safe ProcessDetail and inspect_process() to retch-sysinfo 0.3.6 across Linux (/proc), macOS (libproc/sysctl/proc_pid_rusage), and Windows (kernel32 + single-PID sysinfo), exposing env_count only. Bump retch-cli to 0.37.2, update docs/NOTES.md, regenerate docs/retch.1, and add parser/live/ABI tests.\n\nAssisted-By: Gemini 4 Neon\n\n* Fold Dependabot rusqlite and action bumps\n\nRoll in Dependabot updates #397 (rusqlite 0.43.0 -> 0.44.0, libsqlite3-sys 0.40.0 -> 0.41.0) and #398 (anthropics/claude-code-action 1.0.296 -> 1.0.298).",
+          "timestamp": "2026-12-15T16:19:05-08:00",
+          "tree_id": "d47caf2ed41f237bcdf281ee901a08799bbe0acc",
+          "url": "https://github.com/l1a/retch/commit/f52828c87ec3c42b21a6320888328fba628a27c3"
+        },
+        "date": 1797380923871,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "CLI execution - fastfetch (default)",
+            "value": 284222029.00000006,
+            "unit": "ns",
+            "extra": "v0.37.2"
+          },
+          {
+            "name": "CLI execution - fastfetch (full)",
+            "value": 922276137.4000001,
+            "unit": "ns",
+            "extra": "v0.37.2"
+          },
+          {
+            "name": "CLI execution - fastfetch (long)",
+            "value": 813410320.8000001,
+            "unit": "ns",
+            "extra": "v0.37.2"
+          },
+          {
+            "name": "CLI execution - fastfetch (short)",
+            "value": 13670670.8,
+            "unit": "ns",
+            "extra": "v0.37.2"
+          },
+          {
+            "name": "CLI execution - retch",
+            "value": 214434900.10000005,
+            "unit": "ns",
+            "extra": "v0.37.2"
+          },
+          {
+            "name": "CLI execution - retch --full",
+            "value": 277562700,
+            "unit": "ns",
+            "extra": "v0.37.2"
+          },
+          {
+            "name": "CLI execution - retch --long",
+            "value": 241503708.4,
+            "unit": "ns",
+            "extra": "v0.37.2"
+          },
+          {
+            "name": "CLI execution - retch --short",
+            "value": 9268733.2,
+            "unit": "ns",
+            "extra": "v0.37.2"
+          },
+          {
+            "name": "SystemInfo__collect",
+            "value": 229088691.70000005,
+            "unit": "ns"
+          },
+          {
+            "name": "camera__parse_macos_camera",
+            "value": 436.30417045105025,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_monitor_name_from_edid",
+            "value": 124.38146117761437,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_refresh_rate_from_edid",
+            "value": 1.6831733595641822,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_serial_number_from_edid",
+            "value": 86.81486664386269,
+            "unit": "ns"
+          },
+          {
+            "name": "fetch__detect_cpu_cache",
+            "value": 9660.860353128584,
+            "unit": "ns"
+          },
+          {
+            "name": "fetch__format_cpu_cores",
+            "value": 883.52970602242,
+            "unit": "ns"
+          },
+          {
+            "name": "gamepad__parse_macos_gamepad",
+            "value": 300.84020212990043,
+            "unit": "ns"
+          },
+          {
+            "name": "gpu__detect_gpus",
+            "value": 72006.57469903694,
+            "unit": "ns"
+          },
+          {
+            "name": "network__parse_iw_link_output",
+            "value": 412.86275665737656,
             "unit": "ns"
           }
         ]
