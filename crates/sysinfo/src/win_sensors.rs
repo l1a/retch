@@ -138,6 +138,7 @@ const PERF_TYPE_COUNTERSET: u32 = 6;
 const STORAGE_TEMP_HEADER_SIZE: usize = 24;
 const STORAGE_TEMP_INFO_SIZE: usize = 16;
 
+#[cfg(target_os = "windows")]
 const EMI_UNIT_PICOWATT_HOURS: u32 = 0;
 const EMI_V1_HEADER_SIZE: usize = 72;
 const EMI_V2_HEADER_SIZE: usize = 68;
