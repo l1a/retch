@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797465517726,
+  "lastUpdate": 1797465518020,
   "repoUrl": "https://github.com/l1a/retch",
   "entries": {
     "Local - Linux x64 (real hardware)": [
@@ -58043,6 +58043,118 @@ window.BENCHMARK_DATA = {
           {
             "name": "systeminfo__collect",
             "value": 655265515,
+            "unit": "ns"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "634380+l1a@users.noreply.github.com",
+            "name": "Ken Tobias",
+            "username": "l1a"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "c9231be86c2e690b46457b2a6efbf01af91699af",
+          "message": "Add native Windows live sensors and battery stats (#403)\n\n* Add native Windows live sensors and battery stats\n\nAdd crates/sysinfo/src/win_sensors.rs using unprivileged PerfLib v2 Thermal Zone Information, zero-access StorageDeviceTemperatureProperty (51), and GUID_DEVICE_ENERGY_METER V1/V2 RAPL energy deltas (0.036 W per pWh/100ns tick), plus feature-agnostic win_d3dkmt::sample_gpu_sensors() for GPU temp/limits/fan RPMs.\n\nExtend Windows battery IOCTLs with IOCTL_BATTERY_QUERY_STATUS, CycleCount, voltage_v, power_watts, and BATTERY_POWER_ON_LINE -> NotCharging state classification. Wire into live::sensors and fetch temp_handle (with Components fallback on empty), bump retch-cli to 0.37.6 and retch-sysinfo to 0.3.8, and refresh docs/retch.1.\n\nAssisted-By: Gemini\n\n* Gate EMI_UNIT_PICOWATT_HOURS to Windows\n\nEMI_UNIT_PICOWATT_HOURS is only referenced inside #[cfg(target_os = windows)] mod os, so gate it to avoid dead_code on Linux and macOS clippy.\n\n* Fix StorageDeviceTemperatureProperty ID to 52",
+          "timestamp": "2026-12-16T15:48:56-08:00",
+          "tree_id": "92e92609ef958dbc23b46b620b8ab94a93c4ae32",
+          "url": "https://github.com/l1a/retch/commit/c9231be86c2e690b46457b2a6efbf01af91699af"
+        },
+        "date": 1797465517955,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "CLI execution - fastfetch (default)",
+            "value": 47365820,
+            "unit": "ns",
+            "extra": "v0.37.6"
+          },
+          {
+            "name": "CLI execution - fastfetch (full)",
+            "value": 2579733100,
+            "unit": "ns",
+            "extra": "v0.37.6"
+          },
+          {
+            "name": "CLI execution - fastfetch (long)",
+            "value": 1348240960.0000002,
+            "unit": "ns",
+            "extra": "v0.37.6"
+          },
+          {
+            "name": "CLI execution - fastfetch (short)",
+            "value": 26017010,
+            "unit": "ns",
+            "extra": "v0.37.6"
+          },
+          {
+            "name": "CLI execution - retch",
+            "value": 30718840.000000004,
+            "unit": "ns",
+            "extra": "v0.37.6"
+          },
+          {
+            "name": "CLI execution - retch --full",
+            "value": 814937600,
+            "unit": "ns",
+            "extra": "v0.37.6"
+          },
+          {
+            "name": "CLI execution - retch --long",
+            "value": 321844450.00000006,
+            "unit": "ns",
+            "extra": "v0.37.6"
+          },
+          {
+            "name": "CLI execution - retch --short",
+            "value": 27645609.999999996,
+            "unit": "ns",
+            "extra": "v0.37.6"
+          },
+          {
+            "name": "display__parse_monitor_name_from_edid",
+            "value": 251.14292641744888,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_refresh_rate_from_edid",
+            "value": 2.94832611656501,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_serial_number_from_edid",
+            "value": 171.30689432126073,
+            "unit": "ns"
+          },
+          {
+            "name": "fetch__format_cpu_cores",
+            "value": 1385.93592756044,
+            "unit": "ns"
+          },
+          {
+            "name": "gpu__detect_gpus",
+            "value": 101625.08165776603,
+            "unit": "ns"
+          },
+          {
+            "name": "network__parse_iw_link_output",
+            "value": 570.0168434990532,
+            "unit": "ns"
+          },
+          {
+            "name": "network__parse_netsh_output",
+            "value": 706.1236977050891,
+            "unit": "ns"
+          },
+          {
+            "name": "systeminfo__collect",
+            "value": 701812030,
             "unit": "ns"
           }
         ]
