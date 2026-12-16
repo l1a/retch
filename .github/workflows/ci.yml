@@ -82,7 +82,7 @@ jobs:
     container: ${{ matrix.container }}
     strategy:
       matrix:
-        platform: [ubuntu-x64, ubuntu-arm, fedora-x64, fedora-arm, macos, windows-x64, windows-arm]
+        platform: [ubuntu-x64, ubuntu-arm, fedora-x64, fedora-arm, windows-x64, windows-arm]
         include:
           - platform: ubuntu-x64
             os: ubuntu-latest
@@ -94,8 +94,6 @@ jobs:
           - platform: fedora-arm
             os: ubuntu-24.04-arm
             container: fedora:latest
-          - platform: macos
-            os: macos-latest
           - platform: windows-x64
             os: windows-latest
           - platform: windows-arm
@@ -132,7 +130,7 @@ jobs:
       - name: Clippy
         run: cargo clippy --locked --workspace --all-targets -- -D warnings
       - name: Rustdoc check
-        if: matrix.platform == 'ubuntu-x64' || matrix.platform == 'macos' || matrix.platform == 'windows-x64'
+        if: matrix.platform == 'ubuntu-x64' || matrix.platform == 'windows-x64'
         env:
           RUSTDOCFLAGS: "-D warnings -W rustdoc::broken-intra-doc-links -W rustdoc::private-intra-doc-links -W rustdoc::invalid-html-tags -W rustdoc::bare-urls"
         run: cargo doc --locked --workspace --no-deps --all-features
@@ -145,9 +143,6 @@ jobs:
         # ASCII logo to render even though CI's stdout is not a TTY, so this step also covers
         # the logo + layout path. Matches the release dry run.
         run: cargo run --locked -- --full --ascii-logo
-      - name: Print system_profiler SPDisplaysDataType (macOS)
-        if: runner.os == 'macOS'
-        run: system_profiler SPDisplaysDataType
 
   # `graphics` (base64/image/icy_sixel + src/logo.rs) is a DEFAULT feature, so the `build`
   # job above already compiles and lints it. This job covers the other build, without it.

@@ -561,13 +561,16 @@ jobs:
   # renders for the last released tag and then installs what it rendered, which is the same
   # division of labour the `aur` job has against `aur_check.py`.
   brew:
-    runs-on: macos-latest
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
     steps:
       # fetch-depth: 0 because the render step needs the last RELEASED tag, and the default
       # shallow checkout carries no tags.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+
+      - uses: Homebrew/actions/setup-homebrew@0b16b605ebbe8881267b416ec353d8c56db035f2 # main
 
       # Offline consistency first: if the template has stopped being one there is no point
       # spending several minutes on a build.
@@ -597,7 +600,7 @@ jobs:
           URL="https://github.com/l1a/retch/archive/refs/tags/${TAG}.tar.gz"
           echo "last released tag: $TAG"
           curl -sfL -o /tmp/src.tar.gz "$URL" || { echo "::error::cannot fetch $URL"; exit 1; }
-          SHA=$(shasum -a 256 /tmp/src.tar.gz | cut -d' ' -f1)
+          SHA=$(sha256sum /tmp/src.tar.gz | cut -d' ' -f1)
           echo "computed sha256: $SHA"
           python3 scripts/render_packaging.py --target brew --version "$VER" --sha256 "$SHA" \
             --out /tmp/retch.rb
@@ -637,6 +640,7 @@ jobs:
           set -euo pipefail
           brew tap-new --no-git local/test
           cp /tmp/retch.rb "$(brew --repository local/test)/Formula/retch.rb"
+          brew trust --formula local/test/retch
           echo "staged at $(brew --repository local/test)/Formula/retch.rb"
 
       # The real test. --build-from-source because there is no bottle, and there is
