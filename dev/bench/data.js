@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797443118984,
+  "lastUpdate": 1797443119420,
   "repoUrl": "https://github.com/l1a/retch",
   "entries": {
     "Local - Linux x64 (real hardware)": [
@@ -28819,6 +28819,138 @@ window.BENCHMARK_DATA = {
           {
             "name": "network__parse_proc_net_route",
             "value": 233.46299133779576,
+            "unit": "ns"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "634380+l1a@users.noreply.github.com",
+            "name": "Ken Tobias",
+            "username": "l1a"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "89ec35a28882c16aa7dffbc7d1b65cb52d0dfd96",
+          "message": "Add Windows D3DKMT GPU and NPU live telemetry (#400)\n\n* Add Windows D3DKMT GPU and NPU live telemetry\n\nUse native WDDM D3DKMT (gdi32.dll) for Windows GPU identification,\ndedicated/shared VRAM usage, per-engine 100-ns tick deltas, clocks,\ntemperature, and fan RPM (leaving Power % of TDP unmapped), with\nREG_QWORD/REG_DWORD/REG_BINARY registry fallback and PCI-matched\noptional nvml.dll enrichment for NVIDIA GPUs.\n\nAlso enumerate MCDM ComputeOnly NPU adapters via D3DKMTEnumAdapters3\nfor npu, npu-usage, and LiveMask::NPU with SetupAPI fallback.\n\nBump retch-cli to 0.37.3 and retch-sysinfo to 0.3.7 and regenerate\ndocs/retch.1.\n\nAssisted-By: Gemini\n\n* Update docs for Windows D3DKMT and guard deb-check on Windows\n\nRefresh README.md, docs/retch.1.md, and docs/retch.1 for Windows WDDM/MCDM\nD3DKMT GPU and NPU support. Skip only the test symlink creation in\nscripts/build_deb.py --self-test on unprivileged Windows (WinError 1314)\nwhile keeping symlink checks strict on Linux/macOS/CI.\n\n* Test D3dEngineClass::to_live_kind on all targets\n\nCover all 9 D3dEngineClass::to_live_kind() mappings in win_d3dkmt::tests under #[cfg(feature = live)] so non-Windows clippy --all-targets stays clean without dead_code suppressions.",
+          "timestamp": "2026-12-16T09:29:57-08:00",
+          "tree_id": "18640155eeef0e47da3b069ac1d4511af084161f",
+          "url": "https://github.com/l1a/retch/commit/89ec35a28882c16aa7dffbc7d1b65cb52d0dfd96"
+        },
+        "date": 1797443119338,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "CLI execution - fastfetch (default)",
+            "value": 2297201.8,
+            "unit": "ns",
+            "extra": "v0.37.3"
+          },
+          {
+            "name": "CLI execution - fastfetch (full)",
+            "value": 293167288,
+            "unit": "ns",
+            "extra": "v0.37.3"
+          },
+          {
+            "name": "CLI execution - fastfetch (long)",
+            "value": 253119062.60000005,
+            "unit": "ns",
+            "extra": "v0.37.3"
+          },
+          {
+            "name": "CLI execution - fastfetch (short)",
+            "value": 1331856.0000000002,
+            "unit": "ns",
+            "extra": "v0.37.3"
+          },
+          {
+            "name": "CLI execution - retch",
+            "value": 3350672.7,
+            "unit": "ns",
+            "extra": "v0.37.3"
+          },
+          {
+            "name": "CLI execution - retch --full",
+            "value": 298411263.3000001,
+            "unit": "ns",
+            "extra": "v0.37.3"
+          },
+          {
+            "name": "CLI execution - retch --long",
+            "value": 206172995.79999998,
+            "unit": "ns",
+            "extra": "v0.37.3"
+          },
+          {
+            "name": "CLI execution - retch --short",
+            "value": 2107679.0000000005,
+            "unit": "ns",
+            "extra": "v0.37.3"
+          },
+          {
+            "name": "SystemInfo__collect",
+            "value": 294098929.275,
+            "unit": "ns"
+          },
+          {
+            "name": "audio__parse_asound_cards",
+            "value": 998.1546366710924,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_monitor_name_from_edid",
+            "value": 122.14813072634524,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_refresh_rate_from_edid",
+            "value": 2.947027307088066,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_serial_number_from_edid",
+            "value": 64.94072770891323,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_xrandr_displays",
+            "value": 8944.381504311463,
+            "unit": "ns"
+          },
+          {
+            "name": "fetch__detect_cpu_cache",
+            "value": 369367.46899114933,
+            "unit": "ns"
+          },
+          {
+            "name": "fetch__detect_cpu_freq_range",
+            "value": 5806.916238010021,
+            "unit": "ns"
+          },
+          {
+            "name": "fetch__format_cpu_cores",
+            "value": 4059.129668003964,
+            "unit": "ns"
+          },
+          {
+            "name": "gpu__detect_gpus",
+            "value": 69139.41903433918,
+            "unit": "ns"
+          },
+          {
+            "name": "network__parse_iw_link_output",
+            "value": 389.6806892394446,
+            "unit": "ns"
+          },
+          {
+            "name": "network__parse_proc_net_route",
+            "value": 250.20597399057405,
             "unit": "ns"
           }
         ]
