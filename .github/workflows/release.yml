@@ -18,101 +18,64 @@ permissions:
   contents: read
 
 jobs:
-  full-test:
-    runs-on: ${{ matrix.os }}
-    container: ${{ matrix.container }}
+  verify:
+    name: Verify tag, lints, and man page
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
     if: (github.ref_type == 'tag' && startsWith(github.ref, 'refs/tags/v')) || github.event_name == 'workflow_dispatch'
-
-    strategy:
-      matrix:
-        platform: [ubuntu-x64, ubuntu-arm, fedora-x64, fedora-arm, macos, windows-x64, windows-arm]
-        include:
-          - platform: ubuntu-x64
-            os: ubuntu-latest
-            container: ubuntu:latest
-          - platform: ubuntu-arm
-            os: ubuntu-24.04-arm
-            container: ubuntu:latest
-          - platform: fedora-x64
-            os: ubuntu-latest
-            container: fedora:latest
-          - platform: fedora-arm
-            os: ubuntu-24.04-arm
-            container: fedora:latest
-          - platform: macos
-            os: macos-latest
-          - platform: windows-x64
-            os: windows-latest
-          - platform: windows-arm
-            os: windows-11-arm
-
     steps:
-      - name: Install Rust toolchain (Ubuntu Container)
-        if: startsWith(matrix.platform, 'ubuntu')
-        run: |
-          set -euo pipefail
-          apt-get update
-          apt-get install -y git curl build-essential sqlite3 libsqlite3-dev python3
-          curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs -o /tmp/rustup-init.sh
-          sh /tmp/rustup-init.sh -y --default-toolchain stable --profile minimal --component rustfmt,clippy
-          rm -f /tmp/rustup-init.sh
-          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
-          "$HOME/.cargo/bin/cargo" --version
-          "$HOME/.cargo/bin/cargo" install mandown
-
-      - name: Install Rust toolchain (Fedora Container)
-        if: startsWith(matrix.platform, 'fedora')
-        run: |
-          set -euo pipefail
-          dnf install -y git curl gcc make sqlite-devel python3
-          curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs -o /tmp/rustup-init.sh
-          sh /tmp/rustup-init.sh -y --default-toolchain stable --profile minimal --component rustfmt,clippy
-          rm -f /tmp/rustup-init.sh
-          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
-          "$HOME/.cargo/bin/cargo" --version
-          "$HOME/.cargo/bin/cargo" install mandown
-
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref || github.ref }}
 
-      - name: Install Rust toolchain (Host)
-        if: ${{ !matrix.container }}
-        uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
         with:
           components: rustfmt, clippy
 
-      - name: Build (release)
-        run: cargo build --locked --release --verbose
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
 
-      - name: Run tests (all features)
-        run: cargo test --locked --workspace --all-features --verbose
+      - name: Tag matches Cargo.toml
+        if: github.ref_type == 'tag'
+        run: |
+          version=$(python3 scripts/render_packaging.py --print-version)
+          tag="${GITHUB_REF_NAME#v}"
+          base="${tag%%-*}"
+          if [ "$base" != "$version" ]; then
+            echo "::error::tag ${GITHUB_REF_NAME} does not match Cargo.toml version ${version}"
+            exit 1
+          fi
 
-      - name: Clippy
-        run: cargo clippy --locked --workspace -- -D warnings
+      - name: Cargo.lock and man page are up to date
+        run: |
+          cargo metadata --locked --format-version 1 > /dev/null
+          cargo install --locked mandown
+          python3 scripts/man_pages.py --self-test
+          python3 scripts/man_pages.py --check
 
       - name: Format check
         run: cargo fmt -- --check
 
-      - name: Run fetcher (dry run)
-        # --full exercises every field (incl. cosmetic/slow queries); --ascii-logo forces the
-        # ASCII logo to render even though CI's stdout is not a TTY, so this step also covers
-        # the logo path (previously it showed no logo because the output was piped).
-        run: cargo run --locked --release -- --full --ascii-logo
+      - name: Clippy (feature matrix)
+        run: |
+          cargo clippy --locked --workspace --all-targets -- -D warnings
+          cargo clippy --locked -p retch-cli --no-default-features --all-targets -- -D warnings
+          cargo clippy --locked -p retch-sysinfo --no-default-features --features live --all-targets -- -D warnings
 
-      - name: Print system_profiler SPDisplaysDataType (macOS)
-        if: runner.os == 'macOS'
-        run: system_profiler SPDisplaysDataType
+      - name: Rustdoc
+        env:
+          RUSTDOCFLAGS: -D warnings -W rustdoc::broken-intra-doc-links -W rustdoc::private-intra-doc-links -W rustdoc::invalid-html-tags -W rustdoc::bare-urls
+        run: cargo doc --locked --workspace --no-deps --all-features
 
-      - name: Generate man page
-        shell: bash
-        run: just man || echo "Man page generation skipped (just may not be installed)"
-
-  build-release:
-    needs: full-test
+  build-and-test:
+    name: Build and test (${{ matrix.platform }})
+    needs: verify
     runs-on: ${{ matrix.os }}
     container: ${{ matrix.container }}
+    timeout-minutes: 45
     if: (github.ref_type == 'tag' && startsWith(github.ref, 'refs/tags/v')) || github.event_name == 'workflow_dispatch'
 
     strategy:
+      fail-fast: false
       matrix:
         platform: [fedora-x64, fedora-arm, macos, windows-x64, windows-arm]
         include:
@@ -137,10 +100,15 @@ jobs:
     steps:
       - name: Install system dependencies (Fedora)
         if: startsWith(matrix.platform, 'fedora')
-        run: |
-          dnf install -y git curl gcc make sqlite-devel
+        run: dnf install -y git curl gcc make sqlite-devel
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref || github.ref }}
+
+      - name: Trust checkout directory (Fedora)
+        if: startsWith(matrix.platform, 'fedora')
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
 
       - name: Install Rust toolchain (Fedora)
         if: startsWith(matrix.platform, 'fedora')
@@ -157,26 +125,34 @@ jobs:
         if: ${{ !matrix.container }}
         uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
 
-      - name: Build release binary (Fedora)
-        if: startsWith(matrix.platform, 'fedora')
-        run: |
-          $HOME/.cargo/bin/cargo build --locked --release --verbose
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
 
-      - name: Build release binary (Non-Fedora)
-        if: ${{ !startsWith(matrix.platform, 'fedora') }}
-        run: |
-          cargo build --locked --release --verbose
+      - name: Build release binary
+        run: cargo build --locked --release --verbose
+
+      - name: Run tests (release, workspace, all features)
+        run: cargo test --locked --release --workspace --all-features --verbose
+
+      - name: Run fetcher (dry run)
+        # --full exercises every field (incl. cosmetic/slow queries); --ascii-logo forces the
+        # ASCII logo to render even though CI's stdout is not a TTY, so this step also covers
+        # the logo path (previously it showed no logo because the output was piped).
+        run: cargo run --locked --release -- --full --ascii-logo
+
+      - name: Print system_profiler SPDisplaysDataType (macOS)
+        if: runner.os == 'macOS'
+        run: system_profiler SPDisplaysDataType
 
       - name: Prepare release assets
         shell: bash
         run: |
+          set -euo pipefail
           mkdir -p release
           if [ "${{ matrix.platform }}" = "fedora-x64" ]; then
             cp target/release/retch release/retch-linux-x86_64
-            cp docs/retch.1 release/ || true
+            cp docs/retch.1 release/
           elif [ "${{ matrix.platform }}" = "fedora-arm" ]; then
             cp target/release/retch release/retch-linux-arm64
-            cp docs/retch.1 release/ || true
           elif [ "${{ matrix.platform }}" = "macos" ]; then
             cp target/release/retch release/retch-macos-arm64
           elif [ "${{ matrix.platform }}" = "windows-x64" ]; then
@@ -193,9 +169,10 @@ jobs:
 
   package-rpm:
     name: Package RPM (${{ matrix.arch }})
-    needs: full-test
+    needs: verify
     runs-on: ${{ matrix.os }}
     container: almalinux:9
+    timeout-minutes: 45
     if: (github.ref_type == 'tag' && startsWith(github.ref, 'refs/tags/v')) || github.event_name == 'workflow_dispatch'
     defaults:
       run:
@@ -215,6 +192,8 @@ jobs:
           dnf -y install git make rpm-build python3 rust cargo gcc binutils
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref || github.ref }}
 
       - name: Trust checkout directory
         run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
@@ -268,9 +247,10 @@ jobs:
 
   package-deb:
     name: Package DEB (${{ matrix.arch }})
-    needs: full-test
+    needs: verify
     runs-on: ${{ matrix.os }}
     container: ubuntu:22.04
+    timeout-minutes: 45
     if: (github.ref_type == 'tag' && startsWith(github.ref, 'refs/tags/v')) || github.event_name == 'workflow_dispatch'
     defaults:
       run:
@@ -292,6 +272,8 @@ jobs:
             git curl ca-certificates build-essential dpkg-dev python3 binutils lintian
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref || github.ref }}
 
       - name: Trust checkout directory
         run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
@@ -367,7 +349,7 @@ jobs:
           path: release/*.deb
 
   release:
-    needs: [build-release, package-rpm, package-deb]
+    needs: [build-and-test, package-rpm, package-deb]
     runs-on: ubuntu-latest
     if: github.ref_type == 'tag' && startsWith(github.ref, 'refs/tags/v') && !contains(github.ref_name, '-')
 

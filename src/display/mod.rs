@@ -22,7 +22,7 @@ use retch_sysinfo::network::NetworkInterface;
 /// - `no_logo` (from `--no-logo` or config) always wins → no logo.
 /// - `ascii_logo` (from `--ascii-logo`) forces the logo on **even without a TTY**:
 ///   ASCII art is plain, pipe-safe text, so a caller (e.g. `retch --ascii-logo | cat`,
-///   or CI's `full-test` dry run) or passes an ASCII `--logo-path` (`.txt`, `.asc`,
+///   or CI's release dry run) or passes an ASCII `--logo-path` (`.txt`, `.asc`,
 ///   `.ansi`) explicitly should get it — mirroring how `--no-logo` is honored regardless
 ///   of TTY. `--chafa-logo`/graphical modes and image `--logo-path` files are
 ///   deliberately NOT forced here, since they emit terminal-specific control sequences
