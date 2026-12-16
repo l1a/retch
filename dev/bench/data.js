@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797363373250,
+  "lastUpdate": 1797380382925,
   "repoUrl": "https://github.com/l1a/retch",
   "entries": {
     "Local - Linux x64 (real hardware)": [
@@ -4896,6 +4896,78 @@ window.BENCHMARK_DATA = {
             "unit": "ns",
             "value": 757407551.0000001,
             "extra": "v0.36.2; battery"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "634380+l1a@users.noreply.github.com",
+            "name": "Ken Tobias",
+            "username": "l1a"
+          },
+          "committer": {
+            "email": "634380+l1a@users.noreply.github.com",
+            "name": "Ken Tobias",
+            "username": "l1a"
+          },
+          "distinct": true,
+          "id": "f52828c87ec3c42b21a6320888328fba628a27c3",
+          "message": "Add ProcessDetail and inspect_process API (#399)\n\n* Add ProcessDetail and inspect_process API\n\nAdd on-demand, PID-reuse-safe ProcessDetail and inspect_process() to retch-sysinfo 0.3.6 across Linux (/proc), macOS (libproc/sysctl/proc_pid_rusage), and Windows (kernel32 + single-PID sysinfo), exposing env_count only. Bump retch-cli to 0.37.2, update docs/NOTES.md, regenerate docs/retch.1, and add parser/live/ABI tests.\n\nAssisted-By: Gemini 4 Neon\n\n* Fold Dependabot rusqlite and action bumps\n\nRoll in Dependabot updates #397 (rusqlite 0.43.0 -> 0.44.0, libsqlite3-sys 0.40.0 -> 0.41.0) and #398 (anthropics/claude-code-action 1.0.296 -> 1.0.298).",
+          "timestamp": "2026-12-15T16:19:05-08:00",
+          "tree_id": "d47caf2ed41f237bcdf281ee901a08799bbe0acc",
+          "url": "https://github.com/l1a/retch/commit/f52828c87ec3c42b21a6320888328fba628a27c3"
+        },
+        "date": 1797380382925,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "CLI execution - retch",
+            "unit": "ns",
+            "value": 2091068.8,
+            "extra": "v0.37.2; AC"
+          },
+          {
+            "name": "CLI execution - fastfetch (default)",
+            "unit": "ns",
+            "value": 7770352.700000001,
+            "extra": "v0.37.2; AC"
+          },
+          {
+            "name": "CLI execution - retch --short",
+            "unit": "ns",
+            "value": 1517605.3,
+            "extra": "v0.37.2; AC"
+          },
+          {
+            "name": "CLI execution - fastfetch (short)",
+            "unit": "ns",
+            "value": 1360010.3000000003,
+            "extra": "v0.37.2; AC"
+          },
+          {
+            "name": "CLI execution - retch --long",
+            "unit": "ns",
+            "value": 214499527.49999997,
+            "extra": "v0.37.2; AC"
+          },
+          {
+            "name": "CLI execution - fastfetch (long)",
+            "unit": "ns",
+            "value": 625538500.5,
+            "extra": "v0.37.2; AC"
+          },
+          {
+            "name": "CLI execution - retch --full",
+            "unit": "ns",
+            "value": 373727016.3000001,
+            "extra": "v0.37.2; AC"
+          },
+          {
+            "name": "CLI execution - fastfetch (full)",
+            "unit": "ns",
+            "value": 735385209.8000001,
+            "extra": "v0.37.2; AC"
           }
         ]
       }
