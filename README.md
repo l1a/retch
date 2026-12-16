@@ -44,8 +44,8 @@ Licensed **GPL-3.0-or-later**.
 - **Concurrent Execution**: Scoped multi-threading (`std::thread::scope`) fetches slow system properties (GPUs, packages, network, displays, audio, Bluetooth, etc.) concurrently to keep execution blazing fast.
 - **Cross-Platform**: First-class support for Linux (Fedora, Ubuntu, Arch, etc.), macOS (Darwin), and Windows (Win32).
 - **Rich Hardware Detection**:
-  - **Multi-GPU, Utilization & VRAM**: Detects multiple graphics cards (AMD, NVIDIA, Intel, Apple Silicon) plus live GPU utilization and VRAM usage (`gpu-usage`: Linux sysfs/NVML with D3cold suspend safety, macOS IOKit, Windows NVML).
-  - **Neural Processing Units (NPUs)**: Detects dedicated NPU accelerators (`npu`: Linux `/sys/class/accel` sysfs/udev/Device Tree, macOS Apple Neural Engine via IOKit, Windows SetupAPI `ComputeAccelerator`) plus live NPU utilization (`npu-usage`: macOS `IOReport` `RTBuddy(ANE)` residency, Linux `intel_vpu` sysfs / `amdxdna` DRM `fdinfo`; silently omitted when absent or unsupported).
+  - **Multi-GPU, Utilization & VRAM**: Detects multiple graphics cards (AMD, NVIDIA, Intel, Qualcomm/Adreno, Apple Silicon) plus live GPU utilization and VRAM usage (`gpu-usage`: Linux sysfs/NVML with D3cold suspend safety, macOS IOKit, Windows native WDDM `D3DKMT` with optional PCI-matched `nvml.dll` enrichment).
+  - **Neural Processing Units (NPUs)**: Detects dedicated NPU accelerators (`npu`: Linux `/sys/class/accel` sysfs/udev/Device Tree, macOS Apple Neural Engine via IOKit, Windows MCDM `D3DKMT` with SetupAPI `ComputeAccelerator` fallback) plus live NPU utilization (`npu-usage`: macOS `IOReport` `RTBuddy(ANE)` residency, Linux `intel_vpu` sysfs / `amdxdna` DRM `fdinfo` / `amdgpu` `gpu_metrics`, Windows MCDM `D3DKMT`; silently omitted when absent or unsupported).
   - **Displays**: Raw EDID parser reads monitor vendor/model names, preferred resolutions, refresh rates (via Detailed Timing Descriptors), and generates unique serial ID suffixes for identical models.
   - **Motherboard & BIOS**: Parses motherboard manufacturer/model and BIOS version/vendor details.
   - **Camera/Webcam**: Queries connected webcam and camera device names.
