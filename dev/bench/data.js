@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797465038940,
+  "lastUpdate": 1797465516840,
   "repoUrl": "https://github.com/l1a/retch",
   "entries": {
     "Local - Linux x64 (real hardware)": [
@@ -7208,7 +7208,7 @@ window.BENCHMARK_DATA = {
           {
             "name": "CLI execution - retch",
             "unit": "ns",
-            "value": 26890880.0,
+            "value": 26890880,
             "extra": "v0.37.6; AC"
           },
           {
@@ -7226,7 +7226,7 @@ window.BENCHMARK_DATA = {
           {
             "name": "CLI execution - fastfetch (short)",
             "unit": "ns",
-            "value": 49374510.0,
+            "value": 49374510,
             "extra": "v0.37.6; AC"
           },
           {
@@ -7238,13 +7238,13 @@ window.BENCHMARK_DATA = {
           {
             "name": "CLI execution - fastfetch (long)",
             "unit": "ns",
-            "value": 1651067870.0,
+            "value": 1651067870,
             "extra": "v0.37.6; AC"
           },
           {
             "name": "CLI execution - retch --full",
             "unit": "ns",
-            "value": 582041930.0,
+            "value": 582041930,
             "extra": "v0.37.6; AC"
           },
           {
@@ -18341,6 +18341,138 @@ window.BENCHMARK_DATA = {
           {
             "name": "network__parse_proc_net_route",
             "value": 132.96018670914265,
+            "unit": "ns"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "634380+l1a@users.noreply.github.com",
+            "name": "Ken Tobias",
+            "username": "l1a"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "c9231be86c2e690b46457b2a6efbf01af91699af",
+          "message": "Add native Windows live sensors and battery stats (#403)\n\n* Add native Windows live sensors and battery stats\n\nAdd crates/sysinfo/src/win_sensors.rs using unprivileged PerfLib v2 Thermal Zone Information, zero-access StorageDeviceTemperatureProperty (51), and GUID_DEVICE_ENERGY_METER V1/V2 RAPL energy deltas (0.036 W per pWh/100ns tick), plus feature-agnostic win_d3dkmt::sample_gpu_sensors() for GPU temp/limits/fan RPMs.\n\nExtend Windows battery IOCTLs with IOCTL_BATTERY_QUERY_STATUS, CycleCount, voltage_v, power_watts, and BATTERY_POWER_ON_LINE -> NotCharging state classification. Wire into live::sensors and fetch temp_handle (with Components fallback on empty), bump retch-cli to 0.37.6 and retch-sysinfo to 0.3.8, and refresh docs/retch.1.\n\nAssisted-By: Gemini\n\n* Gate EMI_UNIT_PICOWATT_HOURS to Windows\n\nEMI_UNIT_PICOWATT_HOURS is only referenced inside #[cfg(target_os = windows)] mod os, so gate it to avoid dead_code on Linux and macOS clippy.\n\n* Fix StorageDeviceTemperatureProperty ID to 52",
+          "timestamp": "2026-12-16T15:48:56-08:00",
+          "tree_id": "92e92609ef958dbc23b46b620b8ab94a93c4ae32",
+          "url": "https://github.com/l1a/retch/commit/c9231be86c2e690b46457b2a6efbf01af91699af"
+        },
+        "date": 1797465516769,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "CLI execution - fastfetch (default)",
+            "value": 2990568.3,
+            "unit": "ns",
+            "extra": "v0.37.6"
+          },
+          {
+            "name": "CLI execution - fastfetch (full)",
+            "value": 253489502.50000003,
+            "unit": "ns",
+            "extra": "v0.37.6"
+          },
+          {
+            "name": "CLI execution - fastfetch (long)",
+            "value": 253613676.8,
+            "unit": "ns",
+            "extra": "v0.37.6"
+          },
+          {
+            "name": "CLI execution - fastfetch (short)",
+            "value": 1488939.1,
+            "unit": "ns",
+            "extra": "v0.37.6"
+          },
+          {
+            "name": "CLI execution - retch",
+            "value": 2681453.7,
+            "unit": "ns",
+            "extra": "v0.37.6"
+          },
+          {
+            "name": "CLI execution - retch --full",
+            "value": 207610551,
+            "unit": "ns",
+            "extra": "v0.37.6"
+          },
+          {
+            "name": "CLI execution - retch --long",
+            "value": 207444274.4,
+            "unit": "ns",
+            "extra": "v0.37.6"
+          },
+          {
+            "name": "CLI execution - retch --short",
+            "value": 1738900.7999999996,
+            "unit": "ns",
+            "extra": "v0.37.6"
+          },
+          {
+            "name": "SystemInfo__collect",
+            "value": 204118088.58333334,
+            "unit": "ns"
+          },
+          {
+            "name": "audio__parse_asound_cards",
+            "value": 1955.35233318897,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_monitor_name_from_edid",
+            "value": 138.25259407701404,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_refresh_rate_from_edid",
+            "value": 5.87400061211977,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_serial_number_from_edid",
+            "value": 78.49389587786791,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_xrandr_displays",
+            "value": 18327.643537047315,
+            "unit": "ns"
+          },
+          {
+            "name": "fetch__detect_cpu_cache",
+            "value": 441503.8273939331,
+            "unit": "ns"
+          },
+          {
+            "name": "fetch__detect_cpu_freq_range",
+            "value": 12410.986769443558,
+            "unit": "ns"
+          },
+          {
+            "name": "fetch__format_cpu_cores",
+            "value": 8710.927144219679,
+            "unit": "ns"
+          },
+          {
+            "name": "gpu__detect_gpus",
+            "value": 152966.58836068105,
+            "unit": "ns"
+          },
+          {
+            "name": "network__parse_iw_link_output",
+            "value": 440.44439454253245,
+            "unit": "ns"
+          },
+          {
+            "name": "network__parse_proc_net_route",
+            "value": 263.2427755284336,
             "unit": "ns"
           }
         ]
