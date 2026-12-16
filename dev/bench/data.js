@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797465516840,
+  "lastUpdate": 1797465517147,
   "repoUrl": "https://github.com/l1a/retch",
   "entries": {
     "Local - Linux x64 (real hardware)": [
@@ -29563,6 +29563,138 @@ window.BENCHMARK_DATA = {
           {
             "name": "network__parse_proc_net_route",
             "value": 172.6860408834818,
+            "unit": "ns"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "634380+l1a@users.noreply.github.com",
+            "name": "Ken Tobias",
+            "username": "l1a"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "c9231be86c2e690b46457b2a6efbf01af91699af",
+          "message": "Add native Windows live sensors and battery stats (#403)\n\n* Add native Windows live sensors and battery stats\n\nAdd crates/sysinfo/src/win_sensors.rs using unprivileged PerfLib v2 Thermal Zone Information, zero-access StorageDeviceTemperatureProperty (51), and GUID_DEVICE_ENERGY_METER V1/V2 RAPL energy deltas (0.036 W per pWh/100ns tick), plus feature-agnostic win_d3dkmt::sample_gpu_sensors() for GPU temp/limits/fan RPMs.\n\nExtend Windows battery IOCTLs with IOCTL_BATTERY_QUERY_STATUS, CycleCount, voltage_v, power_watts, and BATTERY_POWER_ON_LINE -> NotCharging state classification. Wire into live::sensors and fetch temp_handle (with Components fallback on empty), bump retch-cli to 0.37.6 and retch-sysinfo to 0.3.8, and refresh docs/retch.1.\n\nAssisted-By: Gemini\n\n* Gate EMI_UNIT_PICOWATT_HOURS to Windows\n\nEMI_UNIT_PICOWATT_HOURS is only referenced inside #[cfg(target_os = windows)] mod os, so gate it to avoid dead_code on Linux and macOS clippy.\n\n* Fix StorageDeviceTemperatureProperty ID to 52",
+          "timestamp": "2026-12-16T15:48:56-08:00",
+          "tree_id": "92e92609ef958dbc23b46b620b8ab94a93c4ae32",
+          "url": "https://github.com/l1a/retch/commit/c9231be86c2e690b46457b2a6efbf01af91699af"
+        },
+        "date": 1797465517086,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "CLI execution - fastfetch (default)",
+            "value": 1911098.6000000003,
+            "unit": "ns",
+            "extra": "v0.37.6"
+          },
+          {
+            "name": "CLI execution - fastfetch (full)",
+            "value": 314342028.10000014,
+            "unit": "ns",
+            "extra": "v0.37.6"
+          },
+          {
+            "name": "CLI execution - fastfetch (long)",
+            "value": 252715825.40000004,
+            "unit": "ns",
+            "extra": "v0.37.6"
+          },
+          {
+            "name": "CLI execution - fastfetch (short)",
+            "value": 1119427.1,
+            "unit": "ns",
+            "extra": "v0.37.6"
+          },
+          {
+            "name": "CLI execution - retch",
+            "value": 2525194.8,
+            "unit": "ns",
+            "extra": "v0.37.6"
+          },
+          {
+            "name": "CLI execution - retch --full",
+            "value": 310176206.50000006,
+            "unit": "ns",
+            "extra": "v0.37.6"
+          },
+          {
+            "name": "CLI execution - retch --long",
+            "value": 205727483.20000002,
+            "unit": "ns",
+            "extra": "v0.37.6"
+          },
+          {
+            "name": "CLI execution - retch --short",
+            "value": 1783945.8,
+            "unit": "ns",
+            "extra": "v0.37.6"
+          },
+          {
+            "name": "SystemInfo__collect",
+            "value": 304912122.375,
+            "unit": "ns"
+          },
+          {
+            "name": "audio__parse_asound_cards",
+            "value": 993.0268359665861,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_monitor_name_from_edid",
+            "value": 121.88320066948447,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_refresh_rate_from_edid",
+            "value": 2.9470692466110098,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_serial_number_from_edid",
+            "value": 64.80903447898483,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_xrandr_displays",
+            "value": 8925.053583808532,
+            "unit": "ns"
+          },
+          {
+            "name": "fetch__detect_cpu_cache",
+            "value": 376829.1310832755,
+            "unit": "ns"
+          },
+          {
+            "name": "fetch__detect_cpu_freq_range",
+            "value": 5730.8409985911185,
+            "unit": "ns"
+          },
+          {
+            "name": "fetch__format_cpu_cores",
+            "value": 4077.2102218417444,
+            "unit": "ns"
+          },
+          {
+            "name": "gpu__detect_gpus",
+            "value": 68949.84351902218,
+            "unit": "ns"
+          },
+          {
+            "name": "network__parse_iw_link_output",
+            "value": 389.4766387964206,
+            "unit": "ns"
+          },
+          {
+            "name": "network__parse_proc_net_route",
+            "value": 227.12939585625332,
             "unit": "ns"
           }
         ]
