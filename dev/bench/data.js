@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797380924683,
+  "lastUpdate": 1797442303526,
   "repoUrl": "https://github.com/l1a/retch",
   "entries": {
     "Local - Linux x64 (real hardware)": [
@@ -6964,6 +6964,78 @@ window.BENCHMARK_DATA = {
             "unit": "ns",
             "value": 843131720,
             "extra": "v0.31.1; AC"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "634380+l1a@users.noreply.github.com",
+            "name": "Ken Tobias",
+            "username": "l1a"
+          },
+          "committer": {
+            "email": "634380+l1a@users.noreply.github.com",
+            "name": "Ken Tobias",
+            "username": "l1a"
+          },
+          "distinct": true,
+          "id": "89ec35a28882c16aa7dffbc7d1b65cb52d0dfd96",
+          "message": "Add Windows D3DKMT GPU and NPU live telemetry (#400)\n\n* Add Windows D3DKMT GPU and NPU live telemetry\n\nUse native WDDM D3DKMT (gdi32.dll) for Windows GPU identification,\ndedicated/shared VRAM usage, per-engine 100-ns tick deltas, clocks,\ntemperature, and fan RPM (leaving Power % of TDP unmapped), with\nREG_QWORD/REG_DWORD/REG_BINARY registry fallback and PCI-matched\noptional nvml.dll enrichment for NVIDIA GPUs.\n\nAlso enumerate MCDM ComputeOnly NPU adapters via D3DKMTEnumAdapters3\nfor npu, npu-usage, and LiveMask::NPU with SetupAPI fallback.\n\nBump retch-cli to 0.37.3 and retch-sysinfo to 0.3.7 and regenerate\ndocs/retch.1.\n\nAssisted-By: Gemini\n\n* Update docs for Windows D3DKMT and guard deb-check on Windows\n\nRefresh README.md, docs/retch.1.md, and docs/retch.1 for Windows WDDM/MCDM\nD3DKMT GPU and NPU support. Skip only the test symlink creation in\nscripts/build_deb.py --self-test on unprivileged Windows (WinError 1314)\nwhile keeping symlink checks strict on Linux/macOS/CI.\n\n* Test D3dEngineClass::to_live_kind on all targets\n\nCover all 9 D3dEngineClass::to_live_kind() mappings in win_d3dkmt::tests under #[cfg(feature = live)] so non-Windows clippy --all-targets stays clean without dead_code suppressions.",
+          "timestamp": "2026-12-16T09:29:57-08:00",
+          "tree_id": "18640155eeef0e47da3b069ac1d4511af084161f",
+          "url": "https://github.com/l1a/retch/commit/89ec35a28882c16aa7dffbc7d1b65cb52d0dfd96"
+        },
+        "date": 1797442303526,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "CLI execution - retch",
+            "unit": "ns",
+            "value": 26903820.000000004,
+            "extra": "v0.37.3; AC"
+          },
+          {
+            "name": "CLI execution - fastfetch (default)",
+            "unit": "ns",
+            "value": 212857900.00000003,
+            "extra": "v0.37.3; AC"
+          },
+          {
+            "name": "CLI execution - retch --short",
+            "unit": "ns",
+            "value": 27170350.000000004,
+            "extra": "v0.37.3; AC"
+          },
+          {
+            "name": "CLI execution - fastfetch (short)",
+            "unit": "ns",
+            "value": 52438710.000000015,
+            "extra": "v0.37.3; AC"
+          },
+          {
+            "name": "CLI execution - retch --long",
+            "unit": "ns",
+            "value": 306679920.0,
+            "extra": "v0.37.3; AC"
+          },
+          {
+            "name": "CLI execution - fastfetch (long)",
+            "unit": "ns",
+            "value": 1600677710.0,
+            "extra": "v0.37.3; AC"
+          },
+          {
+            "name": "CLI execution - retch --full",
+            "unit": "ns",
+            "value": 566423940.0,
+            "extra": "v0.37.3; AC"
+          },
+          {
+            "name": "CLI execution - fastfetch (full)",
+            "unit": "ns",
+            "value": 2928399400.0,
+            "extra": "v0.37.3; AC"
           }
         ]
       }
