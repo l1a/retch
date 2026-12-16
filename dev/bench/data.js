@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797380924268,
+  "lastUpdate": 1797380924683,
   "repoUrl": "https://github.com/l1a/retch",
   "entries": {
     "Local - Linux x64 (real hardware)": [
@@ -56047,6 +56047,118 @@ window.BENCHMARK_DATA = {
           {
             "name": "systeminfo__collect",
             "value": 645587320,
+            "unit": "ns"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "634380+l1a@users.noreply.github.com",
+            "name": "Ken Tobias",
+            "username": "l1a"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "f52828c87ec3c42b21a6320888328fba628a27c3",
+          "message": "Add ProcessDetail and inspect_process API (#399)\n\n* Add ProcessDetail and inspect_process API\n\nAdd on-demand, PID-reuse-safe ProcessDetail and inspect_process() to retch-sysinfo 0.3.6 across Linux (/proc), macOS (libproc/sysctl/proc_pid_rusage), and Windows (kernel32 + single-PID sysinfo), exposing env_count only. Bump retch-cli to 0.37.2, update docs/NOTES.md, regenerate docs/retch.1, and add parser/live/ABI tests.\n\nAssisted-By: Gemini 4 Neon\n\n* Fold Dependabot rusqlite and action bumps\n\nRoll in Dependabot updates #397 (rusqlite 0.43.0 -> 0.44.0, libsqlite3-sys 0.40.0 -> 0.41.0) and #398 (anthropics/claude-code-action 1.0.296 -> 1.0.298).",
+          "timestamp": "2026-12-15T16:19:05-08:00",
+          "tree_id": "d47caf2ed41f237bcdf281ee901a08799bbe0acc",
+          "url": "https://github.com/l1a/retch/commit/f52828c87ec3c42b21a6320888328fba628a27c3"
+        },
+        "date": 1797380924619,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "CLI execution - fastfetch (default)",
+            "value": 31640610,
+            "unit": "ns",
+            "extra": "v0.37.2"
+          },
+          {
+            "name": "CLI execution - fastfetch (full)",
+            "value": 2550853880,
+            "unit": "ns",
+            "extra": "v0.37.2"
+          },
+          {
+            "name": "CLI execution - fastfetch (long)",
+            "value": 1347043770,
+            "unit": "ns",
+            "extra": "v0.37.2"
+          },
+          {
+            "name": "CLI execution - fastfetch (short)",
+            "value": 21095410.000000004,
+            "unit": "ns",
+            "extra": "v0.37.2"
+          },
+          {
+            "name": "CLI execution - retch",
+            "value": 25481370.000000004,
+            "unit": "ns",
+            "extra": "v0.37.2"
+          },
+          {
+            "name": "CLI execution - retch --full",
+            "value": 740554040,
+            "unit": "ns",
+            "extra": "v0.37.2"
+          },
+          {
+            "name": "CLI execution - retch --long",
+            "value": 318338700,
+            "unit": "ns",
+            "extra": "v0.37.2"
+          },
+          {
+            "name": "CLI execution - retch --short",
+            "value": 22366270,
+            "unit": "ns",
+            "extra": "v0.37.2"
+          },
+          {
+            "name": "display__parse_monitor_name_from_edid",
+            "value": 252.98113001848225,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_refresh_rate_from_edid",
+            "value": 2.947046648718656,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_serial_number_from_edid",
+            "value": 172.81588079009072,
+            "unit": "ns"
+          },
+          {
+            "name": "fetch__format_cpu_cores",
+            "value": 1328.9864727187446,
+            "unit": "ns"
+          },
+          {
+            "name": "gpu__detect_gpus",
+            "value": 48732.05903263754,
+            "unit": "ns"
+          },
+          {
+            "name": "network__parse_iw_link_output",
+            "value": 560.7673083529786,
+            "unit": "ns"
+          },
+          {
+            "name": "network__parse_netsh_output",
+            "value": 682.1520488948947,
+            "unit": "ns"
+          },
+          {
+            "name": "systeminfo__collect",
+            "value": 611474430,
             "unit": "ns"
           }
         ]
