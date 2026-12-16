@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797465517147,
+  "lastUpdate": 1797465517439,
   "repoUrl": "https://github.com/l1a/retch",
   "entries": {
     "Local - Linux x64 (real hardware)": [
@@ -39213,6 +39213,128 @@ window.BENCHMARK_DATA = {
           {
             "name": "network__parse_iw_link_output",
             "value": 555.4350706455555,
+            "unit": "ns"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "634380+l1a@users.noreply.github.com",
+            "name": "Ken Tobias",
+            "username": "l1a"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "c9231be86c2e690b46457b2a6efbf01af91699af",
+          "message": "Add native Windows live sensors and battery stats (#403)\n\n* Add native Windows live sensors and battery stats\n\nAdd crates/sysinfo/src/win_sensors.rs using unprivileged PerfLib v2 Thermal Zone Information, zero-access StorageDeviceTemperatureProperty (51), and GUID_DEVICE_ENERGY_METER V1/V2 RAPL energy deltas (0.036 W per pWh/100ns tick), plus feature-agnostic win_d3dkmt::sample_gpu_sensors() for GPU temp/limits/fan RPMs.\n\nExtend Windows battery IOCTLs with IOCTL_BATTERY_QUERY_STATUS, CycleCount, voltage_v, power_watts, and BATTERY_POWER_ON_LINE -> NotCharging state classification. Wire into live::sensors and fetch temp_handle (with Components fallback on empty), bump retch-cli to 0.37.6 and retch-sysinfo to 0.3.8, and refresh docs/retch.1.\n\nAssisted-By: Gemini\n\n* Gate EMI_UNIT_PICOWATT_HOURS to Windows\n\nEMI_UNIT_PICOWATT_HOURS is only referenced inside #[cfg(target_os = windows)] mod os, so gate it to avoid dead_code on Linux and macOS clippy.\n\n* Fix StorageDeviceTemperatureProperty ID to 52",
+          "timestamp": "2026-12-16T15:48:56-08:00",
+          "tree_id": "92e92609ef958dbc23b46b620b8ab94a93c4ae32",
+          "url": "https://github.com/l1a/retch/commit/c9231be86c2e690b46457b2a6efbf01af91699af"
+        },
+        "date": 1797465517377,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "CLI execution - fastfetch (default)",
+            "value": 438669479.2,
+            "unit": "ns",
+            "extra": "v0.37.6"
+          },
+          {
+            "name": "CLI execution - fastfetch (full)",
+            "value": 1108545371.0000002,
+            "unit": "ns",
+            "extra": "v0.37.6"
+          },
+          {
+            "name": "CLI execution - fastfetch (long)",
+            "value": 1089404766.5,
+            "unit": "ns",
+            "extra": "v0.37.6"
+          },
+          {
+            "name": "CLI execution - fastfetch (short)",
+            "value": 26283012.599999998,
+            "unit": "ns",
+            "extra": "v0.37.6"
+          },
+          {
+            "name": "CLI execution - retch",
+            "value": 415588358.29999995,
+            "unit": "ns",
+            "extra": "v0.37.6"
+          },
+          {
+            "name": "CLI execution - retch --full",
+            "value": 423231304.00000006,
+            "unit": "ns",
+            "extra": "v0.37.6"
+          },
+          {
+            "name": "CLI execution - retch --long",
+            "value": 455756645.90000004,
+            "unit": "ns",
+            "extra": "v0.37.6"
+          },
+          {
+            "name": "CLI execution - retch --short",
+            "value": 12547900,
+            "unit": "ns",
+            "extra": "v0.37.6"
+          },
+          {
+            "name": "SystemInfo__collect",
+            "value": 323692248.975,
+            "unit": "ns"
+          },
+          {
+            "name": "camera__parse_macos_camera",
+            "value": 712.4225466705642,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_monitor_name_from_edid",
+            "value": 216.46565289480682,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_refresh_rate_from_edid",
+            "value": 2.9879719557898947,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_serial_number_from_edid",
+            "value": 116.68470727785294,
+            "unit": "ns"
+          },
+          {
+            "name": "fetch__detect_cpu_cache",
+            "value": 15016.77077723927,
+            "unit": "ns"
+          },
+          {
+            "name": "fetch__format_cpu_cores",
+            "value": 1572.8801849183374,
+            "unit": "ns"
+          },
+          {
+            "name": "gamepad__parse_macos_gamepad",
+            "value": 395.0050610260235,
+            "unit": "ns"
+          },
+          {
+            "name": "gpu__detect_gpus",
+            "value": 109091.91796508583,
+            "unit": "ns"
+          },
+          {
+            "name": "network__parse_iw_link_output",
+            "value": 528.3073778834563,
             "unit": "ns"
           }
         ]
