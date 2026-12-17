@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797527954319,
+  "lastUpdate": 1797527954719,
   "repoUrl": "https://github.com/l1a/retch",
   "entries": {
     "Local - Linux x64 (real hardware)": [
@@ -49019,6 +49019,118 @@ window.BENCHMARK_DATA = {
           {
             "name": "systeminfo__collect",
             "value": 312907225,
+            "unit": "ns"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "634380+l1a@users.noreply.github.com",
+            "name": "Ken Tobias",
+            "username": "l1a"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "8e49b70fd7cc8319a5bcfe94c074d9ff9941f9d9",
+          "message": "Extract retch-sysinfo to standalone repo (#404)\n\nAssisted-By: Gemini 4 Neon",
+          "timestamp": "2026-12-17T09:10:08-08:00",
+          "tree_id": "03b63bc67580c14af6bdbcbc1b957f186b1e9ea8",
+          "url": "https://github.com/l1a/retch/commit/8e49b70fd7cc8319a5bcfe94c074d9ff9941f9d9"
+        },
+        "date": 1797527954652,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "CLI execution - fastfetch (default)",
+            "value": 31413160.00000001,
+            "unit": "ns",
+            "extra": "v0.37.7"
+          },
+          {
+            "name": "CLI execution - fastfetch (full)",
+            "value": 2388034980,
+            "unit": "ns",
+            "extra": "v0.37.7"
+          },
+          {
+            "name": "CLI execution - fastfetch (long)",
+            "value": 1334568920.0000002,
+            "unit": "ns",
+            "extra": "v0.37.7"
+          },
+          {
+            "name": "CLI execution - fastfetch (short)",
+            "value": 15225270.000000002,
+            "unit": "ns",
+            "extra": "v0.37.7"
+          },
+          {
+            "name": "CLI execution - retch",
+            "value": 18440170.000000004,
+            "unit": "ns",
+            "extra": "v0.37.7"
+          },
+          {
+            "name": "CLI execution - retch --full",
+            "value": 349464150,
+            "unit": "ns",
+            "extra": "v0.37.7"
+          },
+          {
+            "name": "CLI execution - retch --long",
+            "value": 290781480.00000006,
+            "unit": "ns",
+            "extra": "v0.37.7"
+          },
+          {
+            "name": "CLI execution - retch --short",
+            "value": 16730800.000000004,
+            "unit": "ns",
+            "extra": "v0.37.7"
+          },
+          {
+            "name": "display__parse_monitor_name_from_edid",
+            "value": 223.96047474932965,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_refresh_rate_from_edid",
+            "value": 3.807422226616354,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_serial_number_from_edid",
+            "value": 154.90290398265492,
+            "unit": "ns"
+          },
+          {
+            "name": "fetch__format_cpu_cores",
+            "value": 974.2139242178455,
+            "unit": "ns"
+          },
+          {
+            "name": "gpu__detect_gpus",
+            "value": 57177.59347847523,
+            "unit": "ns"
+          },
+          {
+            "name": "network__parse_iw_link_output",
+            "value": 534.3994757096291,
+            "unit": "ns"
+          },
+          {
+            "name": "network__parse_netsh_output",
+            "value": 603.1912663191828,
+            "unit": "ns"
+          },
+          {
+            "name": "systeminfo__collect",
+            "value": 286412087.5,
             "unit": "ns"
           }
         ]
