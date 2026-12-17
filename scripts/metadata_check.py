@@ -39,8 +39,6 @@ All offline, deterministic and free:
        block is an absolute `https://` URL (COPR renders on `copr.fedorainfracloud.org` and
        does not resolve repo-relative paths or `#anchor` fragments, whereas crates.io rewrites
        repo-relative file links in the rest of `README.md` to `blob/HEAD/...`).
-     - `crates/sysinfo/src/lib.rs` includes `../README.md` via `#![doc = include_str!(...)]`
-       so `docs.rs` and `crates/sysinfo/README.md` are one text.
   7. HTML `srcset` attributes in `README.md` (outside fenced code blocks and inline code spans)
      must use absolute `https://` URLs (`crates_io_markdown` / `ammonia` rewrites `<img src>`
      but leaves `<source srcset>` relative, breaking `<picture>` banners on crates.io).
@@ -73,7 +71,6 @@ REPO_SLUG = "l1a/retch"
 
 FILES = {
     "cargo_cli": "Cargo.toml",
-    "cargo_sysinfo": "crates/sysinfo/Cargo.toml",
     "pkgbuild": "packaging/aur/PKGBUILD",
     "spec": "packaging/copr/retch.spec",
     "deb_control": "packaging/deb/control.in",
@@ -82,7 +79,6 @@ FILES = {
     "scoop": "packaging/scoop/retch.json",
     "winget_locale": "packaging/winget/l1a.retch.locale.en-US.yaml",
     "readme": "README.md",
-    "sysinfo_lib": "crates/sysinfo/src/lib.rs",
 }
 
 EXPECTED_BINSTALL_OVERRIDES = {
@@ -96,7 +92,6 @@ EXPECTED_BINSTALL_OVERRIDES = {
 COPR_BEGIN_RE = re.compile(r"^<!-- BEGIN copr-description\b[^>]*-->[ \t]*\n", re.M)
 COPR_END_RE = re.compile(r"^<!-- END copr-description -->[ \t]*(?:\n|$)", re.M)
 MD_LINK_RE = re.compile(r"!?\[[^\]]*\]\(([^)\s]+)(?:\s+[^)]*)?\)")
-SYSINFO_README_DOC = '#![doc = include_str!("../README.md")]'
 
 TOPIC_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,49}$")
 GITHUB_DESCRIPTION_MAX = 350
@@ -311,12 +306,11 @@ def check_channels(meta: dict, texts: dict[str, str]) -> list[str]:
         if got != want:
             problems.append(f"{where} is {got!r}, not {want!r}")
 
-    # 1 and 3 for the two crates, read with a real TOML parser.
+    # 1 and 3 for the crate, read with a real TOML parser.
     try:
         cli = tomllib.loads(texts["cargo_cli"])["package"]
-        sysinfo = tomllib.loads(texts["cargo_sysinfo"])["package"]
     except (tomllib.TOMLDecodeError, KeyError) as exc:
-        return [f"could not read a Cargo.toml [package] table: {exc}"]
+        return [f"could not read Cargo.toml [package] table: {exc}"]
     description = cli.get("description", "")
     if not description.startswith(summary):
         problems.append(
@@ -324,7 +318,6 @@ def check_channels(meta: dict, texts: dict[str, str]) -> list[str]:
             f"{summary!r} (crates.io shows it as the one-liner)"
         )
     expect("Cargo.toml license", cli.get("license"), licence)
-    expect("crates/sysinfo/Cargo.toml license", sysinfo.get("license"), licence)
 
     binstall = cli.get("metadata", {}).get("binstall")
     if not isinstance(binstall, dict):
@@ -420,12 +413,6 @@ def check_channels(meta: dict, texts: dict[str, str]) -> list[str]:
     except ParseError as exc:
         problems.append(str(exc))
 
-    sysinfo_lines = [line.strip() for line in texts["sysinfo_lib"].splitlines()]
-    if SYSINFO_README_DOC not in sysinfo_lines:
-        problems.append(
-            f"crates/sysinfo/src/lib.rs is missing `{SYSINFO_README_DOC}` "
-            f"(keeps docs.rs and crates/sysinfo/README.md as one text)"
-        )
     problems.extend(check_readme_srcset(texts["readme"], "README.md"))
     return problems
 
@@ -522,7 +509,6 @@ _TEXTS = {
         + _BINSTALL_FIXTURE
         + "\n"
     ),
-    "cargo_sysinfo": '[package]\nname = "retch-sysinfo"\ndescription = "A library"\nlicense = "GPL-3.0-or-later"\n',
     "pkgbuild": "pkgname=retch\npkgdesc=\"A fast thing written in Rust\"\nlicense=('GPL-3.0-or-later')\n",
     "spec": "Name:           retch\nSummary:        A fast thing written in Rust\nLicense:        GPL-3.0-or-later\n",
     "deb_control": "Package: retch\nDescription: Fast thing\n Long desc.\n",
@@ -548,7 +534,6 @@ _TEXTS = {
         '<source srcset="assets/example.svg" />\n'
         "```\n"
     ),
-    "sysinfo_lib": '#![doc = include_str!("../README.md")]\npub mod fetch;\n',
     "copr_description": _COPR_DESC_FIXTURE,
     "copr_instructions": "Install:\n\n```\nsudo dnf install retch\n```\n",
 }
@@ -603,11 +588,9 @@ def _self_test() -> int:
     expect_problem("binstall override pkg-url drift detected", "cargo_cli", "retch-windows-arm64.exe", "retch-arm64.zip", "aarch64-pc-windows-msvc pkg-url")
     expect_problem("Cargo description drift detected", "cargo_cli", '"A fast thing written in Rust (like others)"',
                    '"A fetcher"', "does not begin with the summary")
-    expect_problem("sysinfo licence drift detected", "cargo_sysinfo", 'license = "GPL-3.0-or-later"',
-                   'license = "MIT"', "crates/sysinfo/Cargo.toml license")
     expect_problem("CR in COPR text detected", "copr_instructions", "Install:\n", "Install:\r\n", "CR bytes")
 
-    # 6. Long-form text single-source checks: README <-> COPR description and sysinfo lib.rs.
+    # 6. Long-form text single-source check: README <-> COPR description.
     expect_problem(
         "COPR description drift from README.md detected",
         "copr_description",
@@ -642,13 +625,6 @@ def _self_test() -> int:
         }
         probs = check_channels(meta, bad_texts)
         check(bad_link_label, any("not an absolute https:// URL" in p for p in probs), f"got {probs}")
-    expect_problem(
-        "sysinfo lib.rs missing include_str!(\"../README.md\") detected",
-        "sysinfo_lib",
-        '#![doc = include_str!("../README.md")]',
-        "//! manual crate docs",
-        "crates/sysinfo/src/lib.rs is missing",
-    )
 
     for bad_srcset_label, bad_srcset, needle in [
         ("relative srcset detected", "assets/brand/retch-banner-dark.svg", "srcset uses 'assets/brand/retch-banner-dark.svg'"),

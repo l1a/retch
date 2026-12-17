@@ -6,7 +6,7 @@ Standing project state for **retch**: architecture, design decisions, output str
 ---
 
 ## 1. Project Overview
-- **Name:** `retch` (`retch-cli` on crates.io; library crate `retch-sysinfo`)
+- **Name:** `retch` (`retch-cli` on crates.io; consumes standalone [`retch-sysinfo`](https://github.com/l1a/retch-sysinfo))
 - **Goal:** Fast, native, Fastfetch-like system information fetcher in Rust
 - **Stack:** `sysinfo`, `clap`, `serde`, `toml`, `owo-colors`, `icy_sixel`, `image`, `rusqlite`, `unicode-width`, native OS FFI (Linux procfs/sysfs/udev/EGL/Vulkan/OpenCL, macOS IOKit/CoreGraphics/CoreAudio/CoreWLAN/ObjC, Windows Win32/SetupAPI/Job/SMBIOS)
 - **License / Repo:** GPL-3.0-or-later — `https://github.com/l1a/retch`
@@ -27,14 +27,7 @@ retch/                          ← retch-cli crate (binary)
   docs/retch.md                 ← tldr source
   docs/RELEASE.md               ← Tier 1 release, packaging, wiki & CI guide
 
-crates/sysinfo/                 ← retch-sysinfo crate (no clap dependency)
-  src/
-    fetch/                      ← concurrently-scoped probe orchestration, CPU/system/time helpers
-    macos_ffi.rs                ← all macOS FFI (CF, IOKit, CoreAudio, CG, CoreWLAN, ObjC)
-    proc_tree.rs                ← direct Linux /proc reads (procs, audio, shell, terminal, top)
-    http.rs                     ← shared IPv4-first plain HTTP/1.1 client with curl fallback
-    network.rs, battery.rs, theme.rs, memory.rs, disk.rs, gpu_api.rs, media.rs, npu.rs, ...
-  build.rs                      ← macOS framework link directives
+`retch-sysinfo` lives in its own repository: [`https://github.com/l1a/retch-sysinfo`](https://github.com/l1a/retch-sysinfo) (extracted at `c9231be`, consumed from crates.io as `retch-sysinfo = "0.3.8"`).
 ```
 
 ---
@@ -47,9 +40,9 @@ crates/sysinfo/                 ← retch-sysinfo crate (no clap dependency)
 
 ---
 
-## Current State (v0.37.6)
+## Current State (v0.37.7)
 
-`main` carries **`retch-cli` 0.37.5** / **`retch-sysinfo` 0.3.7** (newest released tag `v0.37.3`, `89ec35a`); branch `feature/windows-live-sensors` prepares **`retch-cli` 0.37.6** / **`retch-sysinfo` 0.3.8**.
+`main` carries **`retch-cli` 0.37.6** (newest released tag `v0.37.6`, `c9231be`); branch `chore/extract-retch-sysinfo` prepares **`retch-cli` 0.37.7** consuming standalone [`retch-sysinfo` `0.3.8`](https://github.com/l1a/retch-sysinfo) from crates.io (workspace removed; `crates/sysinfo` extracted with full history to `l1a/retch-sysinfo`).
 
 Key enduring behaviours and architecture (see `git log` for per-release history):
 - **Cross-platform parity & native fast paths:** Fastfetch feature gap (§6) is closed across Linux, macOS, and Windows (aside from deliberate exclusions in §6a/§6c). Linux reads `/run/udev/data/+dmi:id` (`phys-mem`), `/run/udev/data/+pci:<slot>` (`gpu`), `/sys/class/accel/accel*` (`npu` via `vbnv`, PCI table, udev, and Device Tree; `npu-usage` via `intel_vpu` sysfs `npu_busy_time_us`, `amdxdna` DRM `fdinfo` `drm-engine-npu`, or `amdgpu` `gpu_metrics` v3.0 `average_ipu_activity[8]` fallback), `/sys/bus/hdaudio` (`audio`), `/proc` directly (`proc_tree.rs` for `procs`/`audio`/`shell`/`terminal`/`top` without loading `sysinfo`'s process table), unprivileged `/proc/self/mountinfo` + `dm/uuid` + `slaves/*` (LUKS/dm-crypt in `security`), DRM sysfs / runtime-suspend-safe NVML (`gpu-usage`), ACPI `platform_profile` (`power-profile`), and `EGL_PLATFORM_SURFACELESS_MESA` (`opengl`). Both `weather` (`wttr.in`) and `public-ip` (`ipinfo.io/ip`) share `http.rs` (in-process plain HTTP/1.1 with `AF_INET`-first DNS resolution to avoid container dual-stack UDP races, keeping `curl` fallback for proxies/redirects). macOS reads IOKit/CoreGraphics/CoreAudio/CoreWLAN/ObjC directly without `system_profiler`/`diskutil` on Apple Silicon (including `NSProcessInfo.isLowPowerModeEnabled`, `IOAccelerator` `PerformanceStatistics`, `H11ANEIn` Apple Neural Engine, unprivileged `IOReport` `RTBuddy(ANE)` residency for `npu-usage`, `IODeviceTree:/arm-io/pmgr` DVFS tables for `cpu-freq` ranges, `PMU tcal` calibration sensor filtering, APFS `/System/Volumes/Data` deduplication against `/`, and `CGGetOnlineDisplayList` + `IOMobileFramebuffer` / `IOPMrootDomain` `AppleClamshellState` fallbacks when `CGGetActiveDisplayList` returns no displays) and queries `libproc` (`proc_listallpids`, `PROC_PIDTBSDINFO`, `PROC_PIDTASKALLINFO`, `proc_pidpath`) directly for `procs`/`shell`/`terminal`/`wm`/`top` without `sysinfo`'s `KERN_PROCARGS2` process scans. Windows reads `GetIfTable2` + `GetUnicastIpAddressTable`, SetupAPI (`keyboard`/`mouse`/`npu` via `GUID_DEVCLASS_COMPUTEACCELERATOR`), `\\.\LCD`, `Tbsi_GetDeviceInfo`, SMBIOS Type 4 (`cpu-freq`), `RelationCache`, native WDDM `D3DKMT` via `gdi32.dll` (`gpu`/`gpu-usage`/live GPU engines, VRAM, clocks, temperature, and fan RPM — never mapping `Power` % of TDP to watts — with `D3DKMT_NODEMETADATA` packed at 78 bytes and `RunningTime` in 100-ns ticks, plus registry `REG_QWORD`/`REG_DWORD`/`REG_BINARY` fallback and optional `nvml.dll` enrichment matched by PCI bus/device for NVIDIA; plus `D3DKMTEnumAdapters3` `IncludeComputeOnly` MCDM `npu`/`npu-usage`/live NPU memory, clock, and 100-ns tick deltas with SetupAPI fallback), `PowerGetActiveScheme`/overlay (`power-profile`), native unprivileged Windows sensors (`win_sensors.rs`: `PerfLib v2` `Thermal Zone Information` ACPI temps without WMI elevation, zero-access `StorageDeviceTemperatureProperty = 52` NVMe/storage temps rejecting `-274`/`i16::MIN` sentinels, `D3DKMT` GPU temp/limits/fan RPMs, and `GUID_DEVICE_ENERGY_METER` V1/V2 RAPL energy-delta watts at `0.036 W/(pWh/100ns-tick)`), `IOCTL_BATTERY_QUERY_STATUS` + `CycleCount` battery electricals and `NotCharging` classification, and Win32 Job Objects (`own_cpu_time`). `SystemInfo` derives `Clone` so `--watch` can cache an unredacted base across ticks, and `SystemInfo::collect_with_state` carries cross-tick `CollectState` baselines (CPU, `top`, `disk-io`, `net-io`, `npu-usage`) across refreshes for full-interval averages without repeated baseline waits.

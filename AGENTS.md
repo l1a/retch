@@ -33,7 +33,7 @@ Welcome! This file governs all AI assistants (`Claude`, `Gemini`, etc.) contribu
 # Part 2 — Project-Specific: `retch`
 
 ## 1. Overview & Tier 1 Triggers
-`retch` is a fast system information fetcher written in Rust (`retch-cli` binary `retch`, plus `crates/sysinfo` library `retch-sysinfo`). Config dir: `$XDG_CONFIG_HOME/retch` (Linux), `~/Library/Application Support/retch` (macOS), `%APPDATA%\retch` (Windows).
+`retch` is a fast system information fetcher written in Rust (`retch-cli` binary `retch`, consuming standalone library [`retch-sysinfo`](https://github.com/l1a/retch-sysinfo) from crates.io). Config dir: `$XDG_CONFIG_HOME/retch` (Linux), `~/Library/Application Support/retch` (macOS), `%APPDATA%\retch` (Windows).
 
 | Document | Read in full BEFORE... |
 |---|---|
@@ -42,17 +42,17 @@ Welcome! This file governs all AI assistants (`Claude`, `Gemini`, etc.) contribu
 | `~/.agents/docs/ops/rust-ci-packaging.md` | Debugging CI gates, AUR/COPR/Homebrew/Scoop publishing, or Claude Code Review internals |
 
 ## 2. Core Developer Guidelines
-- **Safety & Style:** Avoid `unsafe` unless required for OS FFI/syscalls (document every `unsafe` block with `// SAFETY:`); keep `rustfmt` and `clippy --workspace --all-targets -- -D warnings` clean (`just check` also lints `-p retch-cli --no-default-features --all-targets`).
-- **Architecture:** Split every detector into a **pure parsing/formatting helper** (unit-tested with captured real fixtures) + thin I/O wrapper (`crates/sysinfo`).
+- **Safety & Style:** Avoid `unsafe` unless required for OS FFI/syscalls (document every `unsafe` block with `// SAFETY:`); keep `rustfmt` and `clippy --all-targets -- -D warnings` clean (`just check` also lints `--no-default-features --all-targets`).
+- **Architecture:** Hardware/system probing lives in the standalone [`l1a/retch-sysinfo`](https://github.com/l1a/retch-sysinfo) crate; keep CLI parsing, config, theming, and layout in `src/` with pure helpers unit-tested independently of terminal state.
 - **Docs & Tests:** Document `pub` items with `///` (and explain *why* in non-obvious code); add unit/regression tests for every new function/fix and integration tests for new CLI flags/config keys.
-- **Command efficiency:** Prefer `cargo test --workspace` during iteration and `just check` once before staging (both build).
+- **Command efficiency:** Prefer `just test` during iteration and `just check` once before staging (both build).
 
 ## 3. Pre-PR Gate (`just pr` / `just open-pr`)
 Before opening or updating a PR, run `just pr` (or `just open-pr`, which runs `just pr` then `gh pr create`). Two items are **unconditional** on every PR (including doc/test/chore PRs):
-1. **Version bump:** Bump `Cargo.toml` (`retch-cli`, and `retch-sysinfo` if library code changed; patch for fixes/docs/CI/deps, minor for new user-visible features) and refresh `Cargo.lock` (`cargo check --workspace`).
+1. **Version bump:** Bump `Cargo.toml` (`retch-cli`; patch for fixes/docs/CI/deps, minor for new user-visible features) and refresh `Cargo.lock` (`just build`).
 2. **Man page regen:** Run `just man` (requires `mandown >= 1.1.1`) and commit `docs/retch.1` (`just man-check` verifies both worktree and `HEAD`).
 3. **`NOTES.md` header & rules:** Update `## Current State (v<version>)` header (enforced by `just pr`); update body/gaps (§5/§6/§6a/§6c)/lessons (§7) **only** when state or rules change (`NOTES.md` is not a changelog — delete finished backlog items rather than striking through).
-4. **Automated gate checks:** Feature branch, bumped version, matching `NOTES.md` header, clean `docs/retch.1` & `Cargo.lock`, `just check` (`fmt-check`, `clippy`, `standard-check`, `man-check`, `packaging-check`, `bench-check`, `text-check`, `wip-check`), `cargo test --workspace`, advisory `cargo audit`, plus manual confirmation (`PR_CONFIRM=y` non-interactively after verifying README/wiki/`docs/retch.md`/benchmarks).
+4. **Automated gate checks:** Feature branch, bumped version, matching `NOTES.md` header, clean `docs/retch.1` & `Cargo.lock`, `just check` (`fmt-check`, `clippy`, `standard-check`, `man-check`, `packaging-check`, `bench-check`, `text-check`, `wip-check`), `just test`, advisory `cargo audit`, plus manual confirmation (`PR_CONFIRM=y` non-interactively after verifying README/wiki/`docs/retch.md`/benchmarks).
 
 ## 4. Merging
 Run `just merge-pr` (standalone, not piped/chained) once authorized: squash-merges via `gh`, switches to `main`, pulls, deletes local feature branch, and updates `WIP.md`'s marked state block. Afterwards verify `benchmark.yml` for the merge SHA succeeds.
@@ -63,7 +63,7 @@ Run `just merge-pr` (standalone, not piped/chained) once authorized: squash-merg
 Per `~/AGENTS.md` §3, pass `BypassSandbox: true` on the **first** invocation for:
 - **All `gh` / `ghpub` commands** (`gh pr`, `gh run`, `gh workflow`, `gh api`, `gh issue`).
 - **All `git` write or remote commands** (`checkout`, `switch`, `branch`, `add`, `rm`, `mv`, `commit`, `merge`, `rebase`, `cherry-pick`, `reset`, `tag`, `stash`, `fetch`, `pull`, `push`).
-- **`just` shebang & network/publish recipes** (`/run/user/1000/just` is read-only): `just pr` / `PR_CONFIRM=y just pr`, `just open-pr` (always pass `--fill` or `--title ... --body-file ...` in Antigravity PTYs), `just merge-pr`, `just prune-branches`, `just audit`, `just publish-check`, `just publish`, `just aur-publish` / `publish-aur`, `just brew-publish` / `publish-brew`, `just scoop-publish` / `publish-scoop`, `just github-metadata`, `just bench-upload`, `just bench-page`, `just logos`, `just install-tag`.
+- **`just` shebang & network/publish recipes** (`/run/user/1000/just` is read-only): `just pr` / `PR_CONFIRM=y just pr`, `just open-pr` (always pass `--fill` or `--title ... --body-file ...` in Antigravity PTYs), `just merge-pr`, `just prune-branches`, `just audit`, `just publish-check`, `just publish` (pass `AUR_CONFIRM=y BREW_CONFIRM=y SCOOP_CONFIRM=y` in Antigravity PTYs where `[ -t 0 ]` is true), `just aur-publish` / `publish-aur`, `just brew-publish` / `publish-brew`, `just scoop-publish` / `publish-scoop`, `just github-metadata`, `just bench-upload`, `just bench-page`, `just logos`, `just install-tag`.
 - **Workspace-writing `just` recipes** (`docs/retch.1`, `Cargo.lock`, `.git/hooks`, `target/`): `just man`, `just fmt`, `just fastfetch-configs`, `just install-hooks`, and `just build` / `just test` / `just check` whenever `Cargo.lock` or `target/` needs writes.
 - **Cargo network ops:** `cargo --config net.retry=0 update`, `cargo fetch`, `cargo publish`, `cargo audit`, and first build after `Cargo.lock` updates an unpacked/uncached crate.
 - **Live `./target/debug/retch` hardware/session probes** querying host sockets/devices (Wayland/X11/DBus/PipeWire/NM/udev).
