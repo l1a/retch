@@ -123,7 +123,7 @@ target/release/retch --completions nushell > %{buildroot}%{nushell_completions_d
 
 %check
 export CARGO_HOME=%{_builddir}/cargo-home
-cargo test --release --locked --workspace
+cargo test --release --locked
 
 %files
 # NOTICE is %license, not %doc: it carries the MIT attribution for the adapted Fastfetch

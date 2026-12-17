@@ -9,7 +9,7 @@ Loaded on demand before tagging, publishing, updating the wiki/README/tldr, or e
 - **Man page (`docs/retch.1.md` -> committed `docs/retch.1`):** Never edit `docs/retch.1` directly. Update `docs/retch.1.md`, then run `just man` (requires `mandown >= 1.1.1`; older versions emit `.Bl`/`.El` mdoc macros causing ~164-line diffs). `just man` reads version from `Cargo.toml`, so re-run after every version bump and commit `docs/retch.1`.
 - **CLI & config templates:** Keep `default_config_content()` (`src/main.rs`), `--merge-config` comment lists (never use `key =` syntax inside comments — `contains_key_line` treats `# key =` as present!), and `docs/retch.md` (tldr source; **do NOT run `just tldr-release`**, upstream submission is on hold) in sync.
 - **Distro logos:** When adding a logo, update `assets/logos/*.txt`, `src/logo.rs`, and `logo::KNOWN_LOGOS` (`cargo run -- --print-logos --ascii-logo`; `--list-distros` and `--print-logos` share `KNOWN_LOGOS`).
-- **README & COPR description:** `README.md`'s top overview (`<!-- BEGIN copr-description -->` ... `<!-- END copr-description -->`) must match `packaging/copr/project-description.md` byte-for-byte with `https://` links only (`scripts/metadata_check.py --sync-copr` copies it). `crates/sysinfo/src/lib.rs` embeds `crates/sysinfo/README.md` via `#![doc = include_str!("../README.md")]`.
+- **README & COPR description:** `README.md`'s top overview (`<!-- BEGIN copr-description -->` ... `<!-- END copr-description -->`) must match `packaging/copr/project-description.md` byte-for-byte with `https://` links only (`scripts/metadata_check.py --sync-copr` copies it).
 - **GitHub Wiki (`https://github.com/l1a/retch.wiki.git`):** Update before opening the PR (`Configuration-and-Theming.md`, `Workspace-Architecture.md`, `Development-Setup.md`).
 - **Benchmark configs:** After moving a field between modes in `src/fields.rs`, run `just fastfetch-configs` (`just check` fails until updated).
 
@@ -26,15 +26,15 @@ Loaded on demand before tagging, publishing, updating the wiki/README/tldr, or e
 
 ## 3. Releasing & Publishing Sequence
 A release requires **no version bump and no packaging commit** (`main` stays at the released version until the next PR bumps it).
-- **Before tagging:** Read the READMEs and channel text (`packaging/metadata.toml`, COPR description, `crates/sysinfo/README.md`) for claims that are no longer true — `metadata-check` proves the copies agree, not that they are right.
+- **Before tagging:** Read the READMEs and channel text (`packaging/metadata.toml`, COPR description) for claims that are no longer true — `metadata-check` proves the copies agree, not that they are right.
 
 ```bash
 git checkout main && git pull --ff-only && git status --porcelain   # must be clean
 git tag -a vX.Y.Z -F <msg-file> --cleanup=verbatim                # --cleanup=verbatim keeps # lines
 git push origin vX.Y.Z                                            # triggers release.yml + copr.yml
 gh run list --workflow release.yml --limit 5                      # wait for GitHub Release + Windows .exe assets
-just publish-check                                                # retch-cli dry-run skips pre-release (expected)
-just publish                                                      # crates.io (retch-sysinfo then retch-cli) -> AUR -> Homebrew -> Scoop
+just publish-check                                                # retch-cli dry run
+just publish                                                      # crates.io (retch-cli) -> AUR -> Homebrew -> Scoop
                                                                   # pass SKIP_AUR=1 for split-host AUR (just aur-render X <tmp-outside-Sync>)
 just github-metadata                                              # sync About box + topics
 ```

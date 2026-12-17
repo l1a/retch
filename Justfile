@@ -111,9 +111,9 @@ build:
 build-release:
     cargo build --release
 
-# Run tests (all workspace members, incl. retch-sysinfo)
+# Run tests
 test:
-    cargo test --workspace
+    cargo test
 
 # Clean build artifacts
 clean:
@@ -127,18 +127,17 @@ fmt:
 fmt-check:
     cargo fmt -- --check
 
-# Run clippy lints (all workspace members, plus feature-gated builds)
+# Run clippy lints (default and no-default-features builds)
 lint:
-    cargo clippy --workspace --all-targets -- -D warnings
-    cargo clippy -p retch-cli --no-default-features --all-targets -- -D warnings
-    cargo clippy -p retch-sysinfo --no-default-features --features live --all-targets -- -D warnings
+    cargo clippy --all-targets -- -D warnings
+    cargo clippy --no-default-features --all-targets -- -D warnings
 
 # Alias for `lint` (cross-repo standard name)
 clippy: lint
 
-# Verify rustdoc builds cleanly across the workspace with no warnings or broken links
+# Verify rustdoc builds cleanly with no warnings or broken links
 doc-check:
-    RUSTDOCFLAGS="-D warnings -W rustdoc::broken-intra-doc-links -W rustdoc::private-intra-doc-links -W rustdoc::invalid-html-tags -W rustdoc::bare-urls" cargo doc --workspace --no-deps --all-features
+    RUSTDOCFLAGS="-D warnings -W rustdoc::broken-intra-doc-links -W rustdoc::private-intra-doc-links -W rustdoc::invalid-html-tags -W rustdoc::bare-urls" cargo doc --no-deps --all-features
 
 # The renderer is the single implementation behind all four packaging targets, so its
 # self-test is a `check` dependency like theirs. It is the piece that must refuse: a
@@ -240,59 +239,28 @@ setup: install-hooks
 dev: setup fmt lint test build
     @echo "Development build complete."
 
-# Dry-run publish check for both crates (no upload).
-#
-# The retch-cli dry run can only succeed once the retch-sysinfo version it pins
-# (`retch-sysinfo = "=0.1.x"`) is actually on the crates.io index — a dry run never
-# uploads, so the pin is unresolvable until the real `just publish` has pushed sysinfo.
-# That is expected on every release and is NOT a failure, so this recipe checks the index
-# first and skips the cli leg with an explanation rather than dying on a confusing
-# "failed to select a version" error.
+# Dry-run publish check for retch-cli (no upload).
 publish-check:
     #!/usr/bin/env bash
     set -euo pipefail
-    SYSINFO_VER=$(grep -m1 '^version' crates/sysinfo/Cargo.toml | cut -d '"' -f2)
-
-    # A CLI-only release leaves retch-sysinfo untouched, in which case its version is
-    # already on the index and any publish attempt is a no-op error.
-    if python3 scripts/crates_io_has_version.py retch-sysinfo "$SYSINFO_VER" >/dev/null 2>&1; then
-        echo "==> retch-sysinfo $SYSINFO_VER is already published — nothing to do for it"
+    CARGO_VER=$(grep -m1 '^version' Cargo.toml | cut -d '"' -f2)
+    if python3 scripts/crates_io_has_version.py retch-cli "$CARGO_VER" >/dev/null 2>&1; then
+        echo "==> retch-cli $CARGO_VER is already published — nothing to do"
     else
-        echo "==> retch-sysinfo dry run"
-        cargo publish --dry-run --manifest-path crates/sysinfo/Cargo.toml
-    fi
-
-    PINNED=$(grep -oE 'retch-sysinfo = \{[^}]*version = "=?[0-9.]+"' Cargo.toml \
-             | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -1)
-    if [ -z "$PINNED" ]; then
-        echo "Error: could not read the retch-sysinfo version pin from Cargo.toml" >&2
-        exit 1
-    fi
-
-    if python3 scripts/crates_io_has_version.py retch-sysinfo "$PINNED" >/dev/null 2>&1; then
         echo "==> retch-cli dry run"
         cargo publish --dry-run --manifest-path Cargo.toml
-    else
-        echo
-        echo "SKIPPED: retch-cli dry run."
-        echo "  retch-sysinfo $PINNED is not on crates.io yet, so the '=$PINNED' pin"
-        echo "  cannot resolve and the dry run would fail for that reason alone."
-        echo "  This is expected before a release. 'just publish' publishes sysinfo"
-        echo "  first, after which the cli leg resolves normally."
     fi
 
-# Publish the current version to crates.io (retch-sysinfo + retch-cli), the AUR, the Homebrew tap, and the Scoop bucket.
+# Publish the current version to crates.io (retch-cli), the AUR, the Homebrew tap, and the Scoop bucket.
 #
 # Pre-flight checks verify HEAD == tag, a clean working tree, the tag source tarball, both
 # GitHub Release Windows binaries (from release.yml), and — unless SKIP_AUR=1 — `podman`
 # plus AUR SSH auth before uploading anything to crates.io.
 #
-# retch-sysinfo and retch-cli are each skipped when their current version is already on the
-# index — a CLI-only release (no library change) is the common case, and if a release is
+# retch-cli is skipped when its current version is already on the index, so if a release is
 # interrupted after crates.io, re-running `just publish` skips crates.io and resumes with AUR,
 # Homebrew, and Scoop. Set `SKIP_AUR=1` when using the split-host AUR workflow (crates.io,
-# Homebrew, and Scoop run here; AUR pre-flight and `just aur-publish` are skipped). cargo waits
-# for the index after the sysinfo upload, so the cli leg's `=0.1.x` pin resolves on the same run.
+# Homebrew, and Scoop run here; AUR pre-flight and `just aur-publish` are skipped).
 publish:
     #!/usr/bin/env bash
     set -euo pipefail
@@ -387,14 +355,6 @@ publish:
         fi
     else
         echo "==> SKIP_AUR=1: skipping AUR pre-flight check"
-    fi
-
-    SYSINFO_VER=$(grep -m1 '^version' crates/sysinfo/Cargo.toml | cut -d '"' -f2)
-    if python3 scripts/crates_io_has_version.py retch-sysinfo "$SYSINFO_VER" >/dev/null 2>&1; then
-        echo "==> retch-sysinfo $SYSINFO_VER already published — skipping"
-    else
-        echo "==> publishing retch-sysinfo $SYSINFO_VER"
-        cargo publish --manifest-path crates/sysinfo/Cargo.toml
     fi
 
     if python3 scripts/crates_io_has_version.py retch-cli "$CARGO_VER" >/dev/null 2>&1; then
@@ -1204,7 +1164,7 @@ pr:
 
     # 5. cargo check — updates Cargo.lock; verify it was committed
     info "Running cargo check..."
-    cargo check --workspace -q 2>&1
+    cargo check -q 2>&1
     LOCK_DIRTY=$(git diff --name-only Cargo.lock)
     [ -n "$LOCK_DIRTY" ] && fail "Cargo.lock was updated but not committed — stage and commit it first"
     pass "Cargo.lock is current and committed"
@@ -1216,7 +1176,7 @@ pr:
 
     # 7. Tests
     info "Running cargo test..."
-    cargo test --workspace -q 2>&1
+    cargo test -q 2>&1
     pass "All tests passed"
 
     # 8. Security audit (advisory — surfaces RustSec advisories locally before CI,

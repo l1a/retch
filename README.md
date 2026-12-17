@@ -508,16 +508,9 @@ See the full list of supported distros with:
 retch --print-logos
 ```
 
-## Workspace Architecture
+## Architecture
 
-retch is structured as a Cargo workspace with the following crates:
-
-| Crate | Path | Description |
-|---|---|---|
-| `retch-cli` | `.` | CLI binary — display logic, configuration, logo rendering |
-| `retch-sysinfo` | `crates/sysinfo` | System info library — all `detect_*` logic, `SystemInfo`, `CollectOptions`, GPU, and battery |
-
-The `retch-sysinfo` crate can be used independently as a library for cross-platform system information gathering without any dependency on `clap` or the CLI.
+`retch` (`retch-cli`) is the CLI binary handling display layout, configuration, theming, and logo rendering. All cross-platform hardware detection, system probing, and live telemetry logic lives in the standalone [`retch-sysinfo`](https://github.com/l1a/retch-sysinfo) library crate, consumed from crates.io without any dependency on `clap` or the CLI.
 
 ## License
 

@@ -57,14 +57,13 @@ jobs:
 
       - name: Clippy (feature matrix)
         run: |
-          cargo clippy --locked --workspace --all-targets -- -D warnings
-          cargo clippy --locked -p retch-cli --no-default-features --all-targets -- -D warnings
-          cargo clippy --locked -p retch-sysinfo --no-default-features --features live --all-targets -- -D warnings
+          cargo clippy --locked --all-targets -- -D warnings
+          cargo clippy --locked --no-default-features --all-targets -- -D warnings
 
       - name: Rustdoc
         env:
           RUSTDOCFLAGS: -D warnings -W rustdoc::broken-intra-doc-links -W rustdoc::private-intra-doc-links -W rustdoc::invalid-html-tags -W rustdoc::bare-urls
-        run: cargo doc --locked --workspace --no-deps --all-features
+        run: cargo doc --locked --no-deps --all-features
 
   build-and-test:
     name: Build and test (${{ matrix.platform }})
@@ -127,8 +126,8 @@ jobs:
       - name: Build release binary
         run: cargo build --locked --release --verbose
 
-      - name: Run tests (release, workspace, all features)
-        run: cargo test --locked --release --workspace --all-features --verbose
+      - name: Run tests (release, all features)
+        run: cargo test --locked --release --all-features --verbose
 
       - name: Run fetcher (dry run)
         # --full exercises every field (incl. cosmetic/slow queries); --ascii-logo forces the
@@ -282,7 +281,7 @@ jobs:
       - name: Build and test release binary
         run: |
           cargo build --release --locked
-          cargo test --release --locked --workspace
+          cargo test --release --locked
 
       - name: Build DEB package
         run: python3 scripts/build_deb.py --arch "${{ matrix.arch }}" --out-dir release

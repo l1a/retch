@@ -84,18 +84,18 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
 
       - name: Clippy
-        run: cargo clippy --locked --workspace --all-targets -- -D warnings
+        run: cargo clippy --locked --all-targets -- -D warnings
 
       - name: Rustdoc check
         env:
           RUSTDOCFLAGS: "-D warnings -W rustdoc::broken-intra-doc-links -W rustdoc::private-intra-doc-links -W rustdoc::invalid-html-tags -W rustdoc::bare-urls"
-        run: cargo doc --locked --workspace --no-deps --all-features
+        run: cargo doc --locked --no-deps --all-features
 
       - name: Build
         run: cargo build --locked --verbose
 
       - name: Run tests
-        run: cargo test --locked --workspace --verbose
+        run: cargo test --locked --verbose
 
       - name: Run fetcher (dry run)
         run: cargo run --locked -- --full --ascii-logo

@@ -3,10 +3,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Check whether a specific crate version is published on crates.io.
 
-Used by `just publish-check` to decide whether the retch-cli dry run can succeed:
-retch-cli pins `retch-sysinfo = "=0.1.x"`, and a dry run cannot resolve that pin until
-the pinned version is actually on the index. Distinguishing "not published yet"
-(expected before a release) from a real packaging error avoids a confusing hard failure.
+Used by `just publish-check` and `just publish` to check whether the current
+`retch-cli` version is already live on the index so re-runs skip crates.io cleanly.
 
 Queries the sparse index (`index.crates.io`) rather than the web API: it needs no
 User-Agent header, is the same source cargo itself reads, and returns one JSON object

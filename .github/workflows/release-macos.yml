@@ -158,8 +158,8 @@ jobs:
       - name: Build release binary
         run: cargo build --locked --release --verbose
 
-      - name: Run tests (release, workspace, all features)
-        run: cargo test --locked --release --workspace --all-features --verbose
+      - name: Run tests (release, all features)
+        run: cargo test --locked --release --all-features --verbose
 
       - name: Run fetcher (dry run)
         run: cargo run --locked --release -- --full --ascii-logo

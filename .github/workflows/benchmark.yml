@@ -10,7 +10,6 @@ on:
     # Use workflow_dispatch when benchmarking a root-only dependency bump.
     paths:
       - "src/**"
-      - "crates/**"
       - "benches/**"
       - "assets/**"
       - ".github/workflows/benchmark.yml"
