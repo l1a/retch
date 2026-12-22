@@ -1070,9 +1070,9 @@ dependencies = [
 
 [[package]]
 name = "retch-sysinfo"
-version = "0.3.8"
+version = "0.3.12"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "04f4a8b904ed0baf51fa3ecf90e7d642450feeea8df9e8a207617116af47bb87"
+checksum = "1733702668e74d3ff39089ecb07fb22e4ad5f70361889e2107a37ccdcdbbedcd"
 dependencies = [
  "anyhow",
  "dirs",
