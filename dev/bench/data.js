@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797527955126,
+  "lastUpdate": 1798008532189,
   "repoUrl": "https://github.com/l1a/retch",
   "entries": {
     "Local - Linux x64 (real hardware)": [
@@ -5112,6 +5112,78 @@ window.BENCHMARK_DATA = {
             "unit": "ns",
             "value": 739403040.5999999,
             "extra": "v0.37.5; AC"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "634380+l1a@users.noreply.github.com",
+            "name": "Ken Tobias",
+            "username": "l1a"
+          },
+          "committer": {
+            "email": "634380+l1a@users.noreply.github.com",
+            "name": "Ken Tobias",
+            "username": "l1a"
+          },
+          "distinct": true,
+          "id": "ae6dc78907eb682455cf138d66a1690c7d756f7f",
+          "message": "Bump retch-sysinfo to 0.4.1 and disable live (#407)\n\nBump retch-cli to 0.37.8, update retch-sysinfo to 0.4.1 with default-features = false and features = [\"packages\"] (dropping the unused live module while gaining the v0.3.11 NVML v2 GSP VRAM fix), refresh src/lib.rs rustdoc, NOTES.md, and docs/retch.1, and fold Dependabot #406 action pin bumps (supersedes #405).\n\nAssisted-By: Gemini Neon",
+          "timestamp": "2026-12-22T22:48:13-08:00",
+          "tree_id": "caafbe2d266324cafee4db5e9b5f1717459979c6",
+          "url": "https://github.com/l1a/retch/commit/ae6dc78907eb682455cf138d66a1690c7d756f7f"
+        },
+        "date": 1798008532189,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "CLI execution - retch",
+            "unit": "ns",
+            "value": 3880380.8000000003,
+            "extra": "v0.37.8; battery"
+          },
+          {
+            "name": "CLI execution - fastfetch (default)",
+            "unit": "ns",
+            "value": 11696159.200000001,
+            "extra": "v0.37.8; battery"
+          },
+          {
+            "name": "CLI execution - retch --short",
+            "unit": "ns",
+            "value": 2551155.0000000005,
+            "extra": "v0.37.8; battery"
+          },
+          {
+            "name": "CLI execution - fastfetch (short)",
+            "unit": "ns",
+            "value": 2301477.0000000005,
+            "extra": "v0.37.8; battery"
+          },
+          {
+            "name": "CLI execution - retch --long",
+            "unit": "ns",
+            "value": 221189979.2,
+            "extra": "v0.37.8; battery"
+          },
+          {
+            "name": "CLI execution - fastfetch (long)",
+            "unit": "ns",
+            "value": 630212966.8000001,
+            "extra": "v0.37.8; battery"
+          },
+          {
+            "name": "CLI execution - retch --full",
+            "unit": "ns",
+            "value": 378104542.3,
+            "extra": "v0.37.8; battery"
+          },
+          {
+            "name": "CLI execution - fastfetch (full)",
+            "unit": "ns",
+            "value": 757746131.5,
+            "extra": "v0.37.8; battery"
           }
         ]
       }
