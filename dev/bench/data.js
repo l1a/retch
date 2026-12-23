@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798009415649,
+  "lastUpdate": 1798009416042,
   "repoUrl": "https://github.com/l1a/retch",
   "entries": {
     "Local - Linux x64 (real hardware)": [
@@ -59213,6 +59213,118 @@ window.BENCHMARK_DATA = {
           {
             "name": "systeminfo__collect",
             "value": 634584070,
+            "unit": "ns"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "634380+l1a@users.noreply.github.com",
+            "name": "Ken Tobias",
+            "username": "l1a"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "ae6dc78907eb682455cf138d66a1690c7d756f7f",
+          "message": "Bump retch-sysinfo to 0.4.1 and disable live (#407)\n\nBump retch-cli to 0.37.8, update retch-sysinfo to 0.4.1 with default-features = false and features = [\"packages\"] (dropping the unused live module while gaining the v0.3.11 NVML v2 GSP VRAM fix), refresh src/lib.rs rustdoc, NOTES.md, and docs/retch.1, and fold Dependabot #406 action pin bumps (supersedes #405).\n\nAssisted-By: Gemini Neon",
+          "timestamp": "2026-12-22T22:48:13-08:00",
+          "tree_id": "caafbe2d266324cafee4db5e9b5f1717459979c6",
+          "url": "https://github.com/l1a/retch/commit/ae6dc78907eb682455cf138d66a1690c7d756f7f"
+        },
+        "date": 1798009415976,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "CLI execution - fastfetch (default)",
+            "value": 31390340.000000004,
+            "unit": "ns",
+            "extra": "v0.37.8"
+          },
+          {
+            "name": "CLI execution - fastfetch (full)",
+            "value": 2547276349.9999995,
+            "unit": "ns",
+            "extra": "v0.37.8"
+          },
+          {
+            "name": "CLI execution - fastfetch (long)",
+            "value": 1340990630,
+            "unit": "ns",
+            "extra": "v0.37.8"
+          },
+          {
+            "name": "CLI execution - fastfetch (short)",
+            "value": 21199700.000000004,
+            "unit": "ns",
+            "extra": "v0.37.8"
+          },
+          {
+            "name": "CLI execution - retch",
+            "value": 26627580,
+            "unit": "ns",
+            "extra": "v0.37.8"
+          },
+          {
+            "name": "CLI execution - retch --full",
+            "value": 756989220,
+            "unit": "ns",
+            "extra": "v0.37.8"
+          },
+          {
+            "name": "CLI execution - retch --long",
+            "value": 310335650,
+            "unit": "ns",
+            "extra": "v0.37.8"
+          },
+          {
+            "name": "CLI execution - retch --short",
+            "value": 22495000,
+            "unit": "ns",
+            "extra": "v0.37.8"
+          },
+          {
+            "name": "display__parse_monitor_name_from_edid",
+            "value": 251.8289012768074,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_refresh_rate_from_edid",
+            "value": 2.9478944289118925,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_serial_number_from_edid",
+            "value": 169.79293791195826,
+            "unit": "ns"
+          },
+          {
+            "name": "fetch__format_cpu_cores",
+            "value": 1299.879171013979,
+            "unit": "ns"
+          },
+          {
+            "name": "gpu__detect_gpus",
+            "value": 98986.34681669848,
+            "unit": "ns"
+          },
+          {
+            "name": "network__parse_iw_link_output",
+            "value": 583.1527242453087,
+            "unit": "ns"
+          },
+          {
+            "name": "network__parse_netsh_output",
+            "value": 699.5407707419204,
+            "unit": "ns"
+          },
+          {
+            "name": "systeminfo__collect",
+            "value": 623366935,
             "unit": "ns"
           }
         ]
