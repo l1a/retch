@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798129750783,
+  "lastUpdate": 1798564803151,
   "repoUrl": "https://github.com/l1a/retch",
   "entries": {
     "Local - Linux x64 (real hardware)": [
@@ -6626,6 +6626,78 @@ window.BENCHMARK_DATA = {
             "unit": "ns",
             "value": 1819836375.1,
             "extra": "v0.37.0; AC"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "634380+l1a@users.noreply.github.com",
+            "name": "Ken Tobias",
+            "username": "l1a"
+          },
+          "committer": {
+            "email": "634380+l1a@users.noreply.github.com",
+            "name": "Ken Tobias",
+            "username": "l1a"
+          },
+          "distinct": true,
+          "id": "c0150c594fa004efc79b949375d98a3a1e6645cd",
+          "message": "Bump libc and retch-cli to 0.37.9 (#409)\n\nFolds Dependabot #408 (libc 0.2.192), bumps retch-cli to 0.37.9, refreshes NOTES.md, and regenerates docs/retch.1.\n\nAssisted-By: Gemini Neon",
+          "timestamp": "2026-12-24T08:27:39-08:00",
+          "tree_id": "201fa4ecc714d0d589e5353fc2f265e8d97cf261",
+          "url": "https://github.com/l1a/retch/commit/c0150c594fa004efc79b949375d98a3a1e6645cd"
+        },
+        "date": 1798564803151,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "CLI execution - retch",
+            "unit": "ns",
+            "value": 49186470.900000006,
+            "extra": "v0.37.9; battery"
+          },
+          {
+            "name": "CLI execution - fastfetch (default)",
+            "unit": "ns",
+            "value": 108026720.7,
+            "extra": "v0.37.9; battery"
+          },
+          {
+            "name": "CLI execution - retch --short",
+            "unit": "ns",
+            "value": 8538325.000000002,
+            "extra": "v0.37.9; battery"
+          },
+          {
+            "name": "CLI execution - fastfetch (short)",
+            "unit": "ns",
+            "value": 17065008.400000002,
+            "extra": "v0.37.9; battery"
+          },
+          {
+            "name": "CLI execution - retch --long",
+            "unit": "ns",
+            "value": 223518979.10000002,
+            "extra": "v0.37.9; battery"
+          },
+          {
+            "name": "CLI execution - fastfetch (long)",
+            "unit": "ns",
+            "value": 1573532858.1000001,
+            "extra": "v0.37.9; battery"
+          },
+          {
+            "name": "CLI execution - retch --full",
+            "unit": "ns",
+            "value": 384293537.4,
+            "extra": "v0.37.9; battery"
+          },
+          {
+            "name": "CLI execution - fastfetch (full)",
+            "unit": "ns",
+            "value": 2615988170.8999996,
+            "extra": "v0.37.9; battery"
           }
         ]
       }
