@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798564803151,
+  "lastUpdate": 1798582844646,
   "repoUrl": "https://github.com/l1a/retch",
   "entries": {
     "Local - Linux x64 (real hardware)": [
@@ -5256,6 +5256,78 @@ window.BENCHMARK_DATA = {
             "unit": "ns",
             "value": 1288091221.6,
             "extra": "v0.37.9; battery"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "634380+l1a@users.noreply.github.com",
+            "name": "Ken Tobias",
+            "username": "l1a"
+          },
+          "committer": {
+            "email": "634380+l1a@users.noreply.github.com",
+            "name": "Ken Tobias",
+            "username": "l1a"
+          },
+          "distinct": true,
+          "id": "54c4fec70b992f4be2df6c0dd642c4eecd374b52",
+          "message": "Bump retch-sysinfo to 0.4.4 (#410)\n\nBumps retch-sysinfo from 0.4.1 to 0.4.4 (keeping default-features = false, features = [\"packages\"] and unreleased retch-cli 0.37.9) to pick up macOS 26+ Bluetooth radio power-state detection, and removes the resolved Bluetooth item from NOTES.md §6c.\n\nAssisted-By: Gemini Neon",
+          "timestamp": "2026-12-29T14:20:04-08:00",
+          "tree_id": "2e424e906d9e6c432b96611a577ec43a1bd905f4",
+          "url": "https://github.com/l1a/retch/commit/54c4fec70b992f4be2df6c0dd642c4eecd374b52"
+        },
+        "date": 1798582844645,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "CLI execution - retch",
+            "unit": "ns",
+            "value": 2560470.8000000003,
+            "extra": "v0.37.9; AC"
+          },
+          {
+            "name": "CLI execution - fastfetch (default)",
+            "unit": "ns",
+            "value": 8281666.6000000015,
+            "extra": "v0.37.9; AC"
+          },
+          {
+            "name": "CLI execution - retch --short",
+            "unit": "ns",
+            "value": 1384889.6,
+            "extra": "v0.37.9; AC"
+          },
+          {
+            "name": "CLI execution - fastfetch (short)",
+            "unit": "ns",
+            "value": 1504040.3,
+            "extra": "v0.37.9; AC"
+          },
+          {
+            "name": "CLI execution - retch --long",
+            "unit": "ns",
+            "value": 212374502.70000005,
+            "extra": "v0.37.9; AC"
+          },
+          {
+            "name": "CLI execution - fastfetch (long)",
+            "unit": "ns",
+            "value": 621295014.7,
+            "extra": "v0.37.9; AC"
+          },
+          {
+            "name": "CLI execution - retch --full",
+            "unit": "ns",
+            "value": 341917950.50000006,
+            "extra": "v0.37.9; AC"
+          },
+          {
+            "name": "CLI execution - fastfetch (full)",
+            "unit": "ns",
+            "value": 730239809.7,
+            "extra": "v0.37.9; AC"
           }
         ]
       }
