@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798582844646,
+  "lastUpdate": 1798658986524,
   "repoUrl": "https://github.com/l1a/retch",
   "entries": {
     "Local - Linux x64 (real hardware)": [
@@ -5328,6 +5328,78 @@ window.BENCHMARK_DATA = {
             "unit": "ns",
             "value": 730239809.7,
             "extra": "v0.37.9; AC"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "634380+l1a@users.noreply.github.com",
+            "name": "Ken Tobias",
+            "username": "l1a"
+          },
+          "committer": {
+            "email": "634380+l1a@users.noreply.github.com",
+            "name": "Ken Tobias",
+            "username": "l1a"
+          },
+          "distinct": true,
+          "id": "d78121e4a5ece73051f1874d303d452672e0c86e",
+          "message": "Trigger macOS workflows and fold #411 (#412)\n\n* Trigger macOS workflows and fold #411\n\n- Add `workflow_run` on `Release` completion to `release-macos.yml` (guarded on `conclusion == 'success' && event == 'push' && head_repository.full_name == github.repository` so fork repos work and CodeQL `detect`/`release_tag` isolation stays intact).\n- Switch schedules to staggered 4x daily UTC crons (`release-macos.yml`: `15 2,8,14,20 * * *`, `ci-macos.yml`: `41 2,8,14,20 * * *`).\n- Bump version to `0.37.10` and update `Cargo.lock`, `docs/retch.1`, `docs/RELEASE.md`, and `NOTES.md`.\n- Also folds Dependabot PR #411 (`Homebrew/actions/setup-homebrew` -> `8cb84bb24421587dec8b6428eaff69339e71b29c`, `softprops/action-gh-release` -> `4b16ca36ffa01f3b44351ceb81325d21f48602d5`). Leave #411 open so GitHub auto-closes it after merge.\n\nAssisted-By: Gemini Neon\n\n* Isolate macOS workflow concurrency groups\n\n- Isolate no-op `workflow_run` completions and explicit `workflow_dispatch` runs (`dry_run`, `force`, or `tag`) into separate concurrency groups and serialize `publish` per tag.\n- Set `cancel-in-progress: false` and isolate `force: true` dispatches in `ci-macos.yml`.\n\n* Use github.event.inputs in workflow concurrency\n\nRead `workflow_dispatch` inputs from `github.event.inputs.*` with string comparisons (`== 'true'` / `!= ''`) inside workflow-level `concurrency:` so early evaluation never drops them.",
+          "timestamp": "2026-12-30T11:29:12-08:00",
+          "tree_id": "295c3ca1cea20cbc365f7fafbfd1fda755cf4e0e",
+          "url": "https://github.com/l1a/retch/commit/d78121e4a5ece73051f1874d303d452672e0c86e"
+        },
+        "date": 1798658986524,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "CLI execution - retch",
+            "unit": "ns",
+            "value": 2225301.9000000004,
+            "extra": "v0.37.10; AC"
+          },
+          {
+            "name": "CLI execution - fastfetch (default)",
+            "unit": "ns",
+            "value": 8429105.500000002,
+            "extra": "v0.37.10; AC"
+          },
+          {
+            "name": "CLI execution - retch --short",
+            "unit": "ns",
+            "value": 1548507.6,
+            "extra": "v0.37.10; AC"
+          },
+          {
+            "name": "CLI execution - fastfetch (short)",
+            "unit": "ns",
+            "value": 1563186.0,
+            "extra": "v0.37.10; AC"
+          },
+          {
+            "name": "CLI execution - retch --long",
+            "unit": "ns",
+            "value": 213083695.0,
+            "extra": "v0.37.10; AC"
+          },
+          {
+            "name": "CLI execution - fastfetch (long)",
+            "unit": "ns",
+            "value": 625112472.7,
+            "extra": "v0.37.10; AC"
+          },
+          {
+            "name": "CLI execution - retch --full",
+            "unit": "ns",
+            "value": 353012887.40000004,
+            "extra": "v0.37.10; AC"
+          },
+          {
+            "name": "CLI execution - fastfetch (full)",
+            "unit": "ns",
+            "value": 737542597.1999999,
+            "extra": "v0.37.10; AC"
           }
         ]
       }
