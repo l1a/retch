@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798841780926,
+  "lastUpdate": 1798847646786,
   "repoUrl": "https://github.com/l1a/retch",
   "entries": {
     "Local - Linux x64 (real hardware)": [
@@ -5400,6 +5400,78 @@ window.BENCHMARK_DATA = {
             "unit": "ns",
             "value": 737542597.1999999,
             "extra": "v0.37.10; AC"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "634380+l1a@users.noreply.github.com",
+            "name": "Ken Tobias",
+            "username": "l1a"
+          },
+          "committer": {
+            "email": "634380+l1a@users.noreply.github.com",
+            "name": "Ken Tobias",
+            "username": "l1a"
+          },
+          "distinct": true,
+          "id": "1816636b7bfab4bb11c4ee82e6b537c0e31c7b66",
+          "message": "Optimize short-mode CLI and bump sysinfo 0.4.7 (#414)\n\nAssisted-By: Gemini Neon",
+          "timestamp": "2027-01-01T15:53:15-08:00",
+          "tree_id": "e040c7d0725ea31163dc689eea573d2c77b006f8",
+          "url": "https://github.com/l1a/retch/commit/1816636b7bfab4bb11c4ee82e6b537c0e31c7b66"
+        },
+        "date": 1798847646786,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "CLI execution - retch",
+            "unit": "ns",
+            "value": 3443098.3000000003,
+            "extra": "v0.38.1; battery"
+          },
+          {
+            "name": "CLI execution - fastfetch (default)",
+            "unit": "ns",
+            "value": 13950457.300000003,
+            "extra": "v0.38.1; battery"
+          },
+          {
+            "name": "CLI execution - retch --short",
+            "unit": "ns",
+            "value": 2099904.9000000004,
+            "extra": "v0.38.1; battery"
+          },
+          {
+            "name": "CLI execution - fastfetch (short)",
+            "unit": "ns",
+            "value": 2387580.9000000004,
+            "extra": "v0.38.1; battery"
+          },
+          {
+            "name": "CLI execution - retch --long",
+            "unit": "ns",
+            "value": 221891153.0,
+            "extra": "v0.38.1; battery"
+          },
+          {
+            "name": "CLI execution - fastfetch (long)",
+            "unit": "ns",
+            "value": 636649198.9000001,
+            "extra": "v0.38.1; battery"
+          },
+          {
+            "name": "CLI execution - retch --full",
+            "unit": "ns",
+            "value": 378113533.6,
+            "extra": "v0.38.1; battery"
+          },
+          {
+            "name": "CLI execution - fastfetch (full)",
+            "unit": "ns",
+            "value": 765222868.0,
+            "extra": "v0.38.1; battery"
           }
         ]
       }
