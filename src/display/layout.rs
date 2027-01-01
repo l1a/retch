@@ -364,15 +364,14 @@ pub(super) fn carry_sgr_across_lines(lines: Vec<String>) -> Vec<String> {
 
 /// Split the Wi-Fi detail string into `(hardware, connection)` for two-line display.
 ///
-/// The Linux `iw` path builds `"{adapter model} [{iface}] - {SSID} ({band/rate})"` — hardware
-/// and connection joined by `" - "`. Splitting on the first `" - "` puts the adapter on one
-/// line ("Wi-Fi") and the live connection on a second ("Wi-Fi Link"), so neither is the
-/// 150+ char line that used to wrap and collide with the logo. The fallback detectors
-/// (nmcli/iwgetid/macOS/Windows) return only the connection with no `" - "`, so those render
-/// as a single line (`connection` is `None`).
+/// The Linux `nl80211`/`iw` paths build `"{adapter model} [{iface}] - {SSID} ({band/rate})"` —
+/// hardware and connection joined by `"] - "`. Splitting on the first `"] - "` matches
+/// `redact_wifi` and avoids splitting connection-only SSIDs (macOS/Windows/`nmcli`) that
+/// happen to contain `" - "`. Standard/Short modes show only the `"Wi-Fi Link"` line;
+/// `--long`/`--full` include the `"Wi-Fi"` hardware adapter line as well.
 pub(super) fn split_wifi_line(wifi: &str) -> (&str, Option<&str>) {
-    match wifi.split_once(" - ") {
-        Some((hardware, connection)) => (hardware, Some(connection)),
+    match wifi.find("] - ") {
+        Some(idx) => (&wifi[..=idx], Some(&wifi[idx + 4..])),
         None => (wifi, None),
     }
 }

@@ -8,7 +8,7 @@ retch - a fast, feature-rich system information fetcher
 
 # DESCRIPTION
 
-**retch** is a fast system information tool written in Rust. It displays detailed information about your system including OS, CPU, memory, audio, disks, network, native Wi-Fi link telemetry (channel width and dBm/percentage signal strength, shown in default Standard mode and bare `--watch`), Bluetooth, and more, with support for high-quality ASCII and graphical logos.
+**retch** is a fast system information tool written in Rust. It displays detailed information about your system including OS, CPU, memory, audio, disks, network, native Wi-Fi link telemetry (channel width and dBm/percentage signal strength; default Standard mode and bare `--watch` show only `Wi-Fi Link`, while `--long`/`--full` also include the `Wi-Fi` adapter hardware line), Bluetooth, and more, with support for high-quality ASCII and graphical logos.
 
 # OPTIONS
 
