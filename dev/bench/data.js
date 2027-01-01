@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798841779798,
+  "lastUpdate": 1798841780187,
   "repoUrl": "https://github.com/l1a/retch",
   "entries": {
     "Local - Linux x64 (real hardware)": [
@@ -49989,6 +49989,118 @@ window.BENCHMARK_DATA = {
           {
             "name": "systeminfo__collect",
             "value": 319813900,
+            "unit": "ns"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "634380+l1a@users.noreply.github.com",
+            "name": "Ken Tobias",
+            "username": "l1a"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "02edcb09eee109dc2d976be58dc9d82e3d21afcd",
+          "message": "Promote native Wi-Fi link telemetry (#413)\n\n* Promote native Wi-Fi link telemetry\n\nAssisted-By: Gemini Neon\n\n* Fail closed on parenthesized Wi-Fi SSIDs\n\nAssisted-By: Gemini Neon\n\n* Show only Wi-Fi Link in Standard mode\n\nAssisted-By: Gemini Neon",
+          "timestamp": "2027-01-01T14:07:11-08:00",
+          "tree_id": "978edb1f609ae461457a0f25db7db06c8001cfb1",
+          "url": "https://github.com/l1a/retch/commit/02edcb09eee109dc2d976be58dc9d82e3d21afcd"
+        },
+        "date": 1798841780059,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "CLI execution - fastfetch (default)",
+            "value": 33030820.000000004,
+            "unit": "ns",
+            "extra": "v0.38.0"
+          },
+          {
+            "name": "CLI execution - fastfetch (full)",
+            "value": 2365948010,
+            "unit": "ns",
+            "extra": "v0.38.0"
+          },
+          {
+            "name": "CLI execution - fastfetch (long)",
+            "value": 1301489320,
+            "unit": "ns",
+            "extra": "v0.38.0"
+          },
+          {
+            "name": "CLI execution - fastfetch (short)",
+            "value": 22310530,
+            "unit": "ns",
+            "extra": "v0.38.0"
+          },
+          {
+            "name": "CLI execution - retch",
+            "value": 86455420.00000001,
+            "unit": "ns",
+            "extra": "v0.38.0"
+          },
+          {
+            "name": "CLI execution - retch --full",
+            "value": 356722050,
+            "unit": "ns",
+            "extra": "v0.38.0"
+          },
+          {
+            "name": "CLI execution - retch --long",
+            "value": 452435160.0000001,
+            "unit": "ns",
+            "extra": "v0.38.0"
+          },
+          {
+            "name": "CLI execution - retch --short",
+            "value": 25446230.000000004,
+            "unit": "ns",
+            "extra": "v0.38.0"
+          },
+          {
+            "name": "display__parse_monitor_name_from_edid",
+            "value": 320.96181125888023,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_refresh_rate_from_edid",
+            "value": 5.915982796859207,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_serial_number_from_edid",
+            "value": 197.95398850315786,
+            "unit": "ns"
+          },
+          {
+            "name": "fetch__format_cpu_cores",
+            "value": 1367.8264747367123,
+            "unit": "ns"
+          },
+          {
+            "name": "gpu__detect_gpus",
+            "value": 80906.25699217021,
+            "unit": "ns"
+          },
+          {
+            "name": "network__parse_iw_link_output",
+            "value": 885.6738763236596,
+            "unit": "ns"
+          },
+          {
+            "name": "network__parse_netsh_output",
+            "value": 881.4527130050104,
+            "unit": "ns"
+          },
+          {
+            "name": "systeminfo__collect",
+            "value": 318400935,
             "unit": "ns"
           }
         ]
