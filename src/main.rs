@@ -5,7 +5,7 @@
 //!
 //! Handles CLI initialization, completion generation, and main execution flow.
 
-use clap::{CommandFactory, Parser};
+use clap::CommandFactory;
 use clap_complete::generate;
 use retch_cli::cli::{resolve_output_format, Cli, CompletionShell, OutputFormat};
 use retch_cli::config::Config;
@@ -15,7 +15,7 @@ use retch_cli::fields::{self, Mode};
 use retch_cli::watch::{run_watch_interactive, WatchEvent, WatchHistory};
 
 fn main() -> anyhow::Result<()> {
-    let cli = Cli::parse();
+    let cli = Cli::parse_fast();
 
     // Handle special CLI commands
     if let Some(shell) = cli.completions {
@@ -679,10 +679,13 @@ fn render_output_frame(
     is_watch: bool,
     render_opts: &display::RenderOptions<'_>,
 ) -> anyhow::Result<display::RenderedFrame> {
-    let mut rendered = info.clone();
-    if config.private.unwrap_or(false) {
-        retch_cli::redact::redact_info(&mut rendered);
-    }
+    let rendered: std::borrow::Cow<'_, SystemInfo> = if config.private.unwrap_or(false) {
+        let mut copy = info.clone();
+        retch_cli::redact::redact_info(&mut copy);
+        std::borrow::Cow::Owned(copy)
+    } else {
+        std::borrow::Cow::Borrowed(info)
+    };
 
     match output_format {
         OutputFormat::Text => {
@@ -895,6 +898,7 @@ fn interactive_controls_enabled(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use clap::Parser;
 
     #[test]
     fn watch_view_state_cycles_telemetry_custom_and_explicit_modes() {
@@ -1018,5 +1022,55 @@ mod tests {
             true,
             true
         ));
+    }
+
+    #[test]
+    fn render_output_frame_borrows_when_public_and_redacts_copy_when_private() {
+        let mut info = SystemInfo::default();
+        info.hostname = Some("test-host".to_string());
+        info.os = "Linux (Test OS)".to_string();
+        info.local_ip = Some("192.0.2.10".to_string());
+        let cli = Cli::try_parse_from(["retch", "--short", "--raw"]).unwrap();
+        let selection = fields::resolve_field_selection(&cli, &Config::default());
+
+        let pub_cfg = Config {
+            private: Some(false),
+            ..Config::default()
+        };
+        let pub_frame = render_output_frame(
+            &info,
+            &cli,
+            &pub_cfg,
+            Mode::Short,
+            &selection,
+            OutputFormat::Raw,
+            false,
+            false,
+            &display::RenderOptions::default(),
+        )
+        .unwrap();
+        let pub_text = String::from_utf8(pub_frame.bytes).unwrap();
+        assert!(pub_text.contains("test-host"));
+
+        let priv_cfg = Config {
+            private: Some(true),
+            ..Config::default()
+        };
+        let priv_frame = render_output_frame(
+            &info,
+            &cli,
+            &priv_cfg,
+            Mode::Short,
+            &selection,
+            OutputFormat::Raw,
+            false,
+            false,
+            &display::RenderOptions::default(),
+        )
+        .unwrap();
+        let priv_text = String::from_utf8(priv_frame.bytes).unwrap();
+        assert!(!priv_text.contains("test-host"));
+        assert_eq!(info.hostname.as_deref(), Some("test-host"));
+        assert_eq!(info.local_ip.as_deref(), Some("192.0.2.10"));
     }
 }

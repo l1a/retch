@@ -8,7 +8,7 @@
 use clap::{Parser, ValueEnum};
 
 /// Command-line arguments for retch.
-#[derive(Parser, Debug)]
+#[derive(Parser, Debug, Default, PartialEq)]
 #[command(name = "retch", author, version, about, long_about = None)]
 pub struct Cli {
     /// Output mode: short, standard (default), long, or full
@@ -201,6 +201,48 @@ pub struct Cli {
 }
 
 impl Cli {
+    /// Parses common zero-argument and single-mode invocations without initializing `clap`.
+    ///
+    /// Returns `None` for multi-argument, non-UTF-8, or any other flag so callers can fall
+    /// back to [`Parser::parse`].
+    pub fn try_parse_fast_from<I, T>(args: I) -> Option<Self>
+    where
+        I: IntoIterator<Item = T>,
+        T: Into<std::ffi::OsString>,
+    {
+        let mut iter = args.into_iter();
+        let _bin = iter.next()?;
+        let first = iter.next();
+        if iter.next().is_some() {
+            return None;
+        }
+        let Some(arg) = first else {
+            return Some(Self::default());
+        };
+        let arg = arg.into();
+        match arg.to_str()? {
+            "-s" | "--short" => Some(Self {
+                short: true,
+                ..Self::default()
+            }),
+            "-l" | "--long" => Some(Self {
+                long: true,
+                ..Self::default()
+            }),
+            "-f" | "--full" => Some(Self {
+                full: true,
+                ..Self::default()
+            }),
+            _ => None,
+        }
+    }
+
+    /// Fast-paths bare `retch` and `-s`/`--short`/`-l`/`--long`/`-f`/`--full`, falling back
+    /// to `clap` parsing for all other invocations.
+    pub fn parse_fast() -> Self {
+        Self::try_parse_fast_from(std::env::args_os()).unwrap_or_else(Self::parse)
+    }
+
     /// Parses the comma-separated `--fields` argument into trimmed, non-empty field names.
     ///
     /// Returns `None` when `--fields` was omitted or contained only separators/whitespace.
@@ -298,7 +340,7 @@ pub enum LogoPosition {
 }
 
 /// Supported shells for completion generation.
-#[derive(ValueEnum, Clone, Debug)]
+#[derive(ValueEnum, Clone, Debug, PartialEq, Eq)]
 pub enum CompletionShell {
     Bash,
     Elvish,
@@ -412,5 +454,39 @@ mod tests {
 
         let raw_cli = Cli::try_parse_from(["retch", "--raw"]).unwrap();
         assert_eq!(resolve_output_format(&raw_cli, &cfg), OutputFormat::Raw);
+    }
+
+    #[test]
+    fn test_parse_fast_matches_clap_exactly() {
+        for argv in [
+            vec!["retch"],
+            vec!["retch", "-s"],
+            vec!["retch", "--short"],
+            vec!["retch", "-l"],
+            vec!["retch", "--long"],
+            vec!["retch", "-f"],
+            vec!["retch", "--full"],
+        ] {
+            let fast = Cli::try_parse_fast_from(argv.iter().copied())
+                .unwrap_or_else(|| panic!("expected fast path for {argv:?}"));
+            let clap = Cli::try_parse_from(argv.iter().copied()).unwrap();
+            assert_eq!(fast, clap, "mismatch for {argv:?}");
+        }
+
+        for argv in [
+            vec!["retch", "--version"],
+            vec!["retch", "--help"],
+            vec!["retch", "--short", "--raw"],
+            vec!["retch", "--short", "--long"],
+            vec!["retch", "--mode", "short"],
+            vec!["retch", "--unknown"],
+        ] {
+            assert_eq!(
+                Cli::try_parse_fast_from(argv.iter().copied()),
+                None,
+                "expected clap fallback for {argv:?}"
+            );
+        }
+        assert_eq!(Cli::try_parse_fast_from(Vec::<&str>::new()), None);
     }
 }
