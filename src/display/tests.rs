@@ -941,6 +941,27 @@ fn test_colorize_wifi_and_bluetooth_and_levels() {
         colorize_field_value("Wi-Fi", "WeakNet (802.11n, 2.4 GHz, 12%)"),
         "WeakNet (802.11n, 2.4 GHz, \x1b[31m12%\x1b[39m)"
     );
+    assert_eq!(
+        colorize_field_value(
+            "Wi-Fi Link",
+            "TestWiFi (802.11ax, 5 GHz ch149 160MHz, ↓2402 / ↑1729 Mbps, -48 dBm / 100%)"
+        ),
+        "TestWiFi (802.11ax, 5 GHz ch149 160MHz, ↓2402 / ↑1729 Mbps, -48 dBm / \x1b[32m100%\x1b[39m)"
+    );
+    assert_eq!(
+        colorize_field_value(
+            "Wi-Fi Link",
+            "TestWiFi (802.11ax, 5 GHz ch149 160MHz, -75 dBm / 40%)"
+        ),
+        "TestWiFi (802.11ax, 5 GHz ch149 160MHz, -75 dBm / \x1b[33m40%\x1b[39m)"
+    );
+    assert_eq!(
+        colorize_field_value(
+            "Wi-Fi Link",
+            "TestWiFi (802.11ax, 5 GHz ch149 160MHz, -92 dBm / 16%)"
+        ),
+        "TestWiFi (802.11ax, 5 GHz ch149 160MHz, -92 dBm / \x1b[31m16%\x1b[39m)"
+    );
 
     // Bluetooth: leading On/Off + connected device battery %
     assert_eq!(

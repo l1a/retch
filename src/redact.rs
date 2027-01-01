@@ -64,21 +64,44 @@ fn looks_like_wifi_metrics(inner: &str) -> bool {
         || inner.contains('↑')
 }
 
+/// Split a trailing balanced parenthesized group (`"prefix (inner)"` -> `Some(("prefix ", "inner"))`),
+/// handling nested parentheses such as macOS `"802.11ax (Wi-Fi 6), ..."`.
+fn split_trailing_balanced_parens(s: &str) -> Option<(&str, &str)> {
+    if !s.ends_with(')') {
+        return None;
+    }
+    let mut depth = 0usize;
+    for (idx, ch) in s.char_indices().rev() {
+        match ch {
+            ')' => depth += 1,
+            '(' => {
+                depth = depth.saturating_sub(1);
+                if depth == 0 {
+                    let prefix = &s[..idx];
+                    let inner = &s[idx + 1..s.len() - 1];
+                    return Some((prefix, inner));
+                }
+            }
+            _ => {}
+        }
+    }
+    None
+}
+
 /// Mask the SSID in a formatted `wifi` string while keeping hardware model, interface tag,
-/// and link metrics (`"(5 GHz, 866 Mbps)"`, etc.) intact.
+/// and link metrics (`"(5 GHz, 866 Mbps)"`, including nested parens) intact.
 pub(crate) fn redact_wifi(wifi: &str) -> String {
     let (prefix, conn) = match wifi.find("] - ") {
         Some(idx) => (Some(&wifi[..=idx]), &wifi[idx + 4..]),
         None => (None, wifi),
     };
-    let redacted_conn = if conn.ends_with(')') {
-        if let Some((_ssid, metrics)) = conn.rsplit_once(" (") {
-            let inner = &metrics[..metrics.len() - 1];
-            if looks_like_wifi_metrics(inner) {
-                format!("{REDACTED} ({inner})")
-            } else {
-                REDACTED.to_string()
-            }
+    let redacted_conn = if let Some((ssid_prefix, inner)) = split_trailing_balanced_parens(conn) {
+        if !looks_like_wifi_metrics(inner) {
+            REDACTED.to_string()
+        } else if ssid_prefix.is_empty() {
+            format!("({inner})")
+        } else if ssid_prefix.ends_with(' ') {
+            format!("{REDACTED} ({inner})")
         } else {
             REDACTED.to_string()
         }
@@ -179,6 +202,22 @@ mod tests {
         assert_eq!(redact_wifi("Family - 5GHz"), "<redacted>");
         assert_eq!(redact_wifi("SecretSSID (5 GHz)"), "<redacted> (5 GHz)");
         assert_eq!(redact_wifi("SecretSSID"), "<redacted>");
+        assert_eq!(
+            redact_wifi("Intel AX210 [wlan0] - HomeNet (802.11ax, 5 GHz ch149 160MHz, ↓2402 / ↑1729 Mbps, -48 dBm / 100%)"),
+            "Intel AX210 [wlan0] - <redacted> (802.11ax, 5 GHz ch149 160MHz, ↓2402 / ↑1729 Mbps, -48 dBm / 100%)"
+        );
+        assert_eq!(
+            redact_wifi("Apple Wi-Fi [en0] - HomeNet (802.11ax (Wi-Fi 6), 5 GHz ch149 160MHz, ↑2400 Mbps, -50 dBm / 100%)"),
+            "Apple Wi-Fi [en0] - <redacted> (802.11ax (Wi-Fi 6), 5 GHz ch149 160MHz, ↑2400 Mbps, -50 dBm / 100%)"
+        );
+        assert_eq!(
+            redact_wifi("Intel AX210 [wlan0] - Cafe (Guest) (5 GHz, 160MHz, -52 dBm / 96%)"),
+            "Intel AX210 [wlan0] - <redacted> (5 GHz, 160MHz, -52 dBm / 96%)"
+        );
+        assert_eq!(
+            redact_wifi("[wlan0] - (802.11ax, 5 GHz ch149 160MHz, -48 dBm / 100%)"),
+            "[wlan0] - (802.11ax, 5 GHz ch149 160MHz, -48 dBm / 100%)"
+        );
     }
 
     #[test]
