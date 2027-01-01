@@ -514,12 +514,20 @@ pub(crate) fn emit_field_lines(
         }
         "wifi" => {
             if let Some(wifi) = &info.wifi {
-                // Split the (often 150+ char) Wi-Fi string into a hardware line and a connection
-                // line so neither wraps and collides with the logo. See `split_wifi_line`.
+                // Split `"{adapter} [{iface}] - {connection}"` into adapter hardware ("Wi-Fi")
+                // and live link ("Wi-Fi Link"). Standard/Short modes (and bare `--watch`) show
+                // only the concise "Wi-Fi Link" line; `--long`/`--full` include the hardware
+                // adapter line too.
                 let (hardware, connection) = split_wifi_line(wifi);
-                emit("Wi-Fi", hardware);
                 if let Some(conn) = connection {
+                    if mode >= Mode::Long {
+                        emit("Wi-Fi", hardware);
+                    }
                     emit("Wi-Fi Link", conn);
+                } else if mode >= Mode::Long {
+                    emit("Wi-Fi", hardware);
+                } else {
+                    emit("Wi-Fi Link", hardware);
                 }
             }
         }

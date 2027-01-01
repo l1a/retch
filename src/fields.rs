@@ -301,7 +301,7 @@ const FIELDS: &[FieldDef] = &[
     },
     FieldDef {
         key: "wifi",
-        min_mode: Mode::Long,
+        min_mode: Mode::Standard,
     },
     FieldDef {
         key: "dns",
@@ -438,7 +438,7 @@ pub fn fields_for(mode: Mode) -> Vec<String> {
 pub enum WatchPreset {
     /// Compact 14-field live snapshot sized to fit small terminals without scrolling.
     Compact,
-    /// Default 23-field live telemetry view with consolidated temps, active net, and primary disk.
+    /// Default 24-field live telemetry view with consolidated temps, active net, Wi-Fi, and primary disk.
     Telemetry,
     /// Detailed 32-field live view with all mounts, all interfaces, all sensors, and wireless/media.
     Detailed,
@@ -520,6 +520,7 @@ pub const WATCH_DEFAULT_FIELDS: &[&str] = &[
     "temp",
     "net",
     "net-io",
+    "wifi",
 ];
 
 /// Expanded live-telemetry field set with all mounts, interfaces, sensors, and wireless/media.
@@ -1103,7 +1104,7 @@ mod tests {
         // Golden counts pinning the current strata sizes (see NOTES.md §4).
         // A change here should be deliberate and accompany a docs/NOTES update.
         assert_eq!(fields_for(Mode::Short).len(), 8, "short field count");
-        assert_eq!(fields_for(Mode::Standard).len(), 19, "standard field count");
+        assert_eq!(fields_for(Mode::Standard).len(), 20, "standard field count");
         assert_eq!(fields_for(Mode::Long).len(), 65, "long field count");
         assert_eq!(fields_for(Mode::Full).len(), 79, "full field count");
     }
@@ -1127,6 +1128,7 @@ mod tests {
         assert!(standard.contains("phys-mem"));
         assert!(standard.contains("cpu-cache"));
         assert!(standard.contains("npu"));
+        assert!(standard.contains("wifi"));
         assert!(!standard.contains("bios"), "bios is long+, not standard");
         // cpu-usage costs a fixed 200 ms sampling sleep on Unix, so it must stay out of
         // the default mode (see the FIELDS entry).
@@ -1525,7 +1527,8 @@ mod tests {
         ];
 
         assert_eq!(WATCH_COMPACT_FIELDS.len(), 14);
-        assert_eq!(WATCH_DEFAULT_FIELDS.len(), 23);
+        assert_eq!(WATCH_DEFAULT_FIELDS.len(), 24);
+        assert!(WATCH_DEFAULT_FIELDS.contains(&"wifi"));
         assert_eq!(WATCH_DETAILED_FIELDS.len(), 32);
 
         for preset in [

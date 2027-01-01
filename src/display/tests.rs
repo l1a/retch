@@ -609,10 +609,60 @@ fn test_split_wifi_splits_on_first_separator() {
 
 #[test]
 fn test_split_wifi_connection_only_fallback() {
-    // Fallback detectors (nmcli/iwgetid/macOS/Windows) have no " - " → single line.
+    // Fallback detectors (nmcli/iwgetid/macOS/Windows) have no "] - " → single line, even if
+    // the SSID itself contains " - ".
     let (hw, conn) = split_wifi_line("myssid (300 Mbps)");
     assert_eq!(hw, "myssid (300 Mbps)");
     assert_eq!(conn, None);
+
+    let (hw, conn) = split_wifi_line("Guest - 5G (5 GHz)");
+    assert_eq!(hw, "Guest - 5G (5 GHz)");
+    assert_eq!(conn, None);
+}
+
+#[test]
+fn test_wifi_emit_field_lines_respects_mode() {
+    let mut info = SystemInfo::default();
+    let link = "TestWiFi (802.11ax, 5 GHz ch149 160MHz, -48 dBm / 100%)";
+    let adapter = "Test Adapter [wlan0]";
+    info.wifi = Some(format!("{adapter} - {link}"));
+
+    let collect = |info: &SystemInfo, mode: Mode| -> Vec<(String, String)> {
+        let mut out = Vec::new();
+        emit_field_lines("wifi", info, mode, &mut |label, val| {
+            out.push((label.to_string(), val.to_string()));
+        });
+        out
+    };
+
+    for mode in [Mode::Short, Mode::Standard] {
+        assert_eq!(
+            collect(&info, mode),
+            vec![("Wi-Fi Link".to_string(), link.to_string())],
+            "mode={mode:?} must omit Wi-Fi hardware line"
+        );
+    }
+    for mode in [Mode::Long, Mode::Full] {
+        assert_eq!(
+            collect(&info, mode),
+            vec![
+                ("Wi-Fi".to_string(), adapter.to_string()),
+                ("Wi-Fi Link".to_string(), link.to_string()),
+            ],
+            "mode={mode:?} must include Wi-Fi hardware line"
+        );
+    }
+
+    let conn_only = "Guest - 5G (802.11ax (Wi-Fi 6), 5 GHz, -50 dBm / 100%)";
+    info.wifi = Some(conn_only.to_string());
+    assert_eq!(
+        collect(&info, Mode::Standard),
+        vec![("Wi-Fi Link".to_string(), conn_only.to_string())]
+    );
+    assert_eq!(
+        collect(&info, Mode::Long),
+        vec![("Wi-Fi".to_string(), conn_only.to_string())]
+    );
 }
 
 #[test]
@@ -940,6 +990,27 @@ fn test_colorize_wifi_and_bluetooth_and_levels() {
     assert_eq!(
         colorize_field_value("Wi-Fi", "WeakNet (802.11n, 2.4 GHz, 12%)"),
         "WeakNet (802.11n, 2.4 GHz, \x1b[31m12%\x1b[39m)"
+    );
+    assert_eq!(
+        colorize_field_value(
+            "Wi-Fi Link",
+            "TestWiFi (802.11ax, 5 GHz ch149 160MHz, ↓2402 / ↑1729 Mbps, -48 dBm / 100%)"
+        ),
+        "TestWiFi (802.11ax, 5 GHz ch149 160MHz, ↓2402 / ↑1729 Mbps, -48 dBm / \x1b[32m100%\x1b[39m)"
+    );
+    assert_eq!(
+        colorize_field_value(
+            "Wi-Fi Link",
+            "TestWiFi (802.11ax, 5 GHz ch149 160MHz, -75 dBm / 40%)"
+        ),
+        "TestWiFi (802.11ax, 5 GHz ch149 160MHz, -75 dBm / \x1b[33m40%\x1b[39m)"
+    );
+    assert_eq!(
+        colorize_field_value(
+            "Wi-Fi Link",
+            "TestWiFi (802.11ax, 5 GHz ch149 160MHz, -92 dBm / 16%)"
+        ),
+        "TestWiFi (802.11ax, 5 GHz ch149 160MHz, -92 dBm / \x1b[31m16%\x1b[39m)"
     );
 
     // Bluetooth: leading On/Off + connected device battery %
