@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798658986524,
+  "lastUpdate": 1798841779798,
   "repoUrl": "https://github.com/l1a/retch",
   "entries": {
     "Local - Linux x64 (real hardware)": [
@@ -5212,7 +5212,7 @@ window.BENCHMARK_DATA = {
           {
             "name": "CLI execution - retch",
             "unit": "ns",
-            "value": 8155766.0,
+            "value": 8155766,
             "extra": "v0.37.9; battery"
           },
           {
@@ -5236,7 +5236,7 @@ window.BENCHMARK_DATA = {
           {
             "name": "CLI execution - retch --long",
             "unit": "ns",
-            "value": 233535797.0,
+            "value": 233535797,
             "extra": "v0.37.9; battery"
           },
           {
@@ -5374,13 +5374,13 @@ window.BENCHMARK_DATA = {
           {
             "name": "CLI execution - fastfetch (short)",
             "unit": "ns",
-            "value": 1563186.0,
+            "value": 1563186,
             "extra": "v0.37.10; AC"
           },
           {
             "name": "CLI execution - retch --long",
             "unit": "ns",
-            "value": 213083695.0,
+            "value": 213083695,
             "extra": "v0.37.10; AC"
           },
           {
@@ -40345,6 +40345,128 @@ window.BENCHMARK_DATA = {
           {
             "name": "network__parse_iw_link_output",
             "value": 689.1674955643473,
+            "unit": "ns"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "634380+l1a@users.noreply.github.com",
+            "name": "Ken Tobias",
+            "username": "l1a"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "02edcb09eee109dc2d976be58dc9d82e3d21afcd",
+          "message": "Promote native Wi-Fi link telemetry (#413)\n\n* Promote native Wi-Fi link telemetry\n\nAssisted-By: Gemini Neon\n\n* Fail closed on parenthesized Wi-Fi SSIDs\n\nAssisted-By: Gemini Neon\n\n* Show only Wi-Fi Link in Standard mode\n\nAssisted-By: Gemini Neon",
+          "timestamp": "2027-01-01T14:07:11-08:00",
+          "tree_id": "978edb1f609ae461457a0f25db7db06c8001cfb1",
+          "url": "https://github.com/l1a/retch/commit/02edcb09eee109dc2d976be58dc9d82e3d21afcd"
+        },
+        "date": 1798841779729,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "CLI execution - fastfetch (default)",
+            "value": 358160637.70000005,
+            "unit": "ns",
+            "extra": "v0.38.0"
+          },
+          {
+            "name": "CLI execution - fastfetch (full)",
+            "value": 1068258883.3,
+            "unit": "ns",
+            "extra": "v0.38.0"
+          },
+          {
+            "name": "CLI execution - fastfetch (long)",
+            "value": 1005083766.9999999,
+            "unit": "ns",
+            "extra": "v0.38.0"
+          },
+          {
+            "name": "CLI execution - fastfetch (short)",
+            "value": 24280837.500000004,
+            "unit": "ns",
+            "extra": "v0.38.0"
+          },
+          {
+            "name": "CLI execution - retch",
+            "value": 317173925,
+            "unit": "ns",
+            "extra": "v0.38.0"
+          },
+          {
+            "name": "CLI execution - retch --full",
+            "value": 377100899.99999994,
+            "unit": "ns",
+            "extra": "v0.38.0"
+          },
+          {
+            "name": "CLI execution - retch --long",
+            "value": 382532641.6,
+            "unit": "ns",
+            "extra": "v0.38.0"
+          },
+          {
+            "name": "CLI execution - retch --short",
+            "value": 38201945.800000004,
+            "unit": "ns",
+            "extra": "v0.38.0"
+          },
+          {
+            "name": "SystemInfo__collect",
+            "value": 274185373.975,
+            "unit": "ns"
+          },
+          {
+            "name": "camera__parse_macos_camera",
+            "value": 644.8673804998496,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_monitor_name_from_edid",
+            "value": 167.56088243437654,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_refresh_rate_from_edid",
+            "value": 2.4788910694001958,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_serial_number_from_edid",
+            "value": 114.06523837014613,
+            "unit": "ns"
+          },
+          {
+            "name": "fetch__detect_cpu_cache",
+            "value": 13808.739352468378,
+            "unit": "ns"
+          },
+          {
+            "name": "fetch__format_cpu_cores",
+            "value": 1141.267592246933,
+            "unit": "ns"
+          },
+          {
+            "name": "gamepad__parse_macos_gamepad",
+            "value": 452.89493443832197,
+            "unit": "ns"
+          },
+          {
+            "name": "gpu__detect_gpus",
+            "value": 91595.2493722768,
+            "unit": "ns"
+          },
+          {
+            "name": "network__parse_iw_link_output",
+            "value": 812.9302964927075,
             "unit": "ns"
           }
         ]
