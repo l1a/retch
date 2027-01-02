@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798848140480,
+  "lastUpdate": 1798848140890,
   "repoUrl": "https://github.com/l1a/retch",
   "entries": {
     "Local - Linux x64 (real hardware)": [
@@ -60265,6 +60265,118 @@ window.BENCHMARK_DATA = {
           {
             "name": "systeminfo__collect",
             "value": 653700945,
+            "unit": "ns"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "634380+l1a@users.noreply.github.com",
+            "name": "Ken Tobias",
+            "username": "l1a"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "1816636b7bfab4bb11c4ee82e6b537c0e31c7b66",
+          "message": "Optimize short-mode CLI and bump sysinfo 0.4.7 (#414)\n\nAssisted-By: Gemini Neon",
+          "timestamp": "2027-01-01T15:53:15-08:00",
+          "tree_id": "e040c7d0725ea31163dc689eea573d2c77b006f8",
+          "url": "https://github.com/l1a/retch/commit/1816636b7bfab4bb11c4ee82e6b537c0e31c7b66"
+        },
+        "date": 1798848140814,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "CLI execution - fastfetch (default)",
+            "value": 47259230,
+            "unit": "ns",
+            "extra": "v0.38.1"
+          },
+          {
+            "name": "CLI execution - fastfetch (full)",
+            "value": 2584840140,
+            "unit": "ns",
+            "extra": "v0.38.1"
+          },
+          {
+            "name": "CLI execution - fastfetch (long)",
+            "value": 1342494900.0000002,
+            "unit": "ns",
+            "extra": "v0.38.1"
+          },
+          {
+            "name": "CLI execution - fastfetch (short)",
+            "value": 24441010.000000004,
+            "unit": "ns",
+            "extra": "v0.38.1"
+          },
+          {
+            "name": "CLI execution - retch",
+            "value": 102631840,
+            "unit": "ns",
+            "extra": "v0.38.1"
+          },
+          {
+            "name": "CLI execution - retch --full",
+            "value": 882582430,
+            "unit": "ns",
+            "extra": "v0.38.1"
+          },
+          {
+            "name": "CLI execution - retch --long",
+            "value": 314719230,
+            "unit": "ns",
+            "extra": "v0.38.1"
+          },
+          {
+            "name": "CLI execution - retch --short",
+            "value": 26311309.999999996,
+            "unit": "ns",
+            "extra": "v0.38.1"
+          },
+          {
+            "name": "display__parse_monitor_name_from_edid",
+            "value": 239.1097265533458,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_refresh_rate_from_edid",
+            "value": 0.29477980107648694,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_serial_number_from_edid",
+            "value": 162.09345606447496,
+            "unit": "ns"
+          },
+          {
+            "name": "fetch__format_cpu_cores",
+            "value": 1347.7271720216224,
+            "unit": "ns"
+          },
+          {
+            "name": "gpu__detect_gpus",
+            "value": 96003.7215164837,
+            "unit": "ns"
+          },
+          {
+            "name": "network__parse_iw_link_output",
+            "value": 689.4240552890252,
+            "unit": "ns"
+          },
+          {
+            "name": "network__parse_netsh_output",
+            "value": 624.4928998015324,
+            "unit": "ns"
+          },
+          {
+            "name": "systeminfo__collect",
+            "value": 653438710,
             "unit": "ns"
           }
         ]
