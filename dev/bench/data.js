@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798847646786,
+  "lastUpdate": 1798848140046,
   "repoUrl": "https://github.com/l1a/retch",
   "entries": {
     "Local - Linux x64 (real hardware)": [
@@ -5452,7 +5452,7 @@ window.BENCHMARK_DATA = {
           {
             "name": "CLI execution - retch --long",
             "unit": "ns",
-            "value": 221891153.0,
+            "value": 221891153,
             "extra": "v0.38.1; battery"
           },
           {
@@ -5470,7 +5470,7 @@ window.BENCHMARK_DATA = {
           {
             "name": "CLI execution - fastfetch (full)",
             "unit": "ns",
-            "value": 765222868.0,
+            "value": 765222868,
             "extra": "v0.38.1; battery"
           }
         ]
@@ -40539,6 +40539,128 @@ window.BENCHMARK_DATA = {
           {
             "name": "network__parse_iw_link_output",
             "value": 812.9302964927075,
+            "unit": "ns"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "634380+l1a@users.noreply.github.com",
+            "name": "Ken Tobias",
+            "username": "l1a"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "1816636b7bfab4bb11c4ee82e6b537c0e31c7b66",
+          "message": "Optimize short-mode CLI and bump sysinfo 0.4.7 (#414)\n\nAssisted-By: Gemini Neon",
+          "timestamp": "2027-01-01T15:53:15-08:00",
+          "tree_id": "e040c7d0725ea31163dc689eea573d2c77b006f8",
+          "url": "https://github.com/l1a/retch/commit/1816636b7bfab4bb11c4ee82e6b537c0e31c7b66"
+        },
+        "date": 1798848139945,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "CLI execution - fastfetch (default)",
+            "value": 405550366.7,
+            "unit": "ns",
+            "extra": "v0.38.1"
+          },
+          {
+            "name": "CLI execution - fastfetch (full)",
+            "value": 980289987.5000002,
+            "unit": "ns",
+            "extra": "v0.38.1"
+          },
+          {
+            "name": "CLI execution - fastfetch (long)",
+            "value": 1046328774.9999999,
+            "unit": "ns",
+            "extra": "v0.38.1"
+          },
+          {
+            "name": "CLI execution - fastfetch (short)",
+            "value": 17597304.4,
+            "unit": "ns",
+            "extra": "v0.38.1"
+          },
+          {
+            "name": "CLI execution - retch",
+            "value": 301845491.8000001,
+            "unit": "ns",
+            "extra": "v0.38.1"
+          },
+          {
+            "name": "CLI execution - retch --full",
+            "value": 402211146.00000006,
+            "unit": "ns",
+            "extra": "v0.38.1"
+          },
+          {
+            "name": "CLI execution - retch --long",
+            "value": 362325350,
+            "unit": "ns",
+            "extra": "v0.38.1"
+          },
+          {
+            "name": "CLI execution - retch --short",
+            "value": 8685141.8,
+            "unit": "ns",
+            "extra": "v0.38.1"
+          },
+          {
+            "name": "SystemInfo__collect",
+            "value": 308210475.075,
+            "unit": "ns"
+          },
+          {
+            "name": "camera__parse_macos_camera",
+            "value": 556.6667934018167,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_monitor_name_from_edid",
+            "value": 157.2174981401587,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_refresh_rate_from_edid",
+            "value": 0.3612081363468703,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_serial_number_from_edid",
+            "value": 91.33176704093374,
+            "unit": "ns"
+          },
+          {
+            "name": "fetch__detect_cpu_cache",
+            "value": 10886.385718993255,
+            "unit": "ns"
+          },
+          {
+            "name": "fetch__format_cpu_cores",
+            "value": 1114.5434601040029,
+            "unit": "ns"
+          },
+          {
+            "name": "gamepad__parse_macos_gamepad",
+            "value": 348.14281393216504,
+            "unit": "ns"
+          },
+          {
+            "name": "gpu__detect_gpus",
+            "value": 77440.21903772227,
+            "unit": "ns"
+          },
+          {
+            "name": "network__parse_iw_link_output",
+            "value": 561.8783557084132,
             "unit": "ns"
           }
         ]
