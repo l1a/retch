@@ -150,6 +150,28 @@ def console_safe(text):
     return text.encode(enc, errors="replace").decode(enc, errors="replace")
 
 
+def fastfetch_error_argv(argv):
+    """Return `argv` with `--show-errors` appended for fastfetch diagnostic reruns, else None."""
+    if not argv:
+        return None
+    if os.path.basename(argv[0]) not in ("fastfetch", "fastfetch.exe"):
+        return None
+    if "--show-errors" in argv:
+        return None
+    return [*argv, "--show-errors"]
+
+
+def extract_error_lines(text, labels):
+    """Return trimmed output lines containing `<label>:` for any label in `labels`."""
+    prefixes = tuple(f"{label}:" for label in labels)
+    out = []
+    for raw in strip_ansi(text).splitlines():
+        line = raw.strip()
+        if any(p in line for p in prefixes):
+            out.append(line)
+    return out
+
+
 def prove_did_the_work(mode, cmds):
     """Run each command once; refuse to time a pair whose network modules skipped.
 
@@ -177,6 +199,29 @@ def prove_did_the_work(mode, cmds):
         )
         missing = [label for label, value in found.items() if not value]
         if missing:
+            diag_argv = fastfetch_error_argv(argv)
+            if diag_argv is not None:
+                try:
+                    diag = subprocess.run(
+                        diag_argv, cwd=REPO_ROOT, capture_output=True, timeout=30
+                    )
+                    diag_out = decode_captured(diag.stdout)
+                    for line in extract_error_lines(diag_out, missing):
+                        print(
+                            console_safe(f"did-the-work error ({mode}): {line}"),
+                            flush=True,
+                        )
+                    diag_err = decode_captured(diag.stderr).strip()
+                    if diag_err:
+                        print(
+                            console_safe(f"did-the-work stderr ({mode}): {diag_err}"),
+                            flush=True,
+                        )
+                except (OSError, subprocess.TimeoutExpired) as exc:
+                    print(
+                        console_safe(f"did-the-work diagnostic failed ({mode}): {exc}"),
+                        flush=True,
+                    )
             raise SystemExit(
                 f"cli_bench: {cmd} printed no {', '.join(missing)} line "
                 f"(exit {proc.returncode}, {len(out)} bytes of stdout). "
@@ -305,6 +350,21 @@ def _self_test():
            "Weather: Des Moines, Iowa" in safe)
     expect("console_safe replaces unencodable emoji under cp1252",
            "☀️" not in safe)
+    expect("fastfetch_error_argv appends --show-errors",
+           fastfetch_error_argv(["fastfetch", "-c", "x.jsonc"])
+           == ["fastfetch", "-c", "x.jsonc", "--show-errors"])
+    expect("fastfetch_error_argv handles fastfetch.exe",
+           fastfetch_error_argv(["/bin/fastfetch.exe"])
+           == ["/bin/fastfetch.exe", "--show-errors"])
+    expect("fastfetch_error_argv skips duplicate --show-errors",
+           fastfetch_error_argv(["fastfetch", "--show-errors"]) is None)
+    expect("fastfetch_error_argv ignores retch",
+           fastfetch_error_argv(["./target/release/retch", "--long"]) is None)
+    expect("extract_error_lines returns matching ansi-stripped lines",
+           extract_error_lines(
+               f"OS: Fedora\n{esc}[31mPublic IP:{esc}[0m connect() failed\nWeather: ok",
+               ("Public IP",),
+           ) == ["Public IP: connect() failed"])
 
     if failures:
         for f in failures:

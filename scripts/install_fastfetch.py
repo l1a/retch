@@ -39,7 +39,86 @@ import urllib.request
 import zipfile
 
 RELEASE_URL = "https://github.com/fastfetch-cli/fastfetch/releases/latest/download/{asset}"
+LATEST_PAGE_URL = "https://github.com/fastfetch-cli/fastfetch/releases/latest"
+TAG_RELEASE_URL = "https://github.com/fastfetch-cli/fastfetch/releases/download/{tag}/{asset}"
+# Releases known to break benchmark parity. Resolved against the `releases/latest` redirect so
+# CI automatically resumes tracking upstream as soon as a newer release is published.
+BROKEN_RELEASES = {
+    "2.74.0": (
+        "2.73.1",
+        "Linux MSG_FASTOPEN/O_NONBLOCK EINPROGRESS -> connect() EALREADY breaks publicip/weather",
+    ),
+}
 INSTALL_ROOT = os.path.expanduser(os.path.join("~", ".local", "fastfetch-release"))
+
+
+def tag_from_redirect_url(location):
+    """Extract `<tag>` from a GitHub `/releases/tag/<tag>` redirect Location URL."""
+    if not location:
+        return None
+    marker = "/releases/tag/"
+    idx = location.find(marker)
+    if idx == -1:
+        return None
+    rest = location[idx + len(marker):]
+    for sep in ("?", "#"):
+        cut = rest.find(sep)
+        if cut != -1:
+            rest = rest[:cut]
+    tag = rest.strip("/")
+    return tag or None
+
+
+def resolve_release_tag(latest_tag, broken=BROKEN_RELEASES):
+    """Return `(target_tag, skip_reason)` stepping back only for known-broken releases."""
+    entry = broken.get(latest_tag)
+    if entry is not None:
+        fallback_tag, reason = entry
+        return fallback_tag, reason
+    return latest_tag, None
+
+
+def release_url_for(asset, tag=None):
+    """Download URL for `asset`, pinned to `tag` when supplied or `releases/latest` otherwise."""
+    if tag:
+        return TAG_RELEASE_URL.format(tag=tag, asset=asset)
+    return RELEASE_URL.format(asset=asset)
+
+
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+def fetch_latest_release_tag(url=LATEST_PAGE_URL):
+    """Resolve the latest fastfetch release tag via the `releases/latest` HTTP redirect."""
+    opener = urllib.request.build_opener(_NoRedirect)
+    for method in ("HEAD", "GET"):
+        req = urllib.request.Request(url, method=method, headers={"User-Agent": "retch-bench"})
+        try:
+            with opener.open(req, timeout=15) as resp:
+                location = resp.headers.get("Location")
+                tag = tag_from_redirect_url(location)
+                if tag:
+                    return tag
+                raise SystemExit(
+                    f"install_fastfetch: {url} returned HTTP {resp.status} without a release tag redirect"
+                )
+        except urllib.error.HTTPError as e:
+            try:
+                if e.code in (301, 302, 303, 307, 308):
+                    tag = tag_from_redirect_url(e.headers.get("Location"))
+                    if tag:
+                        return tag
+                    raise SystemExit(
+                        f"install_fastfetch: redirect {e.headers.get('Location')!r} has no release tag"
+                    )
+                if method == "HEAD" and e.code == 405:
+                    continue
+                raise
+            finally:
+                e.close()
+    raise SystemExit(f"install_fastfetch: could not resolve latest release tag from {url}")
 
 
 def asset_name(system=None, machine=None):
@@ -122,13 +201,19 @@ def find_binary_dir(root, system=None):
     return None
 
 
-def install_latest_release():
+def install_latest_release(tag=None):
     if os.path.isdir(INSTALL_ROOT):
         shutil.rmtree(INSTALL_ROOT)
     os.makedirs(INSTALL_ROOT)
 
+    if tag is None:
+        latest_tag = fetch_latest_release_tag()
+        tag, reason = resolve_release_tag(latest_tag)
+        if reason is not None:
+            print(f"Skipping fastfetch {latest_tag} ({reason}); using {tag}", flush=True)
+
     def fetch(asset):
-        url = RELEASE_URL.format(asset=asset)
+        url = release_url_for(asset, tag)
         archive = os.path.join(INSTALL_ROOT, asset)
         print(f"Downloading {url}", flush=True)
         urllib.request.urlretrieve(url, archive)
@@ -215,6 +300,28 @@ def _self_test():
     if binary_name("Windows") != "fastfetch.exe" or binary_name("Linux") != "fastfetch":
         failures.append("binary_name")
 
+    # Release redirect parsing, known-broken fallback, and pinned download URLs.
+    if tag_from_redirect_url("https://github.com/fastfetch-cli/fastfetch/releases/tag/2.74.0") != "2.74.0":
+        failures.append("tag_from_redirect_url plain")
+    if tag_from_redirect_url("https://github.com/fastfetch-cli/fastfetch/releases/tag/2.74.1/?foo=1#bar") != "2.74.1":
+        failures.append("tag_from_redirect_url query/fragment")
+    if tag_from_redirect_url("https://github.com/fastfetch-cli/fastfetch/releases") is not None:
+        failures.append("tag_from_redirect_url missing marker")
+    fb_tag, fb_reason = resolve_release_tag("2.74.0")
+    if fb_tag != "2.73.1" or not fb_reason:
+        failures.append(f"resolve_release_tag(2.74.0) = {(fb_tag, fb_reason)!r}")
+    ok_tag, ok_reason = resolve_release_tag("2.74.1")
+    if ok_tag != "2.74.1" or ok_reason is not None:
+        failures.append(f"resolve_release_tag(2.74.1) = {(ok_tag, ok_reason)!r}")
+    if release_url_for("fastfetch-linux-amd64.tar.gz", "2.73.1") != (
+        "https://github.com/fastfetch-cli/fastfetch/releases/download/2.73.1/fastfetch-linux-amd64.tar.gz"
+    ):
+        failures.append("release_url_for pinned")
+    if release_url_for("fastfetch-linux-amd64.tar.gz") != (
+        "https://github.com/fastfetch-cli/fastfetch/releases/latest/download/fastfetch-linux-amd64.tar.gz"
+    ):
+        failures.append("release_url_for latest")
+
     # macOS falls back to the universal archive; nothing else has a fallback to try.
     for machine in ("arm64", "x86_64"):
         got = asset_candidates("Darwin", machine)
@@ -295,6 +402,9 @@ def main(argv):
         return _self_test()
     if argv == ["--latest-release"]:
         install_latest_release()
+        return 0
+    if len(argv) == 2 and argv[0] == "--release" and argv[1]:
+        install_latest_release(tag=argv[1])
         return 0
     if argv:
         print(__doc__, file=sys.stderr)
