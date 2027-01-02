@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798908268619,
+  "lastUpdate": 1798908268936,
   "repoUrl": "https://github.com/l1a/retch",
   "entries": {
     "Local - Linux x64 (real hardware)": [
@@ -60825,6 +60825,118 @@ window.BENCHMARK_DATA = {
           {
             "name": "systeminfo__collect",
             "value": 653438710,
+            "unit": "ns"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "634380+l1a@users.noreply.github.com",
+            "name": "Ken Tobias",
+            "username": "l1a"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "46bb4c16bb29e7c024a682988d9fd84ab3f953b3",
+          "message": "Fix Linux benchmark fastfetch 2.74.0 failure (#415)\n\nResolves fastfetch releases/latest via HTTP redirect and steps\nback known-broken 2.74.0 to 2.73.1 (Linux MSG_FASTOPEN EALREADY\nregression breaking publicip/weather). Also reruns failed\nfastfetch network checks with --show-errors in cli_bench.py,\nbumps retch-cli to 0.38.2, regenerates docs/retch.1, and\nupdates NOTES.md.\n\nAssisted-By: Gemini Neon",
+          "timestamp": "2027-01-02T08:28:55-08:00",
+          "tree_id": "50e36e80f1d7b7a4e4be7446e45f5d4f3a90d174",
+          "url": "https://github.com/l1a/retch/commit/46bb4c16bb29e7c024a682988d9fd84ab3f953b3"
+        },
+        "date": 1798908268887,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "CLI execution - fastfetch (default)",
+            "value": 47348360.00000001,
+            "unit": "ns",
+            "extra": "v0.38.2"
+          },
+          {
+            "name": "CLI execution - fastfetch (full)",
+            "value": 2570022890.0000005,
+            "unit": "ns",
+            "extra": "v0.38.2"
+          },
+          {
+            "name": "CLI execution - fastfetch (long)",
+            "value": 1353962110,
+            "unit": "ns",
+            "extra": "v0.38.2"
+          },
+          {
+            "name": "CLI execution - fastfetch (short)",
+            "value": 25583480.000000004,
+            "unit": "ns",
+            "extra": "v0.38.2"
+          },
+          {
+            "name": "CLI execution - retch",
+            "value": 105885790,
+            "unit": "ns",
+            "extra": "v0.38.2"
+          },
+          {
+            "name": "CLI execution - retch --full",
+            "value": 847052240,
+            "unit": "ns",
+            "extra": "v0.38.2"
+          },
+          {
+            "name": "CLI execution - retch --long",
+            "value": 334395550,
+            "unit": "ns",
+            "extra": "v0.38.2"
+          },
+          {
+            "name": "CLI execution - retch --short",
+            "value": 26442530.000000007,
+            "unit": "ns",
+            "extra": "v0.38.2"
+          },
+          {
+            "name": "display__parse_monitor_name_from_edid",
+            "value": 240.82857593142847,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_refresh_rate_from_edid",
+            "value": 0.2951135446712358,
+            "unit": "ns"
+          },
+          {
+            "name": "display__parse_serial_number_from_edid",
+            "value": 172.37569218604898,
+            "unit": "ns"
+          },
+          {
+            "name": "fetch__format_cpu_cores",
+            "value": 1393.6737490435778,
+            "unit": "ns"
+          },
+          {
+            "name": "gpu__detect_gpus",
+            "value": 99782.66919465261,
+            "unit": "ns"
+          },
+          {
+            "name": "network__parse_iw_link_output",
+            "value": 674.2063638340287,
+            "unit": "ns"
+          },
+          {
+            "name": "network__parse_netsh_output",
+            "value": 624.1074487366697,
+            "unit": "ns"
+          },
+          {
+            "name": "systeminfo__collect",
+            "value": 706193360,
             "unit": "ns"
           }
         ]
