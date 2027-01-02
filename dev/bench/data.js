@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798848140890,
+  "lastUpdate": 1798907391529,
   "repoUrl": "https://github.com/l1a/retch",
   "entries": {
     "Local - Linux x64 (real hardware)": [
@@ -5472,6 +5472,78 @@ window.BENCHMARK_DATA = {
             "unit": "ns",
             "value": 765222868,
             "extra": "v0.38.1; battery"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "634380+l1a@users.noreply.github.com",
+            "name": "Ken Tobias",
+            "username": "l1a"
+          },
+          "committer": {
+            "email": "634380+l1a@users.noreply.github.com",
+            "name": "Ken Tobias",
+            "username": "l1a"
+          },
+          "distinct": true,
+          "id": "46bb4c16bb29e7c024a682988d9fd84ab3f953b3",
+          "message": "Fix Linux benchmark fastfetch 2.74.0 failure (#415)\n\nResolves fastfetch releases/latest via HTTP redirect and steps\nback known-broken 2.74.0 to 2.73.1 (Linux MSG_FASTOPEN EALREADY\nregression breaking publicip/weather). Also reruns failed\nfastfetch network checks with --show-errors in cli_bench.py,\nbumps retch-cli to 0.38.2, regenerates docs/retch.1, and\nupdates NOTES.md.\n\nAssisted-By: Gemini Neon",
+          "timestamp": "2027-01-02T08:28:55-08:00",
+          "tree_id": "50e36e80f1d7b7a4e4be7446e45f5d4f3a90d174",
+          "url": "https://github.com/l1a/retch/commit/46bb4c16bb29e7c024a682988d9fd84ab3f953b3"
+        },
+        "date": 1798907391529,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "CLI execution - retch",
+            "unit": "ns",
+            "value": 3874989.4,
+            "extra": "v0.38.2; battery"
+          },
+          {
+            "name": "CLI execution - fastfetch (default)",
+            "unit": "ns",
+            "value": 12953037.2,
+            "extra": "v0.38.2; battery"
+          },
+          {
+            "name": "CLI execution - retch --short",
+            "unit": "ns",
+            "value": 2009235.4000000004,
+            "extra": "v0.38.2; battery"
+          },
+          {
+            "name": "CLI execution - fastfetch (short)",
+            "unit": "ns",
+            "value": 2356037.0,
+            "extra": "v0.38.2; battery"
+          },
+          {
+            "name": "CLI execution - retch --long",
+            "unit": "ns",
+            "value": 222995831.2,
+            "extra": "v0.38.2; battery"
+          },
+          {
+            "name": "CLI execution - fastfetch (long)",
+            "unit": "ns",
+            "value": 631636939.6,
+            "extra": "v0.38.2; battery"
+          },
+          {
+            "name": "CLI execution - retch --full",
+            "unit": "ns",
+            "value": 390066938.59999996,
+            "extra": "v0.38.2; battery"
+          },
+          {
+            "name": "CLI execution - fastfetch (full)",
+            "unit": "ns",
+            "value": 767132488.8000001,
+            "extra": "v0.38.2; battery"
           }
         ]
       }
